@@ -1,5 +1,5 @@
 // Vizyon Pelle sesleri: dosya indirilmez, hepsi Web Audio ile anında sentezlenir.
-// Varsayılan KAPALI; ziyaretçi header'daki hoparlörle açar, tercih hatırlanır. Kapalıyken hiçbir ses nesnesi kurulmaz.
+// Varsayılan KAPALI; ziyaretçi hoparlör düğmesiyle (mobilde menüdeki Ses anahtarıyla) açar. Kapalıyken hiçbir ses nesnesi kurulmaz.
 //
 // Ses karakteri: sade ve yumuşak. Yalnızca sinüs/üçgen dalga, 400 Hz–2 kHz arası temel tonlar (telefon hoparlöründe de
 // duyulur, kulağı tırmalamaz), yavaş sönüm, düşük seviye. Hepsi tek bir yumuşatıcı (alçak geçiren) ve sınırlayıcıdan
@@ -8,6 +8,7 @@
 // İşletim sistemleri:
 // - iOS / iPadOS Safari: ses bağlamı yalnızca dokunuşla (touchend/click) açılır; ilk dokunuşta sessiz bir tampon çalınarak
 //   kilit açılır. Telefon araması / arka plana geçince "interrupted" olan bağlam geri dönüşte yeniden başlatılır.
+//   Telefon sessiz moddayken de duyulur: Safari 17+ audioSession 'playback'; eski iOS'ta dokunuşla başlayan sessiz döngü <audio>.
 // - Android Chrome, masaüstü Chrome/Edge/Firefox/Safari: kullanıcı etkileşiminden önce bağlam kurulmaz (konsolda
 //   "autoplay" uyarısı çıkmaz); sekme gizlenince askıya alınır, geri gelince devam eder; geri/ileri önbelleğinden
 //   (bfcache) dönüşte de toparlanır.
@@ -15,13 +16,18 @@
 window.VPSound = (() => {
   const AC = window.AudioContext || window.webkitAudioContext;
   let on = false, ctx = null, master = null, noiseBuf = null, amb = null, ambWant = false, unlocked = false;
-  try { on = localStorage.getItem('vp-sound') === '1'; } catch {}
+  // Telefon/tablet (dokunmatik, fare yok): ses her ziyarette KAPALI başlar; açılırsa yalnız o oturum boyunca hatırlanır.
+  // Masaüstü: tercih kalıcı (localStorage). Eski sürümden kalan kalıcı "açık" kaydı mobilde silinir.
+  const TOUCH = (() => { try { return matchMedia('(hover: none) and (pointer: coarse)').matches; } catch { return false; } })();
+  const box = () => { try { return TOUCH ? sessionStorage : localStorage; } catch { return null; } };
+  try { if (TOUCH) localStorage.removeItem('vp-sound'); on = box()?.getItem('vp-sound') === '1'; } catch {}
   const listeners = new Set(), lastAt = {};
 
   function ensure() {
     if (!AC) return null;
     if (!ctx) {
-      // iPhone/iPad: ziyaretçi sesi kendisi açtı; sessiz düğmesi açıkken de duyulsun (Safari 17+)
+      // iPhone/iPad: ziyaretçi sesi kendisi açtı → telefon sessiz moddayken (yan düğme) de duyulsun.
+      // Safari 17+: audioSession 'playback'. Daha eski iOS: aşağıdaki sessiz <audio> hilesi (iosTag).
       try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
       try { ctx = new AC({ latencyHint: 'interactive' }); } catch { try { ctx = new AC(); } catch { return null; } }
       master = ctx.createGain(); master.gain.value = 0.85;
@@ -36,9 +42,20 @@ window.VPSound = (() => {
     if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().then(() => { if (on && ambWant && !amb && !document.hidden) startAmb(); }).catch(() => {});
     return ctx;
   }
+  // Eski iOS'ta (audioSession yok) Web Audio, telefonun sessiz düğmesine takılır. Kullanıcı dokunuşunda sessiz, döngüdeki
+  // küçük bir <audio> başlatmak ses kategorisini "medya"ya çevirir; Web Audio sesleri de duyulur. Ses kapanınca durur.
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let tag = null;
+  function iosTag(play) {
+    if (!IOS || navigator.audioSession) return;
+    if (!play) { tag?.pause(); return; }
+    if (!tag) { tag = document.createElement('audio'); tag.src = '/assets/silence.wav'; tag.loop = true; tag.preload = 'auto'; tag.setAttribute('playsinline', ''); tag.setAttribute('x-webkit-airplay', 'deny'); tag.disableRemotePlayback = true; }
+    if (tag.paused) tag.play().catch(() => {});
+  }
   // İlk kullanıcı etkileşiminde kilidi aç (iOS sessiz tampon ister)
   function unlock() {
     if (!on || !AC) return;
+    iosTag(true);
     const c = ensure(); if (!c) return;
     if (!unlocked) { try { const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); unlocked = true; } catch {} }
     if (ambWant && !amb && c.state === 'running') startAmb();
@@ -111,15 +128,15 @@ window.VPSound = (() => {
 
   // sekme gizlenince/sayfadan çıkınca sus; geri gelince (bfcache dahil) devam et
   const wake = () => { if (!ctx || !on || document.hidden) return; ctx.resume().catch(() => {}); if (ambWant) setTimeout(startAmb, 60); };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { stopAmb(); ctx?.suspend?.().catch(() => {}); } else wake(); });
-  addEventListener('pagehide', () => { stopAmb(); ctx?.suspend?.().catch(() => {}); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { stopAmb(); iosTag(false); ctx?.suspend?.().catch(() => {}); } else wake(); });
+  addEventListener('pagehide', () => { stopAmb(); iosTag(false); ctx?.suspend?.().catch(() => {}); });
   addEventListener('pageshow', wake);
   addEventListener('focus', wake);
 
   function set(v) {
-    on = !!v; try { localStorage.setItem('vp-sound', on ? '1' : '0'); } catch {}
-    if (on) { unlock(); play('tick'); if (ambWant) startAmb(); } else { stopAmb(); }
+    on = !!v; try { box()?.setItem('vp-sound', on ? '1' : '0'); } catch {}
+    if (on) { unlock(); play('tick'); if (ambWant) startAmb(); } else { stopAmb(); iosTag(false); }
     listeners.forEach((f) => f(on));
   }
-  return { get on() { return on; }, get supported() { return !!AC; }, toggle: () => set(!on), set, play, ambience, onChange: (f) => listeners.add(f) };
+  return { get on() { return on; }, get supported() { return !!AC; }, touch: TOUCH, toggle: () => set(!on), set, play, ambience, onChange: (f) => listeners.add(f) };
 })();

@@ -294,3 +294,65 @@ Kullanıcı kararları: kargo = bölgeye göre sabit + ücretsiz kargo eşiği; 
 ## v41: dil + para tek düğme, tek panel
 - Header: #locBtn (.locbtn2) tek yuvarlak düğme: [bayrak (hover/odak/açıkken açılır)] TR | ₺ TRY ⌄ → #locPanel (.lp2): üstte bayraklı diller 2×2 (.lgrid), altta para birimleri 4'lü (.cgrid). #lgBtn/#cuBtn kaldırıldı.
 - Menü (#menuLoc) aynı içerik sıkışık: diller tek sırada bayrak + kod, para tek sırada. Mobilde (≤760) #menuLoc salon bağlantılarının hemen altına alınır (order:-1), sol çizgi yok; ilk ekrana sığar.
+
+## v42: lüks mod geçişi, sistem rengi
+- theme.js: kayıtlı tercih yoksa prefers-color-scheme ile açılır, html[data-mode-auto] işaretlenir, meta theme-color moda göre. store.js setMode(m, save): kullanıcı seçince vp-mode kaydedilir ve data-mode-auto kalkar; seçmemiş ziyaretçide sistem ayarı değişirse site yumuşak çapraz geçişle uyar.
+- #mode: View Transition; yeni görünüm radial-gradient maskeyle düğmeden açılır (yumuşak 70px kenar, --vr @property inherits, yarıçap JS'ten easeInOutCubic 1,25 sn); eski görünüm hafif kararıp küçülür. .modefx canvas (view-transition-name vp-modefx, canlı) kenarda altın halka (hale + ince çizgi) ve dökülen altın tozu çizer. Ses: crystal. Kürk maskeli eski geçiş (furMaskUrl) kaldırıldı.
+- Giriş: kürk yazı hazır olana kadar (#intro:not(.fx)) düz .lw yazısı şeffaf (yedek yazı tipiyle "VİZYON PELLE" görünmesin); betik çalışmazsa 9 sn sonra görünür. .iprog yükleme çizgisi index.html'de, ilk karede %0 ile görünür.
+
+## v43: baştan sona denetim (güvenlik, SEO, hız, cihazlar, ölü kod)
+- Denetim: 20 rota × 4 dil masaüstü + mobil (konsol/JS hatası 0, 4xx yalnız beklenen 404, taşma 0, ham metin 0, her sayfada tek h1, alt'sız görsel 0, iç kırık link 0); 320/375/390/768/1024/1440/1920 genişlik taraması; /tmp/reg.js temiz.
+- Güvenlik doğrulandı: CSP/XFO/nosniff/COOP/HSTS, x-vp CSRF, scrypt+timingSafeEqual, giriş ve form hız sınırları, gövde boyut sınırı (413), yol aşımı/.env/data 404, admin API 401, /admin noindex, hazır SQL ifadeleri.
+- Ölü kod: store.js (shipFee, star, onEdge, furMaskUrl vb.), fur.js (logo, settledAt, N) kullanılmayan değişkenler; store.css ve admin.css'ten kullanılmayan sınıflar ayıklandı (store.css 151,9→146,4 KB).
+- SEO: varsayılan paylaşım görseli public/og.jpg (1200×630; hero görseli yoksa og:image + summary_large_image). site.webmanifest, apple-touch-icon.png, icon-192/512.png (eski VP favicon'u ile aynı). <noscript> uyarısı. sunucu MIME: .webmanifest.
+- Mobil: ≤400px logo clamp(14.5–18px), ikon düğmeleri 36px (320px'de logo ses/mod ikonlarıyla çakışıyordu, ses düğmesi 9px'e eziliyordu). Dokunmatikte breadcrumb, filtre çipleri ve salon sekmeleri ≥40px.
+- Kalan (kod dışı): gerçek e-posta (Admin > Ayarlar, seed'de info@vizyonpelle.example), MAIL_FROM/SMTP, SITE_URL + HTTPS, ödeme entegrasyonu, yazı tiplerini kendi sunucuda barındırma, hukuk metinlerinin avukat onayı, şirket bilgileri, yedekleme, gerçek ürün fotoğrafları. İsteğe bağlı: VP_LEGAL'i ayrı dosyaya bölmek (~5 KB br kazanç).
+
+## v44: mobil sabit düğmeler, atölyede iki dokunuş
+- Mobilde WhatsApp + Instagram + yukarı çık her zaman görünür: #fIg gizleme, fl-away (aşağı kaydırınca kaçma), vitrin görünürken no-floats ve footer'da yalnız "yukarı çık" kuralları kaldırıldı. ≤600px düğmeler 42px. "Yukarı çık" 0,6 ekran kaydırınca belirir. Ödeme/sipariş/cayma formlarında (no-floats) gizli kalır.
+- Atölye/salon rafı (room): dokunmatikte ilk dokunuş parçayı spotun altına alır (tick sesi, gezinme yok), ışık altındaki parçaya dokununca ürün açılır. Fare davranışı aynı (üzerine gelince yanar, tıklayınca açılır). Dokunmatikte pointerover/pointerleave yok sayılır; seçili parça kaydırılıp ekrandan çıkınca ortadaki yanar.
+
+## v45: mobil ses, mobil header, mobil sepete ekle
+- sound.js: dokunmatik cihazlarda (hover:none + pointer:coarse) ses her ziyarette KAPALI başlar, açılırsa yalnız oturum boyunca (sessionStorage) hatırlanır; eski kalıcı "açık" kaydı silinir. Masaüstü tercihi kalıcı. iOS audioSession 'ambient' (müziği durdurmaz, sessiz moda uyar). VPSound.touch.
+- Mobil header (≤600px): menü · logo · mod + sepet. Ses düğmesi header'dan kalktı; menüde role=switch "Ses" anahtarı (.msnd .sw). Aşağı kaydırınca body.hdr-hide ile gizlenir, yukarı kaydırınca döner (menü/sepet açıkken, sayfa başında, .tstick bölümlerinde ve uçuş sırasında gizlenmez). Kaydırılmış header yarı saydam + blur.
+- Mobil sepete ekle: flyToBagMobile — düğmeden çıkan altın halkalı madalyon (.orb) + altın tozu (.odust) sepete kavisle uçar, varışta halka dalgası (.bagring), ikon esneme, sayı o an artar, bell + navigator.vibrate(14). Ardından alttan onay kartı (.addcard: görsel, ad, beden·fiyat, "Sepete git"/"Alışverişe devam", 5 sn çubuk, aşağı kaydırınca kapanır). Mobilde çekmece otomatik açılmaz. i18n: sound, addedH, goBag, keepShop.
+
+## v46: ürün sayfası satın alma alanı, mobil hero
+- .buybox: stok satırı renkli nokta (son adetlerde nabız), "Sepete ekle" (çanta ikonlu, eklenince ✓ Sepette) + "Satın al" (#buyNow: sepette yoksa ekler, doğrudan /checkout), altında 3 güven maddesi (.perks: teslimat, 14 gün iade, vergiler dahil/güvenli ödeme).
+- WhatsApp satırı (.wask): yeşil WhatsApp logosu, açıklama + numara, ok; mesaj ürün adıyla başlar (wa.me ?text=).
+- Akordeonlar (.pacc) hepsi kapalı başlar; açılınca başlık altın, içerik süzülerek gelir.
+- Mobil: asıl satın alma alanı ekrandan çıkınca altta .sbuy çubuğu (görsel, ad, beden · fiyat, Sepete ekle); tükenen bedende pasif. Sabit düğmeler çubuğun üstüne çıkar. Breadcrumb'da ürün adı mobilde gizli, öğeler ortalı.
+- Mobil hero: "Ürünü incele" (.ttlook) ≤760px gizli; ürüne dokunmak ürünü açar, "sürükleyerek çevirin" ipucu ürünün hemen altında.
+
+## v47: sepet rakamları, iOS sesi, renk geçişi, mobil ince işler
+- Sepet satırı: tek parça hap adet seçici (.step − çıktı +, SVG işaretler), "KALDIR" küçük bağlantı, sabit genişlik (.qty>* flex:none), rakamlar tabular-nums, serif ürün adı, yuvarlatılmış görsel; son satır çizgisiz (çift çizgi yok).
+- iOS ses: audioSession 'playback' geri (sessiz modda da duyulur); audioSession olmayan eski iOS'ta dokunuşla başlayan döngülü public/silence.wav (<audio>, iosTag) Web Audio'yu sessiz düğmesinden kurtarır; ses kapanınca/arka planda durur. server MIME .wav.
+- Renkler (vgroup): .pvsw renk noktasına dokununca sayfa yerinde kalır (replaceState, kaydırma korunur, varSwitch), görsel bulanıklaşarak yeni renge erir (vp-var), seçim halkası kayar (vp-sw), seçili beden yeni renkte stok varsa korunur, slide sesi. Admin: Ürün düzenle → Renk → "Aynı modelin diğer renkleri" / "Yeni renk ekle".
+- Breadcrumb ayırıcı: "/" yerine ince eğik çizgi (1×11px), harf aralığı kuyruğu dengelendi.
+- Mobil: mağaza filtre çipleri tek satır kaydırmalı (kenarları solan), ziyaret sayfası harita sekmeleri 2 eşit sütun, sarılan düğme yazısı line-height 1.45, yasal sayfada kargo ücretleri satır satır liste (.zlist/.zrow).
+
+## v48: site içi arama, sık arananlar, sepet çekmecesi
+- Arama paneli (#srch, store.js searchPanel/openSearch): header'da büyüteç (#srchBtn; mobilde menünün yanında), "/" ve Ctrl/Cmd+K kısayolu, Esc kapatır, ↑↓ + Enter ile gezinme. Tam ekran, arkada fur.js searchDust canvas (ışık huzmesinde altın toz; yazdıkça imleçten halka + savrulma, sonuç sayısı ışığı ayarlar; hareketi azalt'ta tek kare).
+- Akıllı eşleşme (searchAll): harf sadeleştirme (ş→s, ı→i, č→c, ă→a…), 4 dilde eş anlamlı grupları (SYN: vizon=mink=nerc=nurcă, manto=coat=bunda=palton, renkler, yeni, indirim…), Damerau–Levenshtein yazım toleransı (4+ harf 1, 7+ harf 2), önek eşleşmesi; ad 10 > eş anlamlı 8 > malzeme/tür/salon 6 > açıklama 3; güçlü eşleşme varken yalnız açıklamadaki zayıf eşleşmeler elenir. Sonuç yoksa "Bunu mu demek istediniz". Kategori kısayolları (salon/tür). Mağaza sayfasındaki arama kutusu da aynı motoru kullanır.
+- Sık arananlar: sunucu searches tablosu (term, lang, n, zero, hits, hidden). POST /api/search-log (IP+kelime saatte 1, hız sınırı); catalog().popular = dil başına en çok aranan 8 (sonuç veren, n≥2, gizli değil, son 120 gün). Yetmezse dil başına varsayılan liste (yalnız sonuç verenler). Son aramalar localStorage vp-recent. Admin Özet: "Sık aranan kelimeler" + "Sonuç bulunamayan aramalar" (Gizle/Göster/Sil, PUT /api/admin/search-term).
+- Sepet çekmecesi: başlıkta parça sayısı, ürün adı/görseli ürüne bağlantı, Kaldır/− ile çıkarılan ürün 6 sn "Geri al", alt kısım (ara toplam, kargo çubuğu, gümrük notu, Ödemeye geç, güvenli ödeme · 14 gün iade) çekmecenin dibine yapışık; boş sepette ikon + Tüm koleksiyon + 3 öneri.
+- Ürün sayfası masaüstü: galeri sticky (görsel viewport'a sığar), akordeon satırları sıkılaştı.
+
+## v49: test yayını hazırlığı
+- server.js: ADMIN_PASSWORD (≥10 karakter, admin yoksa açılışta kurulur; açık adreste ilk gelen şifre koyamaz). TRUST_PROXY=1 → ipOf(req) gerçek IP'yi cf-connecting-ip / x-forwarded-for'dan okur (hız sınırı, giriş kilidi, arama sayımı). NOINDEX=1 → robots.txt "Disallow: /" ve her sayfada noindex,nofollow. .env.example'a SITE_URL, TRUST_PROXY, NOINDEX, DATA_DIR, UPLOAD_DIR eklendi.
+- Önerilen ücretsiz test: Railway Free (0,5 GB kalıcı volume; DATA_DIR=/data/db, UPLOAD_DIR=/data/uploads) veya Cloudflare Quick Tunnel (bilgisayardan geçici adres).
+
+## v50: sepet sayısı, sade hero, mobil header düzeni
+- Header sepet sayısı: köşedeki altın rozet yerine sepet doluyken çanta içi dolar (.bagbtn.has .bb), rakam çantanın ortasında (9+ üstü "9+"); boşken sade çanta.
+- Mobil header: menü · logo · ara + sepet. Koyu mod header'dan kalktı; menüde "Koyu mod" anahtarı (#menuMode, role=switch) — geçiş efekti basılan anahtardan yayılır (toggleMode(src)). Ses anahtarı altında.
+- Arama: mobilde klavye otomatik açılsın diye input dokunuşun içinde senkron odaklanıyor (openSearch).
+- Hero sadeleştirme: mobilde yan oklar, salon şeridi (.vcats), tür ve malzeme satırı gizli; hero noktaları altta, kaydırma ile geçiş; ipucu arka plansız; "Satın al" sabit düğmelere çarpmasın diye sağda boşluk. Masaüstü: salon şeridi kutusuz ince yazı (sayı üst simge), yan oklar sakin. Süzülen tüy yoğunluğu mobil 0.22 / masaüstü 0.38.
+- v51: header yalnız ikon: "Menü"/"Kapat" ve "Sepet" yazıları gizli; #burger her zaman aria-label (Menü/Kapat), sepet aria-label "Sepet: n".
+- v52: header dil/para düğmesi yalnız bayrak + para simgesi (TR/TRY yazıları gizli, aria-label tam adı okur).
+- v53: açılış/yenilemede dev "VİZYON PELLE": içerik gelmeden footer (fbig) sayfanın tepesinde çiziliyordu → #view:empty~.foot gizli, sabit düğmeler de; footer logosu canvas hazır olana dek şeffaf (2,5 sn yedek).
+- v54: mobil header sağda: arama + sepet bitişik, sepet en sağda (CSS order ile sabit).
+- v55: dil düğmesi: bayrak artık ters dönmüyor (ok döndürme kuralı yalnız .locbtn2>svg). Açılınca bayrak hafif büyür + üzerinden ışık geçer; dil/para değişince yeni bayrak ve simge aşağıdan kayarak gelir (locPaint swap).
+- v56: mobil hero geçişi: altta iki sekmeli seçici (.htabs, kayan dolgu, ad: Vitrin / 2. hero başlığı), parmağı takip eden kaydırma (yatay kilit, uçlarda lastik direnç, mesafe %22 veya hız ile geçiş), arkadaki hero derinlikte küçülüp söner ([inert] scale .94). Arama düğmesi JS ile taşınmıyor; HTML sırası + CSS order ile sepetin solunda, bitişik.
+- v57: avize bir tık aşağıda (chLow: mobil 10px, masaüstü chw*0.08); ürün konumu ve mobil zincir uzunluğu buna göre.
+- v58: sepet ikonu büyüdü (27px masaüstü, 28px mobil), rakam 10.5–11px.
+- v59: mobil vitrin bilgisi ortada alt alta (ad, fiyat, Satın al 180px+); 2. hero tilkisi boyu yazının üstündeki alana göre (min(94vw,58svh,100svh-mh-350px), en az 170px) — kısa ekranlarda yazıyla kesişmez.

@@ -42,12 +42,11 @@
   const zone = (cc) => (S().shipping?.zones || {})[zoneOf(cc)] || { fee: 0, free: 0, days: '' };
   // ülke tahmini yalnızca bilgi amaçlı (sepetteki "ücretsiz kargoya kalan" vb.): önce ödeme formunda seçilen, sonra tarayıcı bölgesi, sonra dil
   const guessCountry = () => { try { const d = JSON.parse(sessionStorage.getItem('vp-co') || '{}'); if (d.country) return d.country; } catch {} const r = (navigator.language || '').split('-')[1]; return r && /^[A-Z]{2}$/i.test(r) ? r.toUpperCase() : ({ tr: 'TR', hr: 'HR', ro: 'RO' }[lang] || (cur === 'USD' ? 'US' : 'DE')); };
-  const shipFee = (cc, merchEur) => { const z = zone(cc); return z.fee && !(z.free > 0 && merchEur >= z.free) ? z.fee : 0; };
   const title = (x) => { document.title = x ? `${x} — Vizyon Pelle` : 'Vizyon Pelle'; };
   const loc = () => LG[lang].locale;
   let tt = 0;
   function toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 2800); }
-  const saveCart = () => { store.set('vp-cart', cart); const n = cart.reduce((a, c) => a + c.qty, 0), b = $('#badge'); b.textContent = n > 99 ? '99+' : n; b.classList.toggle('zero', !n); $('#bagBtn').setAttribute('aria-label', `${t('bag')}: ${n}`); };
+  const saveCart = () => { store.set('vp-cart', cart); const n = cart.reduce((a, c) => a + c.qty, 0), b = $('#badge'); b.textContent = n > 9 ? '9+' : n; b.classList.toggle('zero', !n); $('#bagBtn').classList.toggle('has', !!n); $('#bagBtn').setAttribute('aria-label', `${t('bag')}: ${n}`); };
   function pruneCart() {
     cart = cart.filter((c) => { const p = byId(c.id); const s = p && p.sizes.find((x) => x.size === c.size); if (!s || s.stock <= 0) return false; c.qty = Math.min(c.qty, s.stock); return true; });
     saveCart();
@@ -57,18 +56,17 @@
     const z = zoneOf(country);
     return z === 'TR' ? t('shipTR') : z === 'EU' ? t('ddp') : t('dap');
   }
-  const haystack = (p) => [...Object.values(p.i18n).flatMap((x) => [x.name, x.mat, x.color]), ...Object.values(window.VP_TYPES[p.type] || {}), ...Object.values(window.VP_SALONS[p.salon] || {}).map((x) => x[0])].join(' ').toLocaleLowerCase(loc());
 
   /* ---------- routing ---------- */
   const parse = () => { const m = location.pathname.match(/^\/(tr|en|hr|ro)\/?(.*)$/); return m ? { lang: m[1], rest: m[2].replace(/\/$/, '') } : { lang: document.documentElement.lang in LG ? document.documentElement.lang : 'tr', rest: location.pathname === '/' ? '' : '\u0000' }; };
   /* Sayfa geçişi: View Transitions API. Eski sayfa hafif bulanıklaşarak söner, yenisi aşağıdan yükselir.
      Ürüne tıklanınca kart görseli ürün sayfasındaki büyük görsele dönüşür (paylaşılan öğe). Desteklemeyen tarayıcıda yumuşak solma. */
-  let morphing = false;
+  let morphing = false, varSwitch = null, pSel = null;
   function transition(update, morphEl) {
-    if (RM || !document.startViewTransition || firstRender) return update();
+    if (RM || !document.startViewTransition || firstRender) { update(); document.documentElement.classList.remove('vt-var'); return; }
     if (morphEl) { morphEl.style.viewTransitionName = 'vp-media'; morphing = true; }
     const vt = document.startViewTransition(() => { if (morphEl) morphEl.style.viewTransitionName = ''; update(); });
-    vt.finished.finally(() => { morphing = false; const g = $('#gmain'); if (g) g.style.viewTransitionName = ''; });
+    vt.finished.finally(() => { morphing = false; document.documentElement.classList.remove('vt-var'); const g = $('#gmain'); if (g) g.style.viewTransitionName = ''; });
   }
   function go(url, replace, morphEl) { transition(() => { history[replace ? 'replaceState' : 'pushState']({}, '', url); render(); }, morphEl); }
   document.addEventListener('click', (e) => {
@@ -78,6 +76,8 @@
     if (u.origin !== location.origin || !/^\/(tr|en|hr|ro)(\/|$)/.test(u.pathname)) return;
     if (u.pathname === location.pathname && u.hash) return; // sayfa içi bağlantı
     e.preventDefault(); closeD(); closeMenu();
+    // aynı modelin başka rengi: sayfa yerinde kalır (kaydırma korunur), yalnız görsel yumuşakça yeni renge döner, seçili beden taşınır
+    if (a.closest('.pvsw')) { if (a.classList.contains('on')) return; varSwitch = { y: scrollY, size: pSel }; document.documentElement.classList.add('vt-var'); snd('slide'); transition(() => { history.replaceState({}, '', u.pathname); render(); }, null); return; }
     const morph = /^\/[a-z]{2}\/p\//.test(u.pathname) ? a.querySelector('.ca, .art, .tart, .mfig, img') : null;
     go(u.pathname + u.search, false, morph);
   });
@@ -88,6 +88,7 @@
     if (r.lang !== lang) { lang = r.lang; store.set('vp-lang', lang); }
     chrome(r.rest);
     document.documentElement.classList.remove('snap'); // içerik değişirken oturma kapalı (eski noktaya kilitlenmesin)
+    $('.addcard')?.remove(); document.body.classList.remove('ac-on');
     document.body.classList.toggle('no-floats', /^(checkout|order\/|withdraw)/.test(parse().rest)); // mobilde form sayfalarında sabit düğmeler alanları kapatmasın
     if (cleanup) { cleanup(); cleanup = null; }
     const rest = r.rest; let m;
@@ -101,7 +102,8 @@
     else if (rest === 'withdraw') cleanup = withdraw();
     else if ((m = rest.match(/^legal\/([a-z]+)$/)) && window.VP_LEGAL[m[1]]) cleanup = legal(m[1]);
     else cleanup = notFound();
-    if (!firstRender) { window.scrollTo({ top: 0, behavior: 'instant' }); V.focus({ preventScroll: true }); }
+    if (varSwitch) { window.scrollTo({ top: varSwitch.y, behavior: 'instant' }); varSwitch = null; }
+    else if (!firstRender) { window.scrollTo({ top: 0, behavior: 'instant' }); V.focus({ preventScroll: true }); }
     if (!firstRender && !RM && !document.startViewTransition) V.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 650, easing: 'cubic-bezier(.2,.7,.2,1)' });
     updateMast();
     reveal();
@@ -134,14 +136,18 @@
   let heroDark = false;
   const setMh = () => document.documentElement.style.setProperty('--mh', mast.offsetHeight + 'px');
   new ResizeObserver(setMh).observe(mast);
-  let lastY = 0, flT = 0;
+  const MOB = matchMedia('(max-width:600px)');
+  // arama düğmesi HTML'de sepetin solunda; mobilde ses ve mod gizli olduğu için arama + sepet bitişik kalır (JS taşıması yok)
+  let lastY = 0;
   function updateMast() {
-    document.body.classList.toggle('scrolled', window.scrollY > innerHeight * 1.2); // "yukarı çık" düğmesi
-    // mobil: aşağı kaydırırken sabit düğmeler kenara çekilir (metnin üstünü kapatmaz), yukarı kaydırınca ya da durunca geri gelir
-    const y = window.scrollY, dn = y > lastY + 4, up = y < lastY - 4;
-    if (dn && y > 200) document.body.classList.add('fl-away'); else if (up) document.body.classList.remove('fl-away');
-    if (dn || up) lastY = y;
-    clearTimeout(flT); flT = setTimeout(() => document.body.classList.remove('fl-away'), 1400);
+    document.body.classList.toggle('scrolled', window.scrollY > innerHeight * 0.6); // "yukarı çık" düğmesi
+    // mobil: aşağı kaydırınca header yukarı süzülüp gizlenir (ekranın tamamı içeriğe kalır), yukarı kaydırınca hemen geri gelir.
+    // Menü/sepet açıkken, sayfanın en üstünde ve sabitlenmiş (sticky) bölümlerde hep görünür.
+    { const y = window.scrollY, dn = y > lastY + 6, up = y < lastY - 6, B = document.body;
+      const pinned = $$('.tstick').some((el) => { const r = el.parentElement.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; });
+      if (!MOB.matches || pinned || y < mast.offsetHeight * 1.5 || B.classList.contains('open') || B.classList.contains('menu-open') || B.classList.contains('flying')) B.classList.remove('hdr-hide');
+      else if (dn) B.classList.add('hdr-hide'); else if (up) B.classList.remove('hdr-hide');
+      if (dn || up) lastY = y; }
     // header yalnızca sayfanın en sonunda gizlenir: footer tam ekran, üstünde boşluk kalmaz
     const de = document.documentElement;
     document.body.classList.toggle('foot-in', de.scrollHeight > innerHeight * 1.5 && window.scrollY + innerHeight >= de.scrollHeight - 6 && $('#menuPanel').hidden);
@@ -164,6 +170,8 @@
     locPaint();
     modeBtn();
     sndBtn();
+    if ($('#menuPanel').hidden) $('#burger').setAttribute('aria-label', t('menu')); // yazı gizli, ekran okuyucu için ad
+    $('#srchBtn').setAttribute('aria-label', t('search')); $('#srchBtn').title = `${t('search')} (/)`;
     $('#toTop').setAttribute('aria-label', t('toTop')); $('#toTop .ftip').textContent = t('toTop');
     $('#menuNav').innerHTML = navLinks(rest);
     const st = S().store;
@@ -184,6 +192,7 @@
   const mapsUrl = (a) => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Vizyon Pelle, ' + a);
   function modeBtn() {
     const dark = document.documentElement.dataset.mode === 'dark', b = $('#mode'), lbl = t(dark ? 'toLight' : 'toDark');
+    const mm = $('#menuMode'); if (mm) { mm.setAttribute('aria-checked', dark); mm.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg><span class="mst">${t('toDark')}</span><i class="sw" aria-hidden="true"></i>`; }
     b.title = lbl;
     b.innerHTML = (dark
       ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>'
@@ -216,8 +225,11 @@
   };
   // tek düğme, tek panel: üstte bayraklı diller (2×2), altta para birimleri (tek sıra). Menüde aynı içerik, sıkışık.
   function locPaint() {
-    $('#lgTxt').textContent = lang.toUpperCase(); $('#lgFlag').innerHTML = FLAG[lang] || '';
-    const sym = (CURS.find(([c]) => c === cur) || [])[1] || ''; $('#cuSym').textContent = sym; $('#cuTxt').textContent = cur;
+    const fl = $('#lgFlag'), cs = $('#cuSym'), sym = (CURS.find(([c]) => c === cur) || [])[1] || '';
+    // dil/para değişince yeni bayrak ve simge aşağıdan yumuşakça kayarak gelir (ters dönme yok)
+    const swap = (el, key) => { if (el.dataset.k && el.dataset.k !== key) { el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap'); } el.dataset.k = key; };
+    $('#lgTxt').textContent = lang.toUpperCase(); fl.innerHTML = FLAG[lang] || ''; swap(fl, lang);
+    cs.textContent = sym; swap(cs, cur); $('#cuTxt').textContent = cur;
     $('#locBtn').setAttribute('aria-label', `${t('language')}: ${LG[lang].name} · ${t('currency')}: ${cur}`);
     const body = (id) => `<p class="caps" id="${id}">${t('language')}</p><div class="lgrid">${Object.entries(LG).map(([k, v]) => `<button type="button" data-l="${k}" lang="${k}" aria-pressed="${k === lang}"><span class="lgflag">${FLAG[k] || ''}</span><span class="ln">${v.name}</span><span class="lc">${k.toUpperCase()}</span></button>`).join('')}</div>
       <p class="caps">${t('currency')}</p><div class="cgrid">${CURS.map(([c, sm]) => `<button type="button" data-c="${c}" aria-pressed="${c === cur}"><b>${sm}</b>${c}</button>`).join('')}</div>`;
@@ -238,50 +250,80 @@
   addEventListener('click', () => locClose());
   addEventListener('keydown', (e) => { if (e.key === 'Escape') locClose(true); });
   /* Mod geçişi: yeni mod, düğmeden başlayıp kenarı tüylü bir daire gibi yayılarak ekranı kaplar (View Transitions + kürk maskesi). */
-  let furMask = '';
-  function furMaskUrl() {
-    if (furMask) return furMask;
-    const N = 512, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), R = 190;
-    g.fillStyle = '#fff'; g.beginPath(); g.arc(N / 2, N / 2, R, 0, 6.3); g.fill();
-    g.strokeStyle = '#fff'; g.lineCap = 'round';
-    for (let i = 0; i < 1400; i++) { // dairenin kenarından dışa taşan tüyler
-      const a = Math.random() * 6.283, r0 = R - 6, L = 14 + Math.random() * 48, bend = (Math.random() - 0.5) * 0.5;
-      g.lineWidth = 1 + Math.random() * 2.2; g.beginPath(); g.moveTo(N / 2 + Math.cos(a) * r0, N / 2 + Math.sin(a) * r0);
-      g.quadraticCurveTo(N / 2 + Math.cos(a + bend * 0.3) * (r0 + L * 0.6), N / 2 + Math.sin(a + bend * 0.3) * (r0 + L * 0.6), N / 2 + Math.cos(a + bend) * (r0 + L), N / 2 + Math.sin(a + bend) * (r0 + L)); g.stroke();
-    }
-    return (furMask = `url(${c.toDataURL()})`);
-  }
   function sndBtn() {
     const on = !!window.VPSound?.on, b = $('#snd'); if (!b) return;
     b.hidden = !window.VPSound?.supported; b.setAttribute('aria-pressed', on); b.title = t(on ? 'soundOff' : 'soundOn');
     const ico = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/>${on ? '<path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>' : '<path d="M16 9.5l5 5M21 9.5l-5 5"/>'}</svg>`;
     b.innerHTML = `${ico}<span class="vh">${t(on ? 'soundOff' : 'soundOn')}</span>`;
-    const m = $('#menuSnd'); if (m) { m.hidden = !window.VPSound?.supported; m.setAttribute('aria-pressed', on); m.innerHTML = `${ico}<span>${t(on ? 'soundOff' : 'soundOn')}</span>`; } // mobilde menünün içinde
+    const m = $('#menuSnd'); if (m) { m.hidden = !window.VPSound?.supported; m.setAttribute('role', 'switch'); m.setAttribute('aria-checked', on); m.removeAttribute('aria-pressed'); m.innerHTML = `${ico}<span class="mst">${t('sound')}</span><i class="sw" aria-hidden="true"></i>`; } // mobilde menüde açma/kapama anahtarı
   }
   // yukarı çık
   const toTop = () => { window.scrollTo({ top: 0, behavior: RM ? 'auto' : 'smooth' }); $('#skipTarget, #view')?.focus?.({ preventScroll: true }); };
   $('#toTop').onclick = toTop;
   $('#snd').onclick = () => window.VPSound?.toggle();
   // mobilde ses düğmesi header'da, menü düğmesinin yanında (sağ tarafta yer yok; logo ortada kalır)
-  { const mq = matchMedia('(max-width:600px)'), sb = $('#snd'), place = () => { if (mq.matches) $('header.top .hl').append(sb); else $('header.top .tools').insertBefore(sb, $('#mode')); }; place(); mq.addEventListener?.('change', place); }
   $('#menuSnd').onclick = () => window.VPSound?.toggle();
   window.VPSound?.onChange(() => { sndBtn(); dispatchEvent(new Event('vp-sound')); });
-  $('#mode').onclick = () => {
-    snd('fur');
-    const root = document.documentElement, m = root.dataset.mode === 'dark' ? 'light' : 'dark';
-    const apply = () => { root.dataset.mode = m; store.set('vp-mode', m); modeBtn(); updateMast(); dispatchEvent(new Event('vp-mode')); };
-    if (RM || !document.startViewTransition) return apply();
-    const r = $('#mode').getBoundingClientRect();
-    root.style.setProperty('--mx', `${r.left + r.width / 2}px`); root.style.setProperty('--my', `${r.top + r.height / 2}px`);
-    root.style.setProperty('--furmask', furMaskUrl());
-    root.style.setProperty('--mr', `${Math.hypot(Math.max(r.left, innerWidth - r.left), Math.max(r.top, innerHeight - r.top)) * 1.45}px`);
-    root.classList.add('vt-mode');
-    const vt = document.startViewTransition(apply);
-    vt.finished.finally(() => root.classList.remove('vt-mode'));
+  /* Açık/koyu geçişi: düğmenin olduğu yerden ipeksi, yumuşak kenarlı bir daire açılarak yeni mod yayılır; dairenin kenarında
+     ince bir altın ışık halkası ilerler ve arkasında altın tozları bırakır. Halka ve tozlar canlı bir canvas'ta çizilir
+     (View Transition'da ayrı katman), daire yarıçapı aynı saatle JS'ten verilir: ikisi kusursuz eş gider.
+     Tarayıcı View Transition desteklemiyorsa ya da hareketi azalt açıksa mod anında değişir. */
+  const setMode = (m, save) => {
+    const root = document.documentElement; root.dataset.mode = m;
+    if (save) { store.set('vp-mode', m); root.removeAttribute('data-mode-auto'); }
+    $('meta[name=theme-color]')?.setAttribute('content', m === 'dark' ? '#0e0a08' : '#fcfbf9');
+    modeBtn(); updateMast(); dispatchEvent(new Event('vp-mode'));
   };
+  function toggleMode(src) {
+    const root = document.documentElement, m = root.dataset.mode === 'dark' ? 'light' : 'dark';
+    snd('crystal');
+    if (RM || !document.startViewTransition || root.classList.contains('vt-mode')) return setMode(m, true);
+    const r = (src && src.offsetParent ? src : $('#mode')).getBoundingClientRect(), mx = r.left + r.width / 2, my = r.top + r.height / 2; // geçiş, basılan düğmeden yayılır
+    const R = Math.hypot(Math.max(mx, innerWidth - mx), Math.max(my, innerHeight - my)) + 80, DUR = 1250, FEATHER = 70;
+    root.style.setProperty('--mx', `${mx}px`); root.style.setProperty('--my', `${my}px`); root.style.setProperty('--vr', '0px');
+    // altın halka katmanı (yalnız yeni görünümde var; canlı çizilir)
+    const cv = document.createElement('canvas'), dpr = Math.min(devicePixelRatio || 1, 2); cv.className = 'modefx'; cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+    const g = cv.getContext('2d'); g.scale(dpr, dpr);
+    const toDark = m === 'dark', dust = [];
+    const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2); // yavaş başla, akarak yayıl, yumuşak dur
+    let t0 = 0, raf = 0, lastR = 0;
+    const frame = (tm) => {
+      if (!t0) t0 = tm; const k = Math.min(1, (tm - t0) / DUR), e = ease(k), rad = e * R;
+      root.style.setProperty('--vr', `${rad}px`);
+      g.clearRect(0, 0, innerWidth, innerHeight);
+      const edge = Math.max(0, rad - FEATHER * 0.45), fade = k < 0.85 ? 1 : (1 - k) / 0.15;
+      if (edge > 2) {
+        // halka: iki katmanlı (geniş hale + ince parlak çizgi)
+        g.save(); g.globalCompositeOperation = 'lighter';
+        g.strokeStyle = toDark ? `rgba(214,170,96,${0.22 * fade})` : `rgba(201,150,70,${0.28 * fade})`; g.lineWidth = 14; g.shadowColor = 'rgba(241,213,143,.9)'; g.shadowBlur = 26;
+        g.beginPath(); g.arc(mx, my, edge, 0, 6.2832); g.stroke();
+        g.shadowBlur = 8; g.lineWidth = 1.4; g.strokeStyle = `rgba(255,236,190,${0.95 * fade})`;
+        g.beginPath(); g.arc(mx, my, edge, 0, 6.2832); g.stroke(); g.restore();
+        // halkanın geçtiği yerden altın tozu dökülür
+        const born = Math.min(14, Math.round((edge - lastR) * 0.5)); lastR = edge;
+        for (let i = 0; i < born; i++) { const a = Math.random() * 6.2832; dust.push({ x: mx + Math.cos(a) * edge, y: my + Math.sin(a) * edge, vx: Math.cos(a) * (0.3 + Math.random()), vy: Math.sin(a) * (0.3 + Math.random()) + 0.25, l: 1, s: 0.6 + Math.random() * 1.6 }); }
+      }
+      g.save(); g.globalCompositeOperation = 'lighter';
+      for (let i = dust.length - 1; i >= 0; i--) { const d = dust[i]; d.x += d.vx; d.y += d.vy; d.vy += 0.012; d.l -= 0.018; if (d.l <= 0) { dust.splice(i, 1); continue; } g.globalAlpha = d.l * fade; g.fillStyle = Math.random() < 0.15 ? '#fff6dc' : '#e7c27a'; g.beginPath(); g.arc(d.x, d.y, d.s, 0, 6.2832); g.fill(); }
+      g.restore();
+      if (k < 1) raf = requestAnimationFrame(frame);
+    };
+    root.classList.add('vt-mode');
+    const vt = document.startViewTransition(() => { setMode(m, true); document.body.append(cv); });
+    vt.ready.then(() => { raf = requestAnimationFrame(frame); }).catch(() => {});
+    vt.finished.finally(() => { cancelAnimationFrame(raf); root.classList.remove('vt-mode'); root.style.removeProperty('--vr'); cv.remove(); });
+  }
+  $('#mode').onclick = (e) => toggleMode(e.currentTarget);
+  $('#menuMode').onclick = (e) => toggleMode(e.currentTarget); // mobil: menüdeki koyu mod anahtarı
+  // ziyaretçi kendisi seçmediyse sistem ayarı değiştiğinde (ör. akşam otomatik koyu mod) site de yumuşakça geçer
+  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', (e) => {
+    if (!document.documentElement.hasAttribute('data-mode-auto')) return;
+    const m = e.matches ? 'dark' : 'light';
+    if (RM || !document.startViewTransition) setMode(m, false); else document.startViewTransition(() => setMode(m, false));
+  });
   // menü: header'daki düğme açar ve kapatır; iki çizgi çarpıya, "Menü" yazısı "Kapat"a döner (header menünün üstünde kalır)
   function openMenu() { lastFocus = document.activeElement; $('#menuPanel').hidden = false; document.body.classList.add('menu-open'); $('#burger').setAttribute('aria-expanded', 'true'); $('#burger').setAttribute('aria-label', t('close')); updateMast(); locClose(); }
-  function closeMenu() { if ($('#menuPanel').hidden) return; $('#menuPanel').hidden = true; document.body.classList.remove('menu-open'); $('#burger').setAttribute('aria-expanded', 'false'); $('#burger').removeAttribute('aria-label'); updateMast(); lastFocus?.focus?.({ preventScroll: true }); }
+  function closeMenu() { if ($('#menuPanel').hidden) return; $('#menuPanel').hidden = true; document.body.classList.remove('menu-open'); $('#burger').setAttribute('aria-expanded', 'false'); $('#burger').setAttribute('aria-label', t('menu')); updateMast(); lastFocus?.focus?.({ preventScroll: true }); }
   $('#burger').onclick = () => ($('#menuPanel').hidden ? openMenu() : closeMenu()); $('#menuClose').onclick = closeMenu;
 
   /* ---------- product card ---------- */
@@ -347,6 +389,13 @@
     // kol uçlarından ve alt damladan sarkan beş küçük süs (iplik uzunlukları farklı)
     return [[18, 60, 14], [82, 60, 14], [34, 56, 22], [66, 56, 22], [50, 95, 8]].map(([x, y, len], i) => `<i class="orn" aria-hidden="true" style="left:${x}%;top:${y}%;--len:${len}px;--d:${(i * 0.9).toFixed(1)}s">${ORN[o.id](ORNC[o.id][i])}</i>`).join('');
   }
+  const waIcon = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3.5A12.4 12.4 0 0 0 5.4 22.3L3.8 28.2l6.1-1.6A12.4 12.4 0 1 0 16 3.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M11.6 9.8c.3-.6.6-.6.9-.6h.7c.2 0 .5.1.7.6l1 2.3c.1.3.1.5-.1.8l-.6.8c-.2.2-.2.4-.1.7.5.9 1.2 1.8 2 2.5.8.7 1.7 1.2 2.6 1.6.3.1.5.1.7-.1l.9-1c.2-.3.5-.3.8-.2l2.2 1.1c.3.2.5.3.5.5 0 .4-.1 1.3-.7 1.9-.6.6-1.6 1-2.6 1-1.4 0-3.8-.9-6-3s-3.1-4.4-3.2-5.6c-.1-1.2.3-2.6.5-3.3Z" fill="currentColor"/></svg>';
+  const bagIcon = '<svg class="bgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 8.5h13l-1 11.5h-11z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M9 10V7a3 3 0 0 1 6 0v3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>';
+  const PERK_ICO = {
+    ship: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><circle cx="7" cy="17.5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="17" cy="17.5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>',
+    ret: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>',
+  };
   const giftIcon = '<svg class="gico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.5-3-5-4-5.5-2S9 7 12 7zm0 0c1.5-3 5-4 5.5-2S15 7 12 7z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>';
   function occLeft(iso) {
     const ms = new Date(iso) - Date.now(); if (!(ms > 0)) return '';
@@ -458,7 +507,6 @@
     const h = S().hero || {}, hT = h.title?.[lang] || t('heroT'), hP = h.text?.[lang] || t('heroP');
     const dark = document.documentElement.dataset.mode === 'dark';
     heroDark = !!h.image; // fotoğraflı hero her zaman koyu; tilki hero'su moda göre (gece ormanı / karlı sabah)
-    const star = C.products.find((p) => p.is_new && p.type === 'coat') || C.products[0];
     const featured = [...C.products.filter((p) => p.is_new), ...C.products.filter((p) => !p.is_new)].slice(0, 10);
     const oc = occ(), occPicks = occPicksOf();
     const rep = (pred, salon) => C.products.find((p) => inSalon(p, salon) && pred(p) && p.images.length) || C.products.find((p) => inSalon(p, salon) && p.images.length) || C.products.find(pred) || C.products[0]; // salonun fotoğraflı ürünü öncelikli
@@ -503,6 +551,7 @@
       </div>
       <button type="button" class="hside hprev">${arrowSvg('M15 5l-7 7 7 7')}<span class="hsl"></span></button><button type="button" class="hside hnext">${arrowSvg('M9 5l7 7-7 7')}<span class="hsl"></span></button>
       <p class="hdots" aria-hidden="true"><i></i><i></i></p>
+      <div class="htabs" role="tablist"><button type="button" role="tab" data-h="0"></button><button type="button" role="tab" data-h="1"></button><i class="hbar" aria-hidden="true"></i></div>
       </div>
       <section class="trust">${trust.map(([a, b]) => `<div><p class="caps" style="margin:0">${t(a)}</p><p>${t(b)}</p></div>`).join('')}</section>
       <section class="tilesec" aria-labelledby="slH"><h2 id="slH" class="vh">${t('salonsH')}</h2><div class="tiles ${dark ? 'dk' : ''}">${SALON_IDS.map((id, i) => `<a class="tile" style="--i:${i}" data-salon="${id}" href="${href('salon/' + id)}"><span class="tart">${media(salonRep[id])}</span><span class="tcap"><span><h3>${esc(salonName(id))}</h3><p>${esc(salonNote(id))}</p></span><span class="ulink">${t('shopNow')}</span></span></a>`).join('')}</div></section>
@@ -534,10 +583,6 @@
     $('#cNext').onclick = () => car.scrollBy({ left: step(), behavior: 'smooth' });
     // showroom ekrana yaklaşınca kurulur (ilk açılışı yavaşlatmaz)
     // oklar salonun sonuna gelince bir sonraki salona geçer (sekmeler de güncellenir)
-    const onEdge = (d) => {
-      const tabs = $$('.atelier .tabs button'), i = tabs.findIndex((b) => b.getAttribute('aria-pressed') === 'true'), n = (i + d + tabs.length) % tabs.length;
-      tabs.forEach((b, k) => b.setAttribute('aria-pressed', k === n)); return tabs[n].dataset.s;
-    };
     const rooms = [lazy($('#ascene'), () => startRoom('ascene', { salon: SALON_IDS[0], noArrows: true }))];
     /* Atölye: oklar ve sekmeler salon değiştirir. Salon adı başlıkta yön duyarlı kayarak değişir; askıdaki parçalar sırayla asılır. */
     let atI = 0;
@@ -571,20 +616,36 @@
         $('.hprev', hs).setAttribute('aria-label', t('prevHero', { name: pn })); $('.hprev .hsl', hs).textContent = pn;
         $('.hnext', hs).setAttribute('aria-label', t('nextHero', { name: nn })); $('.hnext .hsl', hs).textContent = nn;
         $$('.hdots i', hs).forEach((d, k) => d.classList.toggle('on', k === cur));
+        $$('.htabs [data-h]', hs).forEach((d, k) => { d.setAttribute('aria-selected', k === cur); d.textContent = names[k]; }); hs.style.setProperty('--hk', cur);
         $$('.htrack>.hero', hs).forEach((h, k) => h.toggleAttribute('inert', k !== cur)); hs.dataset.cur = cur; amb();
       };
       $('.hprev', hs).onclick = () => { show(cur - 1); snd('tick'); }; $('.hnext', hs).onclick = () => { show(cur + 1); snd('tick'); };
       // mobil: parmakla sağa/sola kaydırınca hero değişir (askı vitrini kendi sürüklemesini kullanır)
       let sx = 0, sy = 0, st0 = 0;
-      hs.addEventListener('touchstart', (e) => { if (e.target.closest('.ttstage,.vcats,.foxbox,button,a')) { st0 = 0; return; } const t0 = e.touches[0]; sx = t0.clientX; sy = t0.clientY; st0 = performance.now(); }, { passive: true });
-      hs.addEventListener('touchend', (e) => { if (!st0) return; const t1 = e.changedTouches[0], dx = t1.clientX - sx, dy = t1.clientY - sy; st0 = 0; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) { show(cur + (dx < 0 ? 1 : -1)); snd('tick'); } }, { passive: true });
+      $('.htabs', hs).onclick = (e) => { const b = e.target.closest('[data-h]'); if (b && +b.dataset.h !== cur) { show(+b.dataset.h); snd('slide'); } };
+      // parmağı takip eden kaydırma: iz sürerken vitrin parmakla birlikte kayar, bırakınca hıza ve mesafeye göre yerine oturur
+      let lock = 0, lastX = 0, lastT = 0, vx = 0;
+      hs.addEventListener('touchstart', (e) => { if (e.target.closest('.ttstage,.vcats,.foxbox,button,a,.htabs')) { st0 = 0; return; } const t0 = e.touches[0]; sx = lastX = t0.clientX; sy = t0.clientY; st0 = lastT = performance.now(); lock = 0; vx = 0; }, { passive: true });
+      hs.addEventListener('touchmove', (e) => {
+        if (!st0) return; const t1 = e.touches[0], dx = t1.clientX - sx, dy = t1.clientY - sy;
+        if (!lock) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; lock = Math.abs(dx) > Math.abs(dy) ? 1 : -1; if (lock === 1) hs.classList.add('drag'); }
+        if (lock !== 1) return;
+        const now = performance.now(); vx = (t1.clientX - lastX) / Math.max(1, now - lastT); lastX = t1.clientX; lastT = now;
+        const edge = (cur === 0 && dx > 0) || (cur === n - 1 && dx < 0), d = edge ? dx * 0.3 : dx; // uçlarda lastik gibi direnç
+        tr.style.transform = `translateX(calc(${-cur * 100}% + ${d}px))`; hs.style.setProperty('--hd', (d / hs.clientWidth).toFixed(3));
+      }, { passive: true });
+      hs.addEventListener('touchend', (e) => {
+        if (!st0) return; st0 = 0; hs.classList.remove('drag'); hs.style.removeProperty('--hd'); if (lock !== 1) return;
+        const dx = e.changedTouches[0].clientX - sx, go = Math.abs(dx) > hs.clientWidth * 0.22 || Math.abs(vx) > 0.45, dir = dx < 0 ? 1 : -1, next = cur + dir;
+        if (go && next >= 0 && next < n) { show(next); snd('slide'); } else show(cur);
+      }, { passive: true });
       const hio = new IntersectionObserver(([en]) => { seen = en.intersectionRatio > 0.5; amb(); }, { threshold: [0, 0.5] }); hio.observe(hs);
       const onSnd = () => amb(); addEventListener('vp-sound', onSnd);
       rooms.push({ stop() { hio.disconnect(); removeEventListener('vp-sound', onSnd); window.VPSound?.ambience(false); } });
       show(0);
     }
     rooms.push(turntable(vit));
-    if (window.VPFur && !occ()) rooms.push(VPFur.heroScene($('#vitrin'), { forest: false, density: 0.6 })); // özel gün açıksa yerini temanın süzülen parçaları alır // vitrinde süzülen tilki tüyleri
+    if (window.VPFur && !occ()) rooms.push(VPFur.heroScene($('#vitrin'), { forest: false, density: MOB.matches ? 0.22 : 0.38 })); // sade: daha az süzülen tüy // özel gün açıksa yerini temanın süzülen parçaları alır // vitrinde süzülen tilki tüyleri
     // 2. hero: ekrana gelince tüylerden "VİZYON PELLE" yazılır, sonra yazı tilkiye dönüşür
     if (!h.image && window.VPFur) {
       const fh = $('.foxhero');
@@ -654,14 +715,15 @@
       // avize askının biraz yukarısında asılı durur (ürüne bitişik değil): aradaki boşluk
       const chgap = mob ? 18 : Math.round(chw * 0.32);
       if (mob) { const hd = $('header.top'), hb = hd ? Math.max(0, hd.getBoundingClientRect().bottom - root.getBoundingClientRect().top) : 0; chw = Math.min(chw, 100); hy = Math.max(hy, hb + 14 + chw * 1.08 + chgap); }
-      root.style.setProperty('--chgap', `${chgap}px`);
+      const chLow = mob ? 10 : Math.round(chw * 0.08); // avize bir tık aşağıda (ürünün konumu değişmez)
+      root.style.setProperty('--chgap', `${chgap - chLow}px`);
       // en uzun parça (kutunun dibine kadar inen manto) ile "Ürünü incele" asla kesişmesin: kısa ekranlarda (iPhone SE, alçak dizüstü) parçalar küçülür
       iw = Math.max(90, Math.min(iw, (H - hy - 64 - 14 - 44) / 1.32));
       R = Math.max(iw * 1.05, Math.min(W * 0.3, iw * (N > 6 ? 1.75 : 1.45)));
       requestAnimationFrame(() => placeInfo?.()); setTimeout(() => { if (!root.classList.contains('spin')) placeInfo?.(); }, 900); // "sürükleyerek çevirin": öndeki parçanın hemen altında
       root.style.setProperty('--itemw', `${iw}px`); root.style.setProperty('--hy', `${hy}px`); root.style.setProperty('--chw', `${chw}px`);
       // mobil: kısa zincir header'ın alt kenarından iner; tepede küçük tavan göbeği
-      if (mob) { const hd = $('header.top'), hb = hd ? Math.max(0, hd.getBoundingClientRect().bottom - root.getBoundingClientRect().top) : 0; root.style.setProperty('--chain', `${Math.max(6, hy - chw * 1.08 - chgap - hb - 2)}px`); }
+      if (mob) { const hd = $('header.top'), hb = hd ? Math.max(0, hd.getBoundingClientRect().bottom - root.getBoundingClientRect().top) : 0; root.style.setProperty('--chain', `${Math.max(6, hy - chw * 1.08 - (chgap - chLow) - hb - 2)}px`); }
       stage.style.perspective = `${Math.max(1100, W * 1.6)}px`; stage.style.perspectiveOrigin = `50% ${hy - H * 0.6}px`;
       ring.style.cssText = `width:${R * 2}px;height:${R * 2}px;left:${cx - R}px;top:${hy - R}px;transform:translateZ(${-R}px) rotateX(90deg)`;
       place();
@@ -737,10 +799,10 @@
     }, true);
     root.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') { next(1); schedule(); } if (e.key === 'ArrowLeft') { next(-1); schedule(); } });
     // mobilde vitrin ekrandayken sabit WhatsApp/Instagram düğmeleri "İncele"nin üstüne binmesin
-    const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting && en.intersectionRatio > 0; root.classList.toggle('vis', visible); document.body.classList.toggle('no-floats', en.intersectionRatio > 0.35); }, { threshold: [0, 0.01, 0.35, 0.6] }); io.observe(root);
+    const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting && en.intersectionRatio > 0; root.classList.toggle('vis', visible); }, { threshold: [0, 0.01, 0.35, 0.6] }); io.observe(root);
     const ro = new ResizeObserver(fit); ro.observe(root);
     fit(); schedule();
-    return { stop() { clearTimeout(auto); cancelAnimationFrame(raf); io.disconnect(); ro.disconnect(); document.body.classList.remove('no-floats'); } };
+    return { stop() { clearTimeout(auto); cancelAnimationFrame(raf); io.disconnect(); ro.disconnect(); } };
   }
 
   // Ağır bir bileşeni ekrana 600px yaklaşınca kurar; o zamana kadar show() çağrılarını saklar.
@@ -869,6 +931,177 @@
     return startRoom('sscene', { salon: sid, noArrows: true }).stop;
   }
 
+  /* ---------- site içi arama ----------
+     Akıllı eşleşme: Türkçe/Hırvatça/Rumence harfler sadeleşir (ş→s, ı→i, č→c…), dört dildeki eş anlamlılar birlikte aranır
+     (vizon = mink = nerc = nurcă), yazım hataları 1–2 harf tolere edilir, yazarken önek eşleşir. Ad > malzeme/tür > açıklama
+     ağırlıklı puanlanır; her kelime bir şeyle eşleşmelidir. Boşken sık arananlar (sunucudaki gerçek aramalar), son aramalarınız
+     ve salonlar görünür. Arka planda canvas: imleç/yazı konumundan yayılan altın toz ve ışık halkası. */
+  const nrm = (s) => String(s || '').toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/đ/g, 'd').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss');
+  const words = (s) => nrm(s).split(/[^a-z0-9]+/).filter((w) => w.length > 1);
+  const SYN = [
+    ['mink', 'vizon', 'nerc', 'nurca', 'vison'], ['fox', 'tilki', 'lisica', 'lisicje', 'vulpe'], ['sable', 'samur', 'samurovina', 'zibelina', 'zibeline'],
+    ['chinchilla', 'sinsilla', 'cincila', 'cinchilla'], ['leather', 'deri', 'koza', 'koze', 'kozna', 'piele', 'nappa', 'napa', 'suet', 'suede', 'velur', 'antilop'],
+    ['fur', 'kurk', 'krzno', 'krzneni', 'krznena', 'blana', 'post', 'pelt'], ['coat', 'manto', 'palto', 'kaban', 'bunda', 'kaput', 'palton'],
+    ['jacket', 'ceket', 'mont', 'jakna', 'jacheta', 'kurtka'], ['vest', 'yelek', 'prsluk', 'vesta'], ['stole', 'etol', 'stol', 'etola', 'esarp', 'sal', 'scarf'],
+    ['hat', 'sapka', 'bere', 'kapa', 'caciula', 'kalpak'], ['bag', 'canta', 'torba', 'geanta', 'torbica'],
+    ['black', 'siyah', 'crna', 'crni', 'negru', 'neagra'], ['white', 'beyaz', 'bijela', 'bijeli', 'alb', 'alba'], ['brown', 'kahve', 'kahverengi', 'smeda', 'smedi', 'maro', 'caramel', 'karamel', 'mocha'],
+    ['beige', 'bej', 'bez', 'krem', 'cream', 'crem', 'perla', 'inci'], ['grey', 'gray', 'gri', 'siva', 'sivi', 'gumus', 'silver', 'argintiu'], ['burgundy', 'bordo', 'bordeaux', 'visnja'],
+    ['new', 'yeni', 'nova', 'novo', 'nou', 'noua'], ['sale', 'indirim', 'indirimli', 'popust', 'reducere', 'kampanya'],
+  ].map((g) => g.map(nrm));
+  const SYNI = new Map(); SYN.forEach((g, i) => g.forEach((w) => SYNI.set(w, i)));
+  const synOf = (w) => { if (SYNI.has(w)) return SYNI.get(w); if (w.length >= 3) for (const [k, i] of SYNI) if (k.length > 3 && k.startsWith(w)) return i; return -1; };
+  function lev(a, b, max) { // Damerau–Levenshtein (yer değiştiren iki harf = 1 hata), eşik aşılınca erken çıkar
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    let pp = null, prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      const cur = [i]; let best = i;
+      for (let j = 1; j <= b.length; j++) {
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (pp && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) cur[j] = Math.min(cur[j], pp[j - 2] + 1);
+        best = Math.min(best, cur[j]);
+      }
+      if (best > max) return max + 1; pp = prev; prev = cur;
+    }
+    return prev[b.length];
+  }
+  let SIDX = null, SIDXK = '';
+  function sIndex() {
+    const k = C.products.length + lang + (C.products[0]?.id || '');
+    if (SIDX && SIDXK === k) return SIDX;
+    SIDX = C.products.map((p) => {
+      const names = Object.values(p.i18n || {}).map((x) => x?.name || ''), F = { name: new Set(), mid: new Set(), desc: new Set(), syn: new Set() };
+      names.forEach((n) => words(n).forEach((w) => F.name.add(w)));
+      Object.values(p.i18n || {}).forEach((x) => { words(x?.mat).forEach((w) => F.mid.add(w)); words(x?.color).forEach((w) => F.mid.add(w)); words(x?.desc).forEach((w) => F.desc.add(w)); });
+      [...Object.values(window.VP_TYPES[p.type] || {}), ...[p.salon, ...(p.also || [])].flatMap((s) => Object.values(window.VP_SALONS[s] || {}).map((x) => x[0]))].forEach((s) => words(s).forEach((w) => F.mid.add(w)));
+      [...F.name, ...F.mid].forEach((w) => { const i = synOf(w); if (i >= 0 && SYNI.get(w) === i) F.syn.add(i); });
+      F.syn.add(SYNI.get(nrm(p.type))); if (p.texture) F.syn.add(SYNI.get(nrm(p.texture)));
+      if (p.is_new) F.syn.add(SYNI.get('new')); if (p.sale_pct) F.syn.add(SYNI.get('sale'));
+      return { p, F, full: nrm(L(p, 'name')) };
+    });
+    SIDXK = k; return SIDX;
+  }
+  function tokScore(tk, e) {
+    const F = e.F, fz = tk.length >= 7 ? 2 : tk.length >= 4 ? 1 : 0;
+    let s = 0;
+    const scan = (set, ex, pre, fuz) => { for (const w of set) { if (w === tk) return ex; } for (const w of set) if (w.startsWith(tk)) return pre; if (fz) for (const w of set) { if (lev(tk, w, fz) <= fz || (w.length > tk.length && lev(tk, w.slice(0, tk.length), 1) <= 1 && tk.length >= 4)) return fuz; } return 0; };
+    s = Math.max(s, scan(F.name, 10, 7, 5));
+    const g = synOf(tk); if (g >= 0 && F.syn.has(g)) s = Math.max(s, 8);
+    if (s < 6) s = Math.max(s, scan(F.mid, 6, 4, 3));
+    if (s < 3 && tk.length >= 3) { if (e.full.includes(tk)) s = 4; else s = Math.max(s, scan(F.desc, 3, 2, 0)); }
+    return s;
+  }
+  function searchAll(q) {
+    const toks = [...new Set(words(q))].slice(0, 6); if (!toks.length) return [];
+    const idx = sIndex(), M = idx.map((e) => toks.map((tk) => tokScore(tk, e)));
+    // bir kelime bazı ürünlerde adda/malzemede/türde güçlü eşleşiyorsa, yalnız açıklamada geçen zayıf eşleşmeler elenir (gürültü olmasın)
+    const best = toks.map((_, j) => Math.max(0, ...M.map((r) => r[j])));
+    return idx.map((e, i) => { let sc = 0; for (let j = 0; j < toks.length; j++) { const v = M[i][j]; if (!v || (best[j] >= 6 && v <= 3)) return null; sc += v; } return { p: e.p, sc: sc + (stockOf(e.p) ? 1 : 0) + (e.p.is_new ? 0.4 : 0) }; })
+      .filter(Boolean).sort((a, b) => b.sc - a.sc).map((x) => x.p);
+  }
+  function didYouMean(q) {
+    const toks = words(q); if (!toks.length) return '';
+    const vocab = new Set(); sIndex().forEach((e) => { e.F.name.forEach((w) => vocab.add(w)); e.F.mid.forEach((w) => vocab.add(w)); });
+    SYN.forEach((g) => g.forEach((w) => vocab.add(w)));
+    const out = toks.map((tk) => { if (searchAll(tk).length) return tk; let best = '', bd = 3; for (const w of vocab) { if (Math.abs(w.length - tk.length) > 2) continue; const d = lev(tk, w, 2); if (d < bd) { bd = d; best = w; } } return best || tk; });
+    const s = out.join(' '); return s !== toks.join(' ') && searchAll(s).length ? s : '';
+  }
+  // eşleşen harfleri vurgula (sadeleştirilmiş metin üzerinden konum eşlemesiyle)
+  function hilite(text, q) {
+    const toks = words(q).filter((w) => w.length >= 2); if (!toks.length) return esc(text);
+    let n = '', map = []; for (let i = 0; i < text.length; i++) { const c = nrm(text[i]); for (const ch of c) { n += ch; map.push(i); } }
+    const mark = new Array(text.length).fill(false);
+    for (const tk of toks) { let i = -1; while ((i = n.indexOf(tk, i + 1)) >= 0) { const st = i === 0 || /[^a-z0-9]/.test(n[i - 1]); if (!st) continue; for (let k = i; k < i + tk.length; k++) mark[map[k]] = true; } }
+    let out = '', on = false; for (let i = 0; i < text.length; i++) { if (mark[i] !== on) { out += mark[i] ? '<mark>' : '</mark>'; on = mark[i]; } out += esc(text[i]); } return out + (on ? '</mark>' : '');
+  }
+  const POP_DEF = { tr: ['vizon manto', 'tilki', 'deri ceket', 'etol', 'yelek', 'samur', 'kürk şapka'], en: ['mink coat', 'fox', 'leather jacket', 'stole', 'vest', 'sable', 'fur hat'], hr: ['bunda od nerca', 'lisica', 'kožna jakna', 'etola', 'prsluk', 'samur', 'krznena kapa'], ro: ['palton nurcă', 'vulpe', 'jachetă din piele', 'etolă', 'vestă', 'samur', 'căciulă de blană'] };
+  function popularTerms() {
+    const srv = (C.popular?.[lang] || []).filter((x) => searchAll(x).length);
+    const def = (POP_DEF[lang] || POP_DEF.en).filter((x) => searchAll(x).length && !srv.some((y) => nrm(y) === nrm(x)));
+    return [...srv.map((x) => [x, true]), ...def.map((x) => [x, false])].slice(0, 7);
+  }
+  const recentGet = () => store.get('vp-recent', []).filter((x) => typeof x === 'string').slice(0, 6);
+  const recentAdd = (q) => { const v = q.trim(); if (v.length < 2) return; store.set('vp-recent', [v, ...recentGet().filter((x) => nrm(x) !== nrm(v))].slice(0, 6)); };
+  const logSearch = (q, hits) => { const v = q.trim(); if (v.length < 2) return; api('/api/search-log', { method: 'POST', body: JSON.stringify({ q: v, lang, hits }) }).catch(() => {}); };
+  const magIco = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M15.2 15.2 20 20" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>';
+
+  let srOpen = false, srFx = null, srLast = '', srT = 0;
+  function searchPanel() {
+    let el = $('#srch'); if (el) return el;
+    el = document.createElement('div'); el.id = 'srch'; el.className = 'srch'; el.hidden = true;
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+    el.innerHTML = `<canvas class="srcv" aria-hidden="true"></canvas><div class="srin"><div class="srbar"><span class="srmag">${magIco}</span><label class="vh" for="srq"></label><input id="srq" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-autocomplete="list" aria-controls="srbody" aria-expanded="false"><button type="button" class="srx" id="srClose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.3" fill="none"/></svg></button></div><div class="srbody" id="srbody" role="listbox"></div></div>`;
+    document.body.append(el);
+    const inp = $('#srq', el);
+    inp.addEventListener('input', () => { paintSearch(); srFx?.type(inp); });
+    inp.addEventListener('keydown', (e) => {
+      const items = $$('[data-sr]', el), i = items.findIndex((x) => x.classList.contains('act'));
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!items.length) return; const n = e.key === 'ArrowDown' ? (i + 1) % items.length : (i - 1 + items.length) % items.length; items.forEach((x) => x.classList.toggle('act', x === items[n])); inp.setAttribute('aria-activedescendant', items[n].id); items[n].scrollIntoView({ block: 'nearest' }); }
+      else if (e.key === 'Enter') { e.preventDefault(); if (i >= 0) items[i].click(); else if (inp.value.trim()) commit(inp.value, null); }
+    });
+    $('#srClose', el).onclick = closeSearch;
+    el.addEventListener('click', (e) => {
+      const a = e.target.closest('[data-q]'); if (a) { e.preventDefault(); inp.value = a.dataset.q; paintSearch(); srFx?.type(inp, true); inp.focus(); return; }
+      const c = e.target.closest('[data-clear]'); if (c) { store.set('vp-recent', []); paintSearch(); inp.focus(); return; }
+      const r = e.target.closest('a[data-sr]'); if (r) { const v = inp.value.trim(); if (v) { recentAdd(v); logSearch(v, +r.dataset.n || 1); } setTimeout(closeSearch, 0); }
+    });
+    el.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); closeSearch(); } if (e.key === 'Tab') { const f = $$('input,button,a[href]', el).filter((x) => x.offsetParent); if (!f.length) return; if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); } } });
+    return el;
+  }
+  function commit(q, n) { const v = q.trim(); const hits = n ?? searchAll(v).length; recentAdd(v); logSearch(v, hits); closeSearch(); go(href('shop') + '?q=' + encodeURIComponent(v)); }
+  function paintSearch() {
+    const el = $('#srch'), inp = $('#srq', el), body = $('#srbody', el), q = inp.value.trim();
+    inp.setAttribute('aria-expanded', 'true'); inp.removeAttribute('aria-activedescendant');
+    if (!q) {
+      const pop = popularTerms(), rec = recentGet();
+      body.innerHTML = `${pop.length ? `<section class="srsec"><p class="caps srh">${t('srPopular')}</p><ol class="srpop">${pop.map(([x, real], i) => `<li><a href="${href('shop')}?q=${encodeURIComponent(x)}" data-q="${esc(x)}"><span class="srn">${String(i + 1).padStart(2, '0')}</span><span class="srt">${esc(x)}</span>${real && i < 3 ? `<svg class="srtr" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16l5-5 4 4 7-7M15 8h5v5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>` : ''}</a></li>`).join('')}</ol></section>` : ''}
+        ${rec.length ? `<section class="srsec"><div class="srhrow"><p class="caps srh">${t('srRecent')}</p><button type="button" class="lnk srclr" data-clear>${t('srClear')}</button></div><div class="srchips">${rec.map((x) => `<button type="button" data-q="${esc(x)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>${esc(x)}</button>`).join('')}</div></section>` : ''}
+        <section class="srsec"><p class="caps srh">${t('salons')}</p><div class="srsal">${SALON_IDS.map((id, i) => `<a href="${href('salon/' + id)}" data-sr id="sr-s${i}" data-n="1"><span class="srsn">0${i + 1}</span><span>${esc(salonName(id))}</span><small>${C.products.filter((p) => inSalon(p, id)).length}</small></a>`).join('')}</div></section>`;
+      srFx?.hits(-1); return;
+    }
+    const res = searchAll(q), dym = res.length ? '' : didYouMean(q);
+    const tq = words(q), cats = SALON_IDS.filter((id) => tq.some((tk) => words(salonName(id)).some((w) => w.startsWith(tk)) || (synOf(tk) >= 0 && SYN[synOf(tk)].some((s) => words(salonName(id)).includes(s)))));
+    const types = Object.keys(window.VP_TYPES).filter((ty) => C.products.some((p) => p.type === ty) && tq.some((tk) => { const g = synOf(tk); return (g >= 0 && SYNI.get(nrm(ty)) === g) || nrm(typeName(ty)).startsWith(tk); }));
+    srFx?.hits(res.length);
+    if (!res.length) {
+      body.innerHTML = `<div class="srnone"><p class="srnq">${t('srNone', { q: esc(q) })}</p>${dym ? `<p>${t('srDym')} <button type="button" class="lnk" data-q="${esc(dym)}">${esc(dym)}</button></p>` : `<p class="muted">${t('srNoneP')}</p>`}</div>
+        <section class="srsec"><p class="caps srh">${t('srPopular')}</p><div class="srchips">${popularTerms().map(([x]) => `<button type="button" data-q="${esc(x)}">${esc(x)}</button>`).join('')}</div></section>`;
+      return;
+    }
+    const top = res.slice(0, 6);
+    body.innerHTML = `${cats.length || types.length ? `<div class="srchips srcats">${cats.map((id) => `<a href="${href('salon/' + id)}" data-sr id="sr-c${id}" data-n="${res.length}">${esc(salonName(id))}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></a>`).join('')}${types.map((ty) => `<button type="button" data-q="${esc(typeName(ty))}">${esc(typeName(ty))}</button>`).join('')}</div>` : ''}
+      <section class="srsec"><div class="srhrow"><p class="caps srh">${t('srPieces')}</p><span class="caps muted">${t('pieces', { n: res.length })}</span></div>
+      <ul class="srres">${top.map((p, i) => `<li><a href="${href('p/' + p.slug)}" data-sr id="sr-p${i}" data-n="${res.length}" role="option"><span class="srth">${art(p)}</span><span class="srtx"><b>${hilite(L(p, 'name'), q)}</b><small>${esc(typeName(p.type))} · ${esc(salonName(p.salon))}${stockOf(p) ? '' : ` · ${t('soldOutShort')}`}</small></span><span class="srpr">${priceHtml(p)}</span></a></li>`).join('')}</ul></section>
+      <a class="srall" href="${href('shop')}?q=${encodeURIComponent(q)}" data-sr id="sr-all" data-n="${res.length}"><span>${t('srAll', { n: res.length })}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></a>`;
+  }
+  function openSearch(pre) {
+    const el = searchPanel(), inp = $('#srq', el);
+    if (srOpen) return inp.focus();
+    closeMenu(); srOpen = true; lastFocus = document.activeElement;
+    el.setAttribute('aria-label', t('search')); inp.placeholder = t('srPh'); $('label[for=srq]', el).textContent = t('search');
+    $('#srClose', el).setAttribute('aria-label', t('close'));
+    if (typeof pre === 'string') inp.value = pre;
+    el.hidden = false; document.body.classList.add('sr-open');
+    // iPhone/Android: klavye yalnız dokunuşun içinde (senkron) odaklanırsa açılır; bu yüzden odak hemen, görünme animasyonundan önce
+    inp.focus({ preventScroll: true });
+    paintSearch();
+    requestAnimationFrame(() => { el.classList.add('on'); if (document.activeElement !== inp) inp.focus({ preventScroll: true }); });
+    srFx = window.VPFur?.searchDust ? VPFur.searchDust($('.srcv', el), { reduce: RM }) : null;
+    snd('tick');
+  }
+  function closeSearch() {
+    const el = $('#srch'); if (!el || !srOpen) return;
+    srOpen = false; el.classList.remove('on'); document.body.classList.remove('sr-open');
+    srFx?.stop(); srFx = null;
+    setTimeout(() => { if (!srOpen) el.hidden = true; }, 320);
+    lastFocus?.focus?.({ preventScroll: true });
+  }
+  $('#srchBtn')?.addEventListener('click', () => openSearch());
+  addEventListener('keydown', (e) => {
+    const tg = e.target, typing = tg && (tg.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName));
+    if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)) { e.preventDefault(); srOpen ? closeSearch() : openSearch(); }
+    else if (e.key === '/' && !typing && !srOpen) { e.preventDefault(); openSearch(); }
+  });
+
   /* ---------- shop (all pieces) ---------- */
   function shop() {
     title(t('allPieces'));
@@ -879,9 +1112,9 @@
         <div class="tright"><input id="q" type="search" placeholder="${esc(t('searchPh'))}" aria-label="${esc(t('search'))}" value="${esc(q)}"><label class="vh" for="sort">${t('sort')}</label><select id="sort"><option value="feat">${t('sortFeat')}</option><option value="new">${t('sortNew')}</option><option value="low">${t('sortLow')}</option><option value="high">${t('sortHigh')}</option></select></div></div>
       <p class="caps muted" id="count" aria-live="polite"></p><div class="grid" id="grid"></div></div></div>`;
     const draw = () => {
-      const k = q.trim().toLocaleLowerCase(loc());
-      let l = C.products.filter((p) => (f === 'all' || inSalon(p, f)) && (!k || haystack(p).includes(k)));
-      if (f !== 'all') l = salonSort(l, f);
+      const k = q.trim();
+      let l = (k ? searchAll(k) : C.products).filter((p) => f === 'all' || inSalon(p, f)); // akıllı arama: sıralama alaka düzeyine göre
+      if (f !== 'all' && !k) l = salonSort(l, f);
       if (sort === 'low') l = [...l].sort((a, b) => a.price_eur - b.price_eur);
       if (sort === 'high') l = [...l].sort((a, b) => b.price_eur - a.price_eur);
       if (sort === 'new') l = [...l].sort((a, b) => b.is_new - a.is_new);
@@ -890,7 +1123,7 @@
     };
     draw();
     $('.chips').onclick = (e) => { const b = e.target.closest('[data-f]'); if (!b) return; f = b.dataset.f; $$('.chips button').forEach((x) => x.setAttribute('aria-pressed', x === b)); draw(); };
-    $('#q').oninput = (e) => { q = e.target.value; draw(); };
+    let qT = 0; $('#q').oninput = (e) => { q = e.target.value; draw(); clearTimeout(qT); qT = setTimeout(() => { if (q.trim().length >= 3) { logSearch(q, searchAll(q).length); recentAdd(q); } }, 1600); };
     $('#sort').onchange = (e) => { sort = e.target.value; draw(); };
     return null;
   }
@@ -979,7 +1212,7 @@
     const markSalon = () => { if (salonId) { host.dataset.salon = salonId; scene.dataset.salon = salonId; } };
     markSalon();
     const mode = () => (opts.hero ? (document.documentElement.dataset.mode === 'dark' ? 'dark' : 'light') : document.documentElement.dataset.mode) === 'dark' ? 'dark' : 'light';
-    let litId = undefined, W = 0, H = 0, dpr = 1, raf = 0, hov = null, mx = -1, bg = null, grain = null, bgKey = '', visible = true;
+    let litId = undefined, W = 0, H = 0, dpr = 1, raf = 0, hov = null, bg = null, bgKey = '', visible = true;
     const level = new Map();
     let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     // Duman, yer sisi ve toz: ekran kartında çalışan CSS katmanları (ana iş parçacığına yük yok). Canvas yalnızca oda ve ışığı çizer.
@@ -1140,11 +1373,18 @@
     }
     const fit = () => { dpr = Math.min(devicePixelRatio || 1, 1.5); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; bgKey = ''; sizeRack(); once(); syncArrows(); };
     const setHov = (id) => { if (opts.ghost) return; hov = id; once(); };
-    const onOver = (e) => { const b = e.target.closest('.piece'); setHov(b ? b.dataset.id : null); };
+    const onOver = (e) => { if (e.pointerType && e.pointerType !== 'mouse') return; const b = e.target.closest('.piece'); setHov(b ? b.dataset.id : null); };
+    // dokunmatik: ilk dokunuş parçayı spotun altına alır, ışık altındaki parçaya dokununca ürün açılır
+    let tapLit = false, tapTouch = false;
+    rack.addEventListener('pointerdown', (e) => { const b = e.target.closest('.piece'); tapTouch = e.pointerType !== 'mouse'; tapLit = !!b && b.dataset.id === litId; }, true);
+    rack.addEventListener('click', (e) => {
+      const b = e.target.closest('.piece'); if (!b || !tapTouch || opts.ghost) return;
+      if (!tapLit && b.dataset.id !== litId) { e.preventDefault(); setHov(b.dataset.id); snd('tick'); }
+    }, true);
     const roomObs = new ResizeObserver(fit); roomObs.observe(cv);
     rack.addEventListener('pointerover', onOver); rack.addEventListener('focusin', onOver);
-    rack.addEventListener('pointerleave', () => setHov(null)); rack.addEventListener('focusout', (e) => { if (!rack.contains(e.relatedTarget)) setHov(null); });
-    rack.addEventListener('scroll', () => { once(); syncArrows(); }, { passive: true });
+    rack.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') setHov(null); }); rack.addEventListener('focusout', (e) => { if (!rack.contains(e.relatedTarget)) setHov(null); });
+    rack.addEventListener('scroll', () => { if (hov && hov !== 'ghost') { const h = rack.querySelector(`.piece[data-id="${CSS.escape(hov)}"]`), rr = rack.getBoundingClientRect(), hr = h?.getBoundingClientRect(); if (!hr || hr.right < rr.left || hr.left > rr.right) hov = null; } once(); syncArrows(); }, { passive: true }); // kaydırınca ekrandan çıkan seçim bırakılır, ortadaki yanar
     const onMode = () => { bgKey = ''; scene.classList.toggle('day', mode() === 'light'); once(); };
     addEventListener('vp-mode', onMode);
     // görünmezken CSS animasyonları da durur
@@ -1259,6 +1499,7 @@
     const rec = sized ? recommend(fitGet(), p.type) : null;
     const recIn = rec && p.sizes.find((s) => s.size === rec.size && s.stock > 0);
     let sel = recIn ? rec.size : (p.sizes.find((s) => s.stock > 0) || p.sizes[0] || {}).size || null;
+    if (varSwitch?.size && p.sizes.some((s) => s.size === varSwitch.size && s.stock > 0)) sel = varSwitch.size; // renk değişince beden korunur
     const st = S().store;
     const vars = variantsOf(p), related = C.products.filter((x) => x.id !== p.id && !(p.vgroup && x.vgroup === p.vgroup) && (inSalon(x, p.salon) || (p.also || []).some((a) => inSalon(x, a)))).slice(0, 4);
     const zt = ['TR', 'EU', 'EUROPE', 'WORLD'].map((z) => { const v = (S().shipping?.zones || {})[z] || {}; return `<tr><th scope="row">${t('z' + z)}</th><td>${v.fee ? money(conv(v.fee)) : t('free')}${v.fee && v.free ? `<br><small>${t('shipFreeOver', { amount: money(conv(v.free)) })}</small>` : ''}</td><td>${t(z === 'TR' || z === 'EU' ? 'dutyIn' : 'dutyOut')}</td></tr>`; }).join('');
@@ -1277,12 +1518,12 @@
           <p style="margin:0">${esc(L(p, 'desc'))}</p>
           ${vars.length > 1 ? `<div class="pvar"><p class="lbl" id="cvl">${t('colorL')}: <b>${esc(colorName(p) || name)}</b></p><div class="pvsw" role="list" aria-labelledby="cvl">${vars.map((x) => `<a role="listitem" href="${href('p/' + x.slug)}" class="${x.id === p.id ? 'on' : ''}" ${x.id === p.id ? 'aria-current="page"' : ''} title="${esc(colorName(x) || L(x, 'name'))}" aria-label="${esc(colorName(x) || L(x, 'name'))}"><span class="sw" style="background:${esc(x.color)}"></span>${x.images[0] ? `<span class="th">${art(x, 0, '')}</span>` : ''}</a>`).join('')}</div></div>` : (colorName(p) ? `<p class="lbl" style="margin:0">${t('colorL')}: <b>${esc(colorName(p))}</b></p>` : '')}
           <div><div class="szhead"><p class="lbl" id="szl">${t('chooseSize')}</p>${sized ? `<button type="button" class="lnk szopen" id="szOpen">${t('sizeChartH')} · ${t('sizeFind')}</button>` : ''}</div><div class="sizes" role="group" aria-labelledby="szl">${chips()}</div></div>
-          <p id="stk" aria-live="polite" style="margin:0"></p>
-          <div id="buy"></div>
+          <div class="buybox"><p id="stk" aria-live="polite"></p><div id="buy"></div>
+            <ul class="perks">${[['ship', 'trust1t'], ['ret', 'trust3t'], ['lock', ddp() ? 'trust2t' : 'trust2tb']].map(([i, k]) => `<li>${PERK_ICO[i]}<span>${t(k)}</span></li>`).join('')}</ul></div>
           ${occ() && S().gift ? `<p class="ghint">${giftIcon}${t('giftHint')}</p>` : ''}
-          <p class="muted" style="margin:0;font-size:15px">${t('ask')} <a href="https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">${esc(st.phone)}</a></p>
-          <div>
-            <details open><summary>${t('details')}</summary><p>${t('material')}: ${esc(L(p, 'mat'))}<br>${t('origin')}: ${esc(cname('TR'))}</p></details>
+          ${st.whatsapp ? `<a class="wask" href="https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}?text=${encodeURIComponent(name)}" target="_blank" rel="noopener"><span class="wai">${waIcon}</span><span class="wat"><small>${esc(t('ask').replace(/[:：]\s*$/, ''))}</small><b>${esc(st.phone)}</b></span><svg class="war" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a>` : ''}
+          <div class="pacc">
+            <details><summary>${t('details')}</summary><p>${t('material')}: ${esc(L(p, 'mat'))}<br>${t('origin')}: ${esc(cname('TR'))}</p></details>
             <details><summary>${t('care')}</summary><p>${t(p.texture === 'leather' ? 'careLeather' : 'careFur')}</p></details>
             ${sized ? `<details><summary>${t('sizeGuide')}</summary><p>${t('sizeGuideP')}</p><p><button type="button" class="btn ghost" id="szOpen2">${t('sizeChartH')} · ${t('sizeFind')}</button></p></details>` : ''}
             <details><summary>${t('shippingT')}</summary><p>${esc(customsText())}</p><table class="sg ztab"><caption class="vh">${t('shipZones')}</caption><tbody>${zt}</tbody></table><p><a href="${href('legal/shipping')}">${t('l_shipping')}</a></p></details>
@@ -1292,19 +1533,36 @@
       </div>
       ${related.length ? `<section style="margin-top:clamp(56px,8vw,112px)"><div class="shead"><h2>${t('related')}</h2><a class="caps ulink" href="${href('salon/' + p.salon)}">${t('backSalon')}</a></div><div class="grid">${related.map(cardHtml).join('')}</div></section>` : ''}
     </div></div>`;
+    // mobil: asıl "Sepete ekle" ekrandan çıkınca altta ince satın alma çubuğu (ad, beden, fiyat, sepete ekle)
+    $('.sbuy')?.remove();
+    const sb = document.createElement('div'); sb.className = 'sbuy'; sb.setAttribute('aria-hidden', 'true');
+    sb.innerHTML = `<span class="sbth">${art(p)}</span><span class="sbtx"><b>${esc(name)}</b><small><span id="sbSize"></span> · ${priceHtml(p)}</small></span><button type="button" class="btn" id="sbAdd" tabindex="-1">${bagIcon}<span>${t('add')}</span></button>`;
+    document.body.append(sb);
+    let sbIo = null;
+    queueMicrotask(() => {
+      const target = $('.buybox'); if (!target) return;
+      sbIo = new IntersectionObserver(([en]) => { const show = !en.isIntersecting && en.boundingClientRect.top < 0; sb.classList.toggle('on', show); document.body.classList.toggle('sbuy-on', show); }, { threshold: 0 });
+      sbIo.observe(target);
+    });
+    $('#sbAdd', sb).onclick = (e) => { if (!$('#add')) { $('.buybox')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } addCart(p.id, sel, e.currentTarget); };
     let ntfDone = '';
     const upd = () => {
-      const s = p.sizes.find((x) => x.size === sel), el = $('#stk'), out = !s || s.stock <= 0;
+      pSel = sel; const s = p.sizes.find((x) => x.size === sel), el = $('#stk'), out = !s || s.stock <= 0;
       if (out) { el.className = 'bad'; el.textContent = ''; }
       else if (s.stock <= 2) { el.className = 'warn'; el.textContent = t('stockLow', { n: s.stock }); }
       else { el.className = 'ok'; el.textContent = t('stockOk', { d: days() }); }
       // tükenen beden: sepete ekle yerine "gelince haber ver"
       let mail = ''; try { mail = JSON.parse(sessionStorage.getItem('vp-co') || '{}').email || store.get('vp-ntf', ''); } catch {}
-      $('#buy').innerHTML = !out ? `<button class="btn wide" id="add" type="button">${t('add')}</button>`
+      $('#buy').innerHTML = !out ? `<div class="buyrow"><button class="btn wide addb" id="add" type="button">${bagIcon}<span>${t('add')}</span></button><button class="btn ghost wide" id="buyNow" type="button">${t('buyNow')}</button></div>`
         : ntfDone === sel ? `<p class="ok ntfok">${esc(t('notifyOk', { size: sizeL(sel), email: store.get('vp-ntf', '') }))}</p>`
         : `<form class="ntf" id="ntf" novalidate><p><b>${t('notifyH')}</b><br><span class="muted">${t('notifyP')}</span></p><div class="ntfrow"><label class="vh" for="ntfE">${t('fEmail')}</label><input id="ntfE" type="email" autocomplete="email" placeholder="${esc(t('fEmail'))}" value="${esc(mail)}" required><button class="btn">${t('notifyBtn')}</button></div><p class="err" id="ntfErr" role="alert"></p></form>`;
-      if (!out) $('#add').onclick = (e) => addCart(p.id, sel, e.currentTarget);
-      else if ($('#ntf')) $('#ntf').onsubmit = async (e) => {
+      if (!out) {
+        $('#add').onclick = (e) => addCart(p.id, sel, e.currentTarget);
+        $('#buyNow').onclick = () => { const s2 = p.sizes.find((x) => x.size === sel); if (!s2 || s2.stock <= 0) return; if (!cart.some((c) => c.id === p.id && c.size === sel)) { cart.push({ id: p.id, size: sel, qty: 1 }); saveCart(); } snd('tick'); go(href('checkout')); }; // doğrudan ödeme
+        $('#sbAdd') && ($('#sbAdd').disabled = false);
+      } else if ($('#sbAdd')) $('#sbAdd').disabled = true;
+      if ($('#sbSize')) $('#sbSize').textContent = sel ? `${t('size')}: ${sizeL(sel)}` : '';
+      if (out && $('#ntf')) $('#ntf').onsubmit = async (e) => {
         e.preventDefault(); const em = $('#ntfE').value.trim();
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { $('#ntfErr').textContent = t('notifyBad'); $('#ntfE').focus(); return; }
         try { await api('/api/stock-alerts', { method: 'POST', body: JSON.stringify({ id: p.id, size: sel, email: em, lang }) }); store.set('vp-ntf', em); ntfDone = sel; snd('tick'); upd(); }
@@ -1321,7 +1579,7 @@
     const gm = $('#gmain');
     gm.onpointermove = (e) => { const r = gm.getBoundingClientRect(); gm.style.setProperty('--gx', `${((e.clientX - r.left) / r.width) * 100}%`); gm.style.setProperty('--gy', `${((e.clientY - r.top) / r.height) * 100}%`); };
     if (morphing) gm.style.viewTransitionName = 'vp-media';
-    return () => closeSheet();
+    return () => { closeSheet(); sbIo?.disconnect(); sb.remove(); document.body.classList.remove('sbuy-on'); };
   }
   function openZoom(html) { const z = $('#zoom'); $('#zBody').innerHTML = html; z.hidden = false; lastFocus = document.activeElement; $('#zClose').focus(); }
   function closeZoom() { $('#zoom').hidden = true; $('#zoom').classList.remove('zmap'); lastFocus?.focus?.(); }
@@ -1329,6 +1587,52 @@
 
   /* ---------- bag ---------- */
   /* Sepete ekle: ürün görseli kavis çizerek sepete uçar, arkasından birkaç kürk teli süzülür; varınca sepet sayısı zıplar ve çan çalar. */
+  // Mobil: ürün, parmağın dokunduğu düğmeden altın halkalı küçük bir madalyon olarak sepete süzülür; arkasında altın tozu,
+  // varışta sepet ikonu esner, halka dalgası yayılır, sayı zıplar, Android'de kısa titreşim. Ardından alttan onay kartı çıkar.
+  async function flyToBagMobile(p, btn, land) {
+    const B = document.body, bagEl = $('#bagBtn');
+    B.classList.add('flying'); const wasHidden = B.classList.contains('hdr-hide'); B.classList.remove('hdr-hide');
+    if (wasHidden) await new Promise((r) => setTimeout(r, 260));
+    const buzz = () => { try { navigator.vibrate?.(14); } catch {} };
+    if (RM || !bagEl || !bagEl.offsetParent) { land?.(); buzz(); snd('bell'); B.classList.remove('flying'); return; }
+    const a = (btn && btn.isConnected ? btn : null)?.getBoundingClientRect() || { left: innerWidth / 2 - 1, top: innerHeight - 120, width: 2, height: 2 };
+    const ico = $('.bico', bagEl) || bagEl, b = ico.getBoundingClientRect(), d = 62;
+    const sx = a.left + a.width / 2 - d / 2, sy = a.top + a.height / 2 - d / 2, ex = b.left + b.width / 2 - d / 2, ey = b.top + b.height / 2 - d / 2;
+    const cx = sx + (ex - sx) * 0.15 - 40, cy = Math.min(sy, ey) + (sy - ey) * 0.25;
+    const pt = (k) => [(1 - k) ** 2 * sx + 2 * (1 - k) * k * cx + k * k * ex, (1 - k) ** 2 * sy + 2 * (1 - k) * k * cy + k * k * ey];
+    const orb = document.createElement('div'); orb.className = 'orb'; orb.setAttribute('aria-hidden', 'true'); orb.innerHTML = `<span>${art(p)}</span>`; B.append(orb);
+    const N = 16, fr = Array.from({ length: N + 1 }, (_, i) => { const k = i / N, [x, y] = pt(k), sc = k < 0.14 ? 0.35 + (k / 0.14) * 0.75 : 1.1 - (k - 0.14) * 0.95; return { transform: `translate(${x}px,${y}px) scale(${sc.toFixed(3)})`, opacity: k > 0.94 ? 0 : 1 }; });
+    const anim = orb.animate(fr, { duration: 760, easing: 'cubic-bezier(.5,0,.35,1)', fill: 'forwards' });
+    const dust = Array.from({ length: 7 }, (_, i) => {
+      const e = document.createElement('i'); e.className = 'odust'; B.append(e);
+      const f = Array.from({ length: 9 }, (_, j) => { const k = j / 8, [x, y] = pt(k); return { transform: `translate(${x + d / 2 + Math.sin(k * 7 + i) * 6}px,${y + d / 2 + Math.cos(k * 5 + i) * 6}px) scale(${1 - k * 0.6})`, opacity: k < 0.08 || k > 0.9 ? 0 : 0.9 }; });
+      return e.animate(f, { duration: 760, delay: 50 + i * 34, easing: 'cubic-bezier(.5,0,.35,1)', fill: 'forwards' }).finished.then(() => e.remove());
+    });
+    snd('tick');
+    await anim.finished; orb.remove();
+    const ring = document.createElement('i'); ring.className = 'bagring'; ring.style.left = `${b.left + b.width / 2}px`; ring.style.top = `${b.top + b.height / 2}px`; B.append(ring);
+    ring.animate([{ transform: 'translate(-50%,-50%) scale(.3)', opacity: 0.8 }, { transform: 'translate(-50%,-50%) scale(1.9)', opacity: 0 }], { duration: 620, easing: 'cubic-bezier(.2,.7,.2,1)' }).finished.then(() => ring.remove());
+    land?.(); bagEl.classList.remove('bump'); void bagEl.offsetWidth; bagEl.classList.add('bump'); snd('bell'); buzz();
+    await Promise.all(dust); B.classList.remove('flying');
+  }
+  // alttan çıkan onay kartı: küçük görsel, ad, beden ve fiyat; "Sepete git" ve "Alışverişe devam". Aşağı kaydırınca ya da 5 sn sonra kapanır.
+  let acT = 0;
+  function addCard(p, size) {
+    $('.addcard')?.remove(); clearTimeout(acT);
+    const el = document.createElement('div'); el.className = 'addcard'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
+    el.innerHTML = `<span class="acgrip" aria-hidden="true"></span><div class="acrow"><span class="acthumb">${art(p)}</span><div class="actx"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>${t('addedH')}</b><span>${esc(L(p, 'name'))}</span><small>${t('size')}: ${esc(sizeL(size))} · ${price(p.price_eur)}</small></div></div><div class="acbtns"><button type="button" class="btn" data-go>${t('goBag')}</button><button type="button" class="btn ghost" data-x>${t('keepShop')}</button></div><i class="acbar" aria-hidden="true"></i>`;
+    document.body.append(el); document.body.classList.add('ac-on');
+    const close = () => { clearTimeout(acT); el.classList.remove('on'); document.body.classList.remove('ac-on'); setTimeout(() => el.remove(), 420); };
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
+    const arm = () => { clearTimeout(acT); el.classList.remove('hold'); acT = setTimeout(close, 5000); };
+    arm();
+    $('[data-go]', el).onclick = () => { close(); openBag(); };
+    $('[data-x]', el).onclick = close;
+    let y0 = null, dy = 0;
+    el.addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; dy = 0; clearTimeout(acT); el.classList.add('hold'); el.style.transition = 'none'; }, { passive: true });
+    el.addEventListener('touchmove', (e) => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); el.style.transform = `translateY(${dy}px)`; }, { passive: true });
+    el.addEventListener('touchend', () => { el.style.transition = ''; el.style.transform = ''; y0 = null; if (dy > 50) close(); else arm(); });
+  }
   function flyToBag(p) {
     const bagEl = $('#bagBtn'), src = $('#gmain') || $('#add');
     if (RM || !src || !bagEl || !bagEl.offsetParent) return Promise.resolve();
@@ -1353,17 +1657,18 @@
     const line = cart.find((c) => c.id === id && c.size === size);
     if ((line?.qty || 0) >= s.stock) return toast(t('noStock'));
     line ? line.qty++ : cart.push({ id, size, qty: 1 });
+    const bd = $('#badge'), was = [bd.textContent, bd.classList.contains('zero')];
     saveCart(); // sepet hemen kaydedilir; uçuş yalnızca görsel (sayfadan çıkılsa da ürün sepette kalır)
-    if (btn) { btn.disabled = true; btn.classList.add('done'); btn.textContent = `✓ ${t('inBag')}`; }
-    await flyToBag(p);
-    toast(t('added', { x: L(p, 'name') }));
-    if (btn) setTimeout(() => { if (btn.isConnected) { btn.disabled = false; btn.classList.remove('done'); btn.textContent = t('add'); } }, 1600);
-    openBag();
+    if (btn) { btn.dataset.h ??= btn.innerHTML; btn.disabled = true; btn.classList.add('done'); btn.innerHTML = `<svg class="bgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span>${t('inBag')}</span>`; }
+    if (MOB.matches) { const now = [bd.textContent, bd.classList.contains('zero')]; if (!RM) { bd.textContent = was[0]; bd.classList.toggle('zero', was[1]); } await flyToBagMobile(p, btn || $('#add'), () => { bd.textContent = now[0]; bd.classList.toggle('zero', now[1]); }); addCard(p, size); } // sayı, madalyon sepete varınca artar
+    else { await flyToBag(p); toast(t('added', { x: L(p, 'name') })); }
+    if (btn) setTimeout(() => { if (btn.isConnected) { btn.disabled = false; btn.classList.remove('done'); btn.innerHTML = btn.dataset.h || t('add'); } }, 1600);
+    if (!MOB.matches) openBag();
   }
   const lineItems = () => cart.map((c, i) => ({ c, i, p: byId(c.id) })).filter((x) => x.p);
   const totalCur = () => lineItems().reduce((a, x) => a + conv(x.p.price_eur) * x.c.qty, 0);
   function linesHtml(editable) {
-    return `<ul class="lines">${lineItems().map((x) => `<li><span class="thumb">${art(x.p)}</span><div><b>${esc(L(x.p, 'name'))}</b><small>${t('size')}: ${esc(sizeL(x.c.size))}${editable ? '' : ` × ${x.c.qty}`}</small>${editable ? `<div class="qty"><button type="button" data-q="-1" data-i="${x.i}" aria-label="${t('dec')}">−</button><span>${x.c.qty}</span><button type="button" data-q="1" data-i="${x.i}" aria-label="${t('inc')}">+</button><button type="button" class="lnk" data-rm="${x.i}">${t('remove')}</button></div>` : ''}</div><span class="num">${money(conv(x.p.price_eur) * x.c.qty)}</span></li>`).join('')}</ul>`;
+    return `<ul class="lines">${lineItems().map((x) => `<li><a class="thumb" href="${href('p/' + x.p.slug)}" tabindex="-1" aria-hidden="true">${art(x.p)}</a><div><b><a class="lnm" href="${href('p/' + x.p.slug)}">${esc(L(x.p, 'name'))}</a></b><small>${t('size')}: ${esc(sizeL(x.c.size))}${editable ? '' : ` × ${x.c.qty}`}</small>${editable ? `<div class="qty"><div class="step" role="group" aria-label="${esc(L(x.p, 'name'))}"><button type="button" data-q="-1" data-i="${x.i}" aria-label="${t('dec')}"${x.c.qty <= 1 ? ' class="min"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button><output aria-live="polite">${x.c.qty}</output><button type="button" data-q="1" data-i="${x.i}" aria-label="${t('inc')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button></div><button type="button" class="lnk rm" data-rm="${x.i}">${t('remove')}</button></div>` : ''}</div><span class="num">${money(conv(x.p.price_eur) * x.c.qty)}</span></li>`).join('')}</ul>`;
   }
   // ücretsiz kargo eşiğine kalan tutar (tahmini ülkeye göre; kesin hesap ödeme sayfasında)
   function shipHint() {
@@ -1373,11 +1678,15 @@
     const left = z.free - merch;
     return left > 0 ? `<div class="shipbar"><p>${t('shipToGo', { amount: money(conv(left)) })}</p><span style="--k:${Math.min(1, merch / z.free).toFixed(3)}"></span></div>` : `<p class="shipok">${t('shipFreeOk')}</p>`;
   }
+  let undoLine = null, undoT = 0;
+  const shield = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M9 12l2.2 2.2L15.5 10" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>';
   function openBag() {
-    const has = lineItems().length;
-    $('#dBody').innerHTML = `<h2 id="dTitle">${t('bagH')}</h2>` + (has
-      ? `${linesHtml(true)}<div class="sumrow big"><span>${t('subtotal')}</span><b>${money(totalCur())}</b></div>${shipHint()}<p class="muted" style="font-size:14.5px">${esc(customsText(guessCountry()))}</p><a class="btn wide" href="${href('checkout')}">${t('checkout')}</a>`
-      : `<p class="empty" style="margin:40px 0">${t('emptyBag')}</p><a class="btn ghost wide" href="${href('shop')}">${t('backShop')}</a>`);
+    const has = lineItems().length, n = cart.reduce((a, c) => a + c.qty, 0);
+    const undo = undoLine && byId(undoLine.c.id) ? `<div class="undo" role="status"><span>${t('removedX', { x: esc(L(byId(undoLine.c.id), 'name')) })}</span><button type="button" class="lnk" data-undo>${t('undo')}</button></div>` : '';
+    const sugg = () => { const l = C.products.filter((p) => stockOf(p) && !cart.some((c) => c.id === p.id)).sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || b.is_new - a.is_new).slice(0, 3); return l.length ? `<section class="bsug"><p class="caps muted">${t('bagSuggest')}</p><ul>${l.map((p) => `<li><a href="${href('p/' + p.slug)}"><span class="thumb">${art(p)}</span><span><b>${esc(L(p, 'name'))}</b><small>${esc(typeName(p.type))}</small></span><span class="num">${priceHtml(p)}</span></a></li>`).join('')}</ul></section>` : ''; };
+    $('#dBody').innerHTML = `<div class="dhead"><h2 id="dTitle">${t('bagH')}</h2>${has ? `<span class="caps muted">${t('pieces', { n })}</span>` : ''}</div>${undo}` + (has
+      ? `${linesHtml(true)}<div class="dfoot"><div class="sumrow big"><span>${t('subtotal')}</span><b>${money(totalCur())}</b></div>${shipHint()}<p class="dcust">${esc(customsText(guessCountry()))}</p><a class="btn wide" href="${href('checkout')}">${t('checkout')}</a><p class="dtrust">${shield}<span>${t('trust2tb')} · ${t('trust3t')}</span></p></div>`
+      : `<div class="bempty"><svg class="beico" viewBox="0 0 48 48" aria-hidden="true"><path d="M11 17h26l-2 24H13z" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/><path d="M18 20v-5a6 6 0 0 1 12 0v5" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg><p>${t('emptyBag')}</p><a class="btn wide" href="${href('shop')}">${t('shopAll')}</a></div>${sugg()}`);
     if (!document.body.classList.contains('open')) { lastFocus = document.activeElement; document.body.classList.add('open'); }
     $('#drawer').focus({ preventScroll: true });
   }
@@ -1386,8 +1695,9 @@
   $('#veil').onclick = () => { closeD(); closeMenu(); };
   $('#dBody').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.q) { const c = cart[+b.dataset.i], p = c && byId(c.id), s = p && p.sizes.find((x) => x.size === c.size); if (!c) return; c.qty += +b.dataset.q; if (s && c.qty > s.stock) { c.qty = s.stock; toast(t('noStock')); } if (c.qty <= 0) cart.splice(+b.dataset.i, 1); saveCart(); openBag(); }
-    else if (b.dataset.rm !== undefined) { cart.splice(+b.dataset.rm, 1); saveCart(); openBag(); }
+    if (b.dataset.q) { const c = cart[+b.dataset.i], p = c && byId(c.id), s = p && p.sizes.find((x) => x.size === c.size); if (!c) return; c.qty += +b.dataset.q; if (s && c.qty > s.stock) { c.qty = s.stock; toast(t('noStock')); } if (c.qty <= 0) { cart.splice(+b.dataset.i, 1); c.qty = 1; undoLine = { c, i: +b.dataset.i }; clearTimeout(undoT); undoT = setTimeout(() => { undoLine = null; $('#dBody .undo')?.remove(); }, 6000); } saveCart(); openBag(); }
+    else if (b.dataset.rm !== undefined) { const [c] = cart.splice(+b.dataset.rm, 1); undoLine = { c, i: +b.dataset.rm }; clearTimeout(undoT); undoT = setTimeout(() => { undoLine = null; $('#dBody .undo')?.remove(); }, 6000); saveCart(); openBag(); } // geri alınabilir
+    else if (b.dataset.undo !== undefined && undoLine) { cart.splice(Math.min(undoLine.i, cart.length), 0, undoLine.c); undoLine = null; clearTimeout(undoT); saveCart(); snd('tick'); openBag(); }
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { if (!$('#sheet').hidden) closeSheet(); else if (!$('#zoom').hidden) closeZoom(); else if (!$('#menuPanel').hidden) closeMenu(); else closeD(); }
@@ -1429,7 +1739,7 @@
         </aside>
       </form></div></div>`;
     const form = $('#co'), val = (k) => $('#' + k).value;
-    let coupon = draft.couponOk ? draft.coupon : '', qn = 0, last = null;
+    let coupon = draft.couponOk ? draft.coupon : '', qn = 0;
     const items = () => cart.map((c) => ({ id: c.id, size: c.size, qty: c.qty }));
     const sums = (q) => {
       const cc = val('country'), z = zoneOf(cc);
@@ -1569,7 +1879,7 @@
     title(t('l_' + page));
     const s = S(), co = s.company || {}, st = s.store || {};
     const vars = { legal: co.legalName || `${st.name} ${t('companyPending')}`, address: st.address, tax: co.taxNo || '—', mersis: co.mersis || '—', email: st.email, phone: st.phone, days: days(), customs: customsText() };
-    const ztab = ['TR', 'EU', 'EUROPE', 'WORLD'].map((z) => { const v = (s.shipping?.zones || {})[z] || {}; return `${esc(t('z' + z))}: ${v.fee ? esc(money(conv(v.fee))) : esc(t('free'))}${v.fee && v.free ? ` (${esc(t('shipFreeOver', { amount: money(conv(v.free)) }))})` : ''}${v.days ? ` · ${esc(t('shipEta', { d: v.days }))}` : ''} · ${esc(t(z === 'TR' || z === 'EU' ? 'dutyIn' : 'dutyOut'))}`; }).join('<br>');
+    const ztab = `<span class="zlist">${['TR', 'EU', 'EUROPE', 'WORLD'].map((z) => { const v = (s.shipping?.zones || {})[z] || {}; return `<span class="zrow"><b>${esc(t('z' + z))}</b><span class="zfee">${v.fee ? esc(money(conv(v.fee))) : esc(t('free'))}${v.fee && v.free ? `<small>${esc(t('shipFreeOver', { amount: money(conv(v.free)) }))}</small>` : ''}</span><small class="zmeta">${v.days ? `${esc(t('shipEta', { d: v.days }))} · ` : ''}${esc(t(z === 'TR' || z === 'EU' ? 'dutyIn' : 'dutyOut'))}</small></span>`; }).join('')}</span>`;
     const fill = (x) => x.replace(/\{(\w+)\}/g, (_, k) => (k === 'shiptable' ? ztab : esc(vars[k] ?? '')));
     const secs = window.VP_LEGAL[page][lang] || window.VP_LEGAL[page].en;
     V.innerHTML = `<div class="band"><div class="page legal" style="max-width:820px"><h1>${t('l_' + page)}</h1><p class="draft">Taslak metin: yayından önce avukat kontrolü gerekir. Şirket bilgileri admin panelindeki Ayarlar'dan gelir.</p>${secs.map(([h, p]) => `<h2>${esc(h)}</h2><p>${fill(p)}</p>`).join('')}${page === 'withdrawal' ? `<p style="margin-top:28px"><a class="btn" href="${href('withdraw')}">${t('withdrawBtn')}</a></p>` : ''}</div></div>`;
@@ -1597,7 +1907,7 @@
     // açık mod: krem zemin üzerinde koyu altın, bronz ve kürk kahvesi (parlak karışım açık zeminde görünmez)
     const COL_L = ['#c99a3e', '#b0822f', '#946a2a', '#7a5524', '#5f4128', '#8c7058', '#b39a7c'];
     const dark = () => document.documentElement.dataset.mode === 'dark';
-    let W = 0, H = 0, dpr = 1, P = null, n = 0, raf = 0, visible = true, t0 = 0, fs = 200, last = 0, calm = 0;
+    let W = 0, H = 0, dpr = 1, P = null, n = 0, raf = 0, visible = true, t0 = 0, fs = 200, last = 0;
     let px = -1e4, py = -1e4, pvx = 0, pvy = 0, pt = 0, tx = 0, ty = 0;
     function build() {
       dpr = Math.min(devicePixelRatio || 1, 2); W = stage.clientWidth; H = stage.clientHeight; if (!W || !H) return;
@@ -1662,8 +1972,8 @@
       pvx *= 0.8; pvy *= 0.8;
       draw(tm);
       // durulunca yalnız parıltı için yavaş çizim (pil dostu)
-      if (moving > n * 0.01 || intro < 1 || live) { calm = 0; raf = requestAnimationFrame(frame); }
-      else { calm++; setTimeout(() => { if (!raf) raf = requestAnimationFrame(frame); }, 110); }
+      if (moving > n * 0.01 || intro < 1 || live) raf = requestAnimationFrame(frame);
+      else { setTimeout(() => { if (!raf) raf = requestAnimationFrame(frame); }, 110); }
     }
     const kick = () => { if (!raf && visible && P && !RM) { last = 0; raf = requestAnimationFrame(frame); } };
     const pos = (e) => { const r = stage.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, tm = performance.now(); if (tm - pt < 120 && px > -1e3) { pvx = x - px; pvy = y - py; } px = x; py = y; pt = tm; stage.classList.add('petted'); kick(); };

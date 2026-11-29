@@ -25,6 +25,15 @@ const PUB = path.join(ROOT, 'public');
 // Canlıda alan adını verin (ör. SITE_URL=https://vizyonpelle.com): canonical, hreflang ve sitemap bunu kullanır.
 const SITE_URL = (process.env.SITE_URL || '').replace(/\/$/, '');
 const HTTPS = SITE_URL.startsWith('https://');
+// Site bir ara sunucunun (Railway, Render, nginx, Cloudflare) arkasındaysa TRUST_PROXY=1: ziyaretçinin gerçek IP'si başlıktan okunur.
+// Aksi halde herkes aynı IP'den geliyormuş gibi görünür; giriş denemesi ve hız sınırları tüm ziyaretçileri birlikte kilitler.
+const TRUST_PROXY = process.env.TRUST_PROXY === '1';
+const ipOf = (req) => {
+  if (TRUST_PROXY) { const cf = String(req.headers['cf-connecting-ip'] || '').trim(); if (cf) return cf.slice(0, 64); const xf = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim(); if (xf) return xf.slice(0, 64); }
+  return req.socket.remoteAddress || 'x';
+};
+// Test yayını: NOINDEX=1 → arama motorlarına kapalı (robots.txt her şeyi engeller, sayfalarda noindex).
+const NOINDEX = process.env.NOINDEX === '1';
 fs.mkdirSync(UPLOADS, { recursive: true });
 // görsel düzenleyicinin kaynakları (özgün fotoğraf, dekupe maskesi, düzenleme ayarları): yalnız admin görür, sitede yayınlanmaz
 const SRC = path.join(UPLOADS, 'src'); fs.mkdirSync(SRC, { recursive: true });
@@ -36,7 +45,7 @@ const SALONS = ['mink', 'leather', 'accessories', 'new'];
 const TYPES = ['coat', 'jacket', 'vest', 'stole', 'hat', 'bag'];
 
 /* ---------------- helpers ---------------- */
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.wav': 'audio/wav', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml' };
 const SEC = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
@@ -136,7 +145,7 @@ const ui = (k, lang) => (I18N.VP_UI?.[k] || {})[lang] || (I18N.VP_UI?.[k] || {})
 /* İstek sınırı: aynı IP'den kısa sürede çok fazla sipariş, kupon denemesi veya bildirim talebi gelirse durdurur. */
 const HITS = new Map();
 function limited(req, key, max, ms) {
-  const k = `${key}|${req.socket.remoteAddress || 'x'}`, t = Date.now(), h = HITS.get(k) || [];
+  const k = `${key}|${ipOf(req)}`, t = Date.now(), h = HITS.get(k) || [];
   const recent = h.filter((x) => t - x < ms); recent.push(t); HITS.set(k, recent);
   if (HITS.size > 5000) for (const [kk, v] of HITS) if (!v.some((x) => t - x < 3_600_000)) HITS.delete(kk);
   return recent.length > max;
@@ -188,6 +197,13 @@ const money = (n, cur) => new Intl.NumberFormat(cur === 'RON' ? 'ro-RO' : cur ==
 
 /* ---------------- auth ---------------- */
 const hashPw = (pw, salt) => crypto.scryptSync(pw, salt, 64).toString('hex');
+// Herkese açık bir adreste ilk açan kişi admin şifresini belirlemesin: ADMIN_PASSWORD verilirse (en az 10 karakter)
+// ve henüz admin yoksa, şifre sunucu açılışında bununla kurulur; kurulum ekranı hiç görünmez.
+if (!db.prepare('SELECT id FROM admin WHERE id = 1').get() && String(process.env.ADMIN_PASSWORD || '').length >= 10) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  db.prepare('INSERT INTO admin (id, salt, hash) VALUES (1, ?, ?)').run(salt, hashPw(process.env.ADMIN_PASSWORD, salt));
+  console.log('  Admin şifresi ADMIN_PASSWORD ile kuruldu.');
+}
 const attempts = new Map();
 function authed(req) {
   const t = cookies(req).vp_admin;
@@ -212,12 +228,21 @@ function publicProduct(p, camps = campaigns(), at = now()) {
   const sale = saleFor(p, camps, at);
   return { id: p.id, slug: p.slug, salon: p.salon, type: p.type, texture: p.texture, color: p.color, price_eur: sale ? sale.price : p.price_eur, ...(sale ? { was_eur: p.price_eur, sale_pct: sale.pct, sale_ends: sale.ends } : {}), sizes: p.sizes, is_new: p.is_new, featured: !!p.featured, i18n, images: p.images, thumbs: p.images.map(thumbOf), origin: p.origin, also: p.also || [], vgroup: p.vgroup || '' };
 }
+/* Site içi arama istatistiği: kelime + dil başına sayım. Aynı IP aynı kelimeyi saatte bir kez sayar.
+   Sık arananlar yalnızca sonuç veren ve en az 2 kez aranan, gizlenmemiş kelimelerden çıkar (son 120 gün). */
+const SEEN = new Map();
+const normTerm = (q) => String(q || '').normalize('NFC').toLocaleLowerCase('tr').replace(/[^\p{L}\p{N}' -]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+function popular() {
+  const since = new Date(Date.now() - 120 * 864e5).toISOString(), out = {};
+  for (const l of LANGS) out[l] = db.prepare('SELECT term FROM searches WHERE lang = ? AND hidden = 0 AND hits > 0 AND n >= 2 AND last_at > ? ORDER BY n DESC, last_at DESC LIMIT 8').all(l, since).map((r) => r.term);
+  return out;
+}
 function catalog(preview = null) {
   const s = settings(), camps = campaigns(), at = now();
   const products = db.prepare('SELECT * FROM products WHERE active = 1 ORDER BY sort, created_at').all().map(parseRow).map((p) => publicProduct(p, camps, at));
   const banners = camps.filter((c) => isLive(c, at) && c.banner).map((c) => ({ pct: c.pct, title: c.title, ends: c.ends }));
   const sh = s.shipping || {};
-  return { products, instagram: IG.feed(8), settings: { store: s.store, company: s.company, rates: s.rates, shipping: { days: sh.days, insured: true, zones: zonesOf(s), blocked: sh.blocked || [] }, geo: { eu: EU, europe: EUROPE, vat: VAT, all: COUNTRIES.filter((c) => !(sh.blocked || []).includes(c)) }, campaigns: banners, sizechart: s.sizechart, hero: s.hero, payment: { provider: s.payment?.provider || 'demo' }, salonOrder: s.salonOrder || {}, occasion: (() => { const o = preview ? { id: preview, ...occasionsOf(s).list[preview] } : occasionNow(s, at); return o ? { id: o.id, banner: o.banner, ends: o.to || '', sound: o.sound, heroTitle: o.heroTitle, heroText: o.heroText, picks: o.picks } : null; })(), gift: occasionsOf(s).gift.enabled } };
+  return { products, popular: popular(), instagram: IG.feed(8), settings: { store: s.store, company: s.company, rates: s.rates, shipping: { days: sh.days, insured: true, zones: zonesOf(s), blocked: sh.blocked || [] }, geo: { eu: EU, europe: EUROPE, vat: VAT, all: COUNTRIES.filter((c) => !(sh.blocked || []).includes(c)) }, campaigns: banners, sizechart: s.sizechart, hero: s.hero, payment: { provider: s.payment?.provider || 'demo' }, salonOrder: s.salonOrder || {}, occasion: (() => { const o = preview ? { id: preview, ...occasionsOf(s).list[preview] } : occasionNow(s, at); return o ? { id: o.id, banner: o.banner, ends: o.to || '', sound: o.sound, heroTitle: o.heroTitle, heroText: o.heroText, picks: o.picks } : null; })(), gift: occasionsOf(s).gift.enabled } };
 }
 
 /* ---------------- SEO head ---------------- */
@@ -250,7 +275,7 @@ function renderStore(req, res, lang, rest, forceStatus) {
   const ok = !forceStatus && knownRoute(rest);
   const m = rest.match(/^p\/([a-z0-9-]+)\/?$/), sm = rest.match(/^salon\/([a-z]+)$/), lm = rest.match(/^legal\/([a-z]+)$/);
   const hasQuery = new URL(req.url, 'http://x').search.length > 1;
-  let ogImage = settings().hero?.image ? `${host}/uploads/${settings().hero.image}` : '';
+  let ogImage = settings().hero?.image ? `${host}/uploads/${settings().hero.image}` : `${host}/assets/og.jpg`; // varsayılan paylaşım görseli
   const crumbs = [[ui('shopAll', lang) || 'Shop', `${host}/${lang}/shop`]];
   // her sayfanın kendi başlığı ve açıklaması olur (aynı başlık her yerde = arama motorunda "yinelenen başlık")
   if (ok && sm) { const n = (I18N.VP_SALONS?.[sm[1]]?.[lang] || [])[0]; if (n) { title = `${n} — Vizyon Pelle`; desc = (I18N.VP_SALONS[sm[1]][lang][1] || desc) + ' ' + SEO[lang][1].split('. ').slice(-1)[0]; crumbs.push([n, `${host}/${lang}/${rest}`]); } }
@@ -294,6 +319,7 @@ function renderStore(req, res, lang, rest, forceStatus) {
     head = `<title>404 — Vizyon Pelle</title><meta name="robots" content="noindex">`;
   }
   const prev = (() => { try { return new URL(req.url, 'http://x').searchParams.get('occ'); } catch { return null; } })();
+  if (NOINDEX) head += '<meta name="robots" content="noindex, nofollow">';
   head += `<script type="application/json" id="vp-data">${JSON.stringify(catalog(OCC_IDS.includes(prev) ? prev : null)).replace(/</g, '\\u003c')}</script>`; // ilk çizim için ayrı istek gerekmez
   const html = versionAssets(indexTpl().replace('<!--HEAD-->', head).replace(/<html lang="[a-z]+">/, `<html lang="${lang}">`));
   sendText(req, res, ok ? 200 : 404, html, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
@@ -493,6 +519,16 @@ async function api(req, res, url) {
     } catch (e) { if (e.client) return json(res, 400, { error: e.client, id: e.id, size: e.size }); throw e; }
   }
   // Gelince haber ver
+  if (p === '/api/search-log' && m === 'POST') {
+    if (limited(req, 'srch', 40, 600_000)) return json(res, 200, { ok: true }); // sessizce yok say
+    const b = await readBody(req, 2_000), term = normTerm(b.q), lang = LANGS.includes(b.lang) ? b.lang : 'tr', hits = Math.max(0, Math.min(999, Number(b.hits) || 0));
+    if (term.length < 2 || term.split(' ').length > 5) return json(res, 200, { ok: true });
+    const k = `${ipOf(req)}|${lang}|${term}`, t0 = Date.now();
+    if (SEEN.get(k) > t0 - 3_600_000) return json(res, 200, { ok: true });
+    SEEN.set(k, t0); if (SEEN.size > 20000) for (const [kk, v] of SEEN) if (v < t0 - 3_600_000) SEEN.delete(kk);
+    db.prepare('INSERT INTO searches (term, lang, n, zero, hits, last_at) VALUES (?, ?, 1, ?, ?, ?) ON CONFLICT(term, lang) DO UPDATE SET n = n + 1, zero = zero + excluded.zero, hits = excluded.hits, last_at = excluded.last_at').run(term, lang, hits ? 0 : 1, hits, now());
+    return json(res, 200, { ok: true });
+  }
   if (p === '/api/stock-alerts' && m === 'POST') {
     if (limited(req, 'alert', 10, 3_600_000)) return fail(res, 429, 'rate_limited');
     const b = await readBody(req, 5_000), email = str(b.email, 160).toLowerCase(), lang = LANGS.includes(b.lang) ? b.lang : 'tr';
@@ -557,7 +593,7 @@ async function api(req, res, url) {
     return json(res, 200, { ok: true }, { 'Set-Cookie': newSession(res) });
   }
   if (p === '/api/admin/login' && m === 'POST') {
-    const ip = req.socket.remoteAddress || 'x';
+    const ip = ipOf(req);
     const a = attempts.get(ip) || { n: 0, t: Date.now() };
     if (Date.now() - a.t > 10 * 60_000) { a.n = 0; a.t = Date.now(); }
     if (a.n >= 6) return fail(res, 429, 'Çok fazla deneme. 10 dakika sonra tekrar deneyin.');
@@ -574,6 +610,12 @@ async function api(req, res, url) {
   }
   if (!authed(req)) return fail(res, 401, 'auth');
 
+  if (p === '/api/admin/search-term' && m === 'PUT') {
+    const b = await readBody(req, 2_000), term = normTerm(b.term), lang = LANGS.includes(b.lang) ? b.lang : 'tr';
+    if (b.remove) db.prepare('DELETE FROM searches WHERE term = ? AND lang = ?').run(term, lang);
+    else db.prepare('UPDATE searches SET hidden = ? WHERE term = ? AND lang = ?').run(b.hidden ? 1 : 0, term, lang);
+    return json(res, 200, { ok: true });
+  }
   if (p === '/api/admin/data' && m === 'GET') {
     return json(res, 200, {
       products: db.prepare('SELECT * FROM products ORDER BY sort, created_at').all().map(parseRow),
@@ -585,6 +627,7 @@ async function api(req, res, url) {
       salonOrder: settings().salonOrder || {},
       coupons: db.prepare('SELECT * FROM coupons ORDER BY created_at DESC').all().map(parseCoupon),
       alerts: db.prepare('SELECT * FROM stock_alerts ORDER BY created_at DESC').all(),
+      searches: db.prepare('SELECT * FROM searches ORDER BY n DESC, last_at DESC LIMIT 60').all(),
       mail: mailInfo(),
       cutout: cutoutInfo(),
       translate: translateInfo(),
@@ -848,6 +891,7 @@ const server = http.createServer(async (req, res) => {
     if (p.startsWith('/assets/')) { const f = safeJoin(PUB, p.slice(8)); return f ? serveFile(res, f, url.searchParams.has('v') ? 'public, max-age=31536000, immutable' : 'no-cache', req) : notFoundPage(req, res); }
     if (p.startsWith('/uploads/src/')) return notFoundPage(req, res); // özgün fotoğraflar yayınlanmaz
     if (p.startsWith('/uploads/')) { const f = safeJoin(UPLOADS, p.slice(9)); return f ? serveFile(res, f, 'public, max-age=31536000, immutable', req) : notFoundPage(req, res); }
+    if (p === '/robots.txt' && NOINDEX) return send(res, 200, 'User-agent: *\nDisallow: /\n', { 'Content-Type': 'text/plain; charset=utf-8' });
     if (p === '/robots.txt') return send(res, 200, `User-agent: *\nDisallow: /admin\nDisallow: /api/\nDisallow: /*/checkout\nDisallow: /*/order/\n\nSitemap: ${siteBase(req)}/sitemap.xml\n`, { 'Content-Type': 'text/plain; charset=utf-8' });
     if (p === '/sitemap.xml') return sendText(req, res, 200, sitemap(req), { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
     if (p === '/favicon.ico') return serveFile(res, path.join(PUB, 'favicon.svg'), 'public, max-age=86400', req);

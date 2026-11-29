@@ -488,6 +488,22 @@ window.VP_LANGS = { tr: { name: 'Türkçe', locale: 'tr-TR', cur: 'TRY' }, ...wi
   add('soundOn', 'Sesleri aç', 'Turn sound on', 'Uključi zvuk', 'Pornește sunetul');
   add('soundOff', 'Sesleri kapat', 'Turn sound off', 'Isključi zvuk', 'Oprește sunetul');
   add('toTop', 'Yukarı çık', 'Back to top', 'Na vrh', 'Sus');
+  add('sound', 'Ses', 'Sound', 'Zvuk', 'Sunet');
+  add('undo', 'Geri al', 'Undo', 'Poništi', 'Anulează');
+  add('removedX', '{x} sepetten çıkarıldı.', '{x} was removed from your bag.', '{x} uklonjen je iz košarice.', '{x} a fost scos din coș.');
+  add('bagSuggest', 'Size önerilerimiz', 'You may like', 'Možda će vam se svidjeti', 'V-ar putea plăcea');
+  add('srPh', 'Vizon manto, tilki, deri ceket…', 'Mink coat, fox, leather jacket…', 'Bunda od nerca, lisica, kožna jakna…', 'Palton de nurcă, vulpe, jachetă de piele…');
+  add('srPopular', 'Sık arananlar', 'Popular searches', 'Često traženo', 'Căutări populare');
+  add('srRecent', 'Son aramalarınız', 'Your recent searches', 'Vaša nedavna pretraživanja', 'Căutările dvs. recente');
+  add('srClear', 'Temizle', 'Clear', 'Očisti', 'Șterge');
+  add('srPieces', 'Parçalar', 'Pieces', 'Komadi', 'Piese');
+  add('srAll', 'Tüm sonuçları gör ({n})', 'See all results ({n})', 'Prikaži sve rezultate ({n})', 'Vezi toate rezultatele ({n})');
+  add('srNone', '“{q}” için sonuç bulamadık', 'No results for “{q}”', 'Nema rezultata za „{q}”', 'Niciun rezultat pentru „{q}”');
+  add('srNoneP', 'Farklı bir kelime deneyin ya da WhatsApp\'tan bize sorun; atölyede olmayan parçayı da sizin için hazırlayabiliriz.', 'Try another word or ask us on WhatsApp; we can also make a piece that is not in the atelier.', 'Pokušajte drugu riječ ili nas pitajte na WhatsAppu; možemo izraditi i komad kojeg nema u atelijeru.', 'Încercați alt cuvânt sau întrebați-ne pe WhatsApp; putem realiza și o piesă care nu este în atelier.');
+  add('srDym', 'Bunu mu demek istediniz:', 'Did you mean:', 'Jeste li mislili:', 'Ați vrut să spuneți:');
+  add('addedH', 'Sepete eklendi', 'Added to your bag', 'Dodano u košaricu', 'Adăugat în coș');
+  add('goBag', 'Sepete git', 'View bag', 'Pogledaj košaricu', 'Vezi coșul');
+  add('keepShop', 'Alışverişe devam', 'Keep shopping', 'Nastavi kupovati', 'Continuă cumpărăturile');
   add('nextHero', 'Sonraki: {name}', 'Next: {name}', 'Sljedeće: {name}', 'Următorul: {name}');
   add('prevHero', 'Önceki: {name}', 'Previous: {name}', 'Prethodno: {name}', 'Anteriorul: {name}');
 

@@ -17,11 +17,11 @@ window.VPFur = (() => {
 
   /* ---------------- 1) Giriş: tilki kuyruğu yazıyı kürkten yazar ---------------- */
   function introWrite(el, opts = {}) {
-    const logo = el.querySelector('.intro-logo'), lw = el.querySelector('.intro-logo .lw');
+    const lw = el.querySelector('.intro-logo .lw');
     const cv = document.createElement('canvas'); cv.className = 'ifx'; cv.setAttribute('aria-hidden', 'true'); el.prepend(cv);
     const g = cv.getContext('2d');
     el.classList.add('fx');
-    let W = 0, H = 0, dpr = 1, fs = 100, step = 3, box = null, raf = 0, t0 = 0, leftAt = 0, built = false, settledAt = 0;
+    let W = 0, H = 0, dpr = 1, fs = 100, step = 3, box = null, raf = 0, t0 = 0, leftAt = 0, built = false;
     let H_ = []; // tüyler
     let morphAt = 0, MT = null, onRel = null, onDone = null, released = false, faded = false;
     let px = -1e4, py = -1e4, pvx = 0, lastMove = 0;
@@ -169,7 +169,7 @@ window.VPFur = (() => {
       if (!out && t < DUR * 1.25 + 0.4) { drawTail(t, Math.min(1, t * 3) * clamp((DUR * 1.25 + 0.4 - t) / 0.4, 0, 1)); busy = true; }
       if (out) busy = out < 1.2;
       // iş bitince döngü durur; imleç hareket edince yeniden başlar
-      if (busy || sweep < 1.05 || (loading && !ready)) raf = requestAnimationFrame(frame); else { raf = 0; settledAt = tm; }
+      if (busy || sweep < 1.05 || (loading && !ready)) raf = requestAnimationFrame(frame); else raf = 0;
     }
     const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
     const onMove = (e) => {
@@ -561,7 +561,7 @@ window.VPFur = (() => {
      kollar gelir, dikiş noktaları ilerler  4) Yaka çıkar, üstünden ışık geçer. Mantıksal alan 600x700. */
   function story(section, onStep) {
     const cv = section.querySelector('canvas'), g = cv.getContext('2d');
-    let W = 0, H = 0, dpr = 1, N = 0, raf = 0, lastP = -1, visible = false, step = -1;
+    let W = 0, H = 0, dpr = 1, raf = 0, lastP = -1, visible = false, step = -1;
     const STR = 8; // gövde şeridi
     const hairs = [];
     const ease = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
@@ -876,5 +876,59 @@ window.VPFur = (() => {
     return { rebuild() { if (base) { build(); kick(); } }, stop() { io.disconnect(); ro.disconnect(); cancelAnimationFrame(raf); raf = 0; visible = false; } };
   }
 
-  return { introWrite, swatch, foxPortrait, story, heroScene, diamondLogo, FURS };
+  /* Arama paneli arka planı: ışık huzmesinde süzülen altın toz. Yazdıkça imlecin olduğu yerden halka dalgası yayılır ve
+     tanecikler savrulur; sonuç sayısı ışığı ayarlar (sonuç yoksa loşlaşır, bulunca parlar). Fare/parmakla ışık hafifçe kayar.
+     Panel kapanınca ya da sekme gizlenince durur. Hareketi azalt açıksa tek kare çizilir. */
+  function searchDust(cv, opts = {}) {
+    const cx = cv.getContext('2d'), dark = () => document.documentElement.dataset.mode === 'dark';
+    let W = 0, H = 0, dpr = 1, raf = 0, P = [], rings = [], glow = 0.5, glowT = 0.5, fx = 0.5, fy = 0.2, tx = 0.5, ty = 0.2, alive = true, last = performance.now();
+    const fit = () => {
+      dpr = Math.min(devicePixelRatio || 1, 1.5); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const n = Math.min(150, Math.round((W * H) / (W < 700 ? 11000 : 8000)));
+      P = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - 0.5) * 0.12, vy: -0.03 - Math.random() * 0.1, r: 0.5 + Math.random() * 1.5, ph: Math.random() * 6.28, sp: 0.6 + Math.random() * 1.4 }));
+    };
+    function frame(now) {
+      const dt = Math.min(48, now - last) / 16.7; last = now;
+      fx += (tx - fx) * 0.04 * dt; fy += (ty - fy) * 0.04 * dt; glow += (glowT - glow) * 0.06 * dt;
+      const D = dark(), gold = D ? '233,201,140' : '150,108,52', lx = fx * W, ly = fy * H;
+      cx.clearRect(0, 0, W, H);
+      // ışık huzmesi: yukarıdan inen yumuşak koni + odakta sıcak hale
+      const beam = cx.createRadialGradient(lx, ly, 0, lx, ly, Math.max(W, H) * 0.75);
+      beam.addColorStop(0, `rgba(${gold},${(D ? 0.16 : 0.12) * glow})`); beam.addColorStop(0.35, `rgba(${gold},${(D ? 0.06 : 0.045) * glow})`); beam.addColorStop(1, `rgba(${gold},0)`);
+      cx.fillStyle = beam; cx.fillRect(0, 0, W, H);
+      for (const q of P) {
+        q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 0.985; q.vy = q.vy * 0.985 + (-0.05 - q.r * 0.02) * 0.015 * dt;
+        q.vx += Math.sin(now / 2400 + q.ph) * 0.004 * dt;
+        if (q.y < -6) { q.y = H + 6; q.x = Math.random() * W; } if (q.x < -6) q.x = W + 6; if (q.x > W + 6) q.x = -6; if (q.y > H + 8) q.y = -4;
+        const d = Math.hypot(q.x - lx, q.y - ly), lit = Math.max(0.12, 1 - d / (Math.max(W, H) * 0.6)) * glow;
+        const tw = 0.55 + 0.45 * Math.sin(now / (600 / q.sp) + q.ph);
+        cx.globalAlpha = Math.min(1, lit * tw * (D ? 1 : 0.85)); cx.fillStyle = `rgb(${gold})`;
+        cx.beginPath(); cx.arc(q.x, q.y, q.r, 0, 6.283); cx.fill();
+      }
+      cx.globalAlpha = 1;
+      rings = rings.filter((g) => { g.k += 0.022 * dt; if (g.k >= 1) return false; const e = 1 - (1 - g.k) ** 3; cx.strokeStyle = `rgba(${gold},${(1 - g.k) * 0.45 * g.a})`; cx.lineWidth = 1.2; cx.beginPath(); cx.arc(g.x, g.y, 8 + e * g.R, 0, 6.283); cx.stroke(); return true; });
+      if (alive && !document.hidden) raf = requestAnimationFrame(frame); else raf = 0;
+    }
+    const kick = () => { if (!raf && alive && !opts.reduce) { last = performance.now(); raf = requestAnimationFrame(frame); } };
+    const onMove = (e) => { const r = cv.getBoundingClientRect(); tx = (e.clientX - r.left) / r.width; ty = Math.max(0.05, (e.clientY - r.top) / r.height); };
+    const host = cv.parentElement; host.addEventListener('pointermove', onMove);
+    const onVis = () => kick(); document.addEventListener('visibilitychange', onVis);
+    const ro = new ResizeObserver(() => { fit(); if (opts.reduce) frame(performance.now()); }); ro.observe(cv);
+    fit(); if (opts.reduce) { alive = false; frame(performance.now()); } else kick();
+    return {
+      type(inp, big) { // imlecin bulunduğu yerden halka + savrulma
+        if (opts.reduce) return;
+        const r = cv.getBoundingClientRect(), ir = inp.getBoundingClientRect(), cs = getComputedStyle(inp);
+        cx.save(); cx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; const w = cx.measureText(inp.value.slice(0, inp.selectionStart ?? inp.value.length)).width; cx.restore();
+        const x = Math.min(ir.right - 20, ir.left + parseFloat(cs.paddingLeft) + w) - r.left, y = ir.top + ir.height / 2 - r.top;
+        rings.push({ x, y, k: 0, R: big ? 260 : 140, a: big ? 1 : 0.8 }); if (rings.length > 6) rings.shift();
+        for (const q of P) { const dx = q.x - x, dy = q.y - y, d = Math.hypot(dx, dy) || 1; if (d < 220) { const f = (1 - d / 220) * (big ? 3.2 : 1.8); q.vx += (dx / d) * f; q.vy += (dy / d) * f; } }
+        tx = x / r.width; ty = Math.max(0.05, y / r.height + 0.06); glow = Math.min(1.6, glow + 0.25); kick();
+      },
+      hits(n) { glowT = n < 0 ? 0.55 : n === 0 ? 0.22 : Math.min(1.25, 0.7 + n * 0.05); if (opts.reduce) frame(performance.now()); },
+      stop() { alive = false; cancelAnimationFrame(raf); raf = 0; ro.disconnect(); host.removeEventListener('pointermove', onMove); document.removeEventListener('visibilitychange', onVis); },
+    };
+  }
+
+  return { introWrite, swatch, foxPortrait, story, heroScene, diamondLogo, searchDust, FURS };
 })();
