@@ -1,0 +1,13 @@
+{
+  "name": "vizyon-pelle",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Vizyon Pelle: İstanbul kürk ve deri atölyesinin dijital butiği. Harici paket gerektirmez.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node start.js",
+    "reset": "node scripts/reset.js"
+  }
+}

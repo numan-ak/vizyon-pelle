@@ -1,0 +1,22 @@
+# Gizli anahtarlar: asla GitHub'a gitmez
+.env
+.env.*
+!.env.example
+
+# Canlı veriler: siparişler, müşteri bilgileri, yönetici şifresi, oturumlar (veritabanı)
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Yüklenen ürün fotoğrafları ve orijinalleri (büyük dosyalar; yedekleme ayrı yapılır)
+uploads/
+
+# Sistem ve araç dosyaları
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+
+# İş planı ve canlıya geçiş notları (şirket, vergi, kargo kararları): herkese açık depoya gitmez
+YOL-HARITASI.md

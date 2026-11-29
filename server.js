@@ -1,0 +1,874 @@
+// Vizyon Pelle — yerel sunucu. Harici paket yok: yalnızca Node.js 22.13+ gerekir.
+// Çalıştırma: node server.js  →  http://localhost:3000
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import zlib from 'node:zlib';
+import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
+import { openDb, parseRow, parseOrder, parseCoupon, parseCampaign, getSettings, cryptoToken } from './lib/db.js';
+import { mt } from './lib/mailtext.js';
+import { instagram } from './lib/instagram.js';
+import { ALL as COUNTRIES, EU, EUROPE, VAT, ZONES, DEFAULT_ZONES, zoneOf } from './lib/geo.js';
+import { CURS, rateOf, conv, saleFor, isLive, quote, couponCode, zonesOf } from './lib/commerce.js';
+import { layout, deliver, mailLive, mailInfo } from './lib/mailer.js';
+import { cutout, cutoutInfo } from './lib/cutout.js';
+import { translate, translateInfo } from './lib/translate.js';
+import { fetchRates } from './lib/rates.js';
+
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const PORT = Number(process.env.PORT || 3000);
+const DATA = path.resolve(ROOT, process.env.DATA_DIR || 'data');
+const UPLOADS = path.resolve(ROOT, process.env.UPLOAD_DIR || 'uploads');
+const PUB = path.join(ROOT, 'public');
+// Canlıda alan adını verin (ör. SITE_URL=https://vizyonpelle.com): canonical, hreflang ve sitemap bunu kullanır.
+const SITE_URL = (process.env.SITE_URL || '').replace(/\/$/, '');
+const HTTPS = SITE_URL.startsWith('https://');
+fs.mkdirSync(UPLOADS, { recursive: true });
+// görsel düzenleyicinin kaynakları (özgün fotoğraf, dekupe maskesi, düzenleme ayarları): yalnız admin görür, sitede yayınlanmaz
+const SRC = path.join(UPLOADS, 'src'); fs.mkdirSync(SRC, { recursive: true });
+
+const db = openDb(DATA);
+const LANGS = ['tr', 'en', 'hr', 'ro'];
+const STATUSES = ['Ödeme bekliyor', 'Hazırlanıyor', 'Kargoda', 'Teslim edildi', 'İade sürecinde', 'İptal'];
+const SALONS = ['mink', 'leather', 'accessories', 'new'];
+const TYPES = ['coat', 'jacket', 'vest', 'stole', 'hat', 'bag'];
+
+/* ---------------- helpers ---------------- */
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml' };
+const SEC = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'X-Frame-Options': 'DENY',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), usb=()',
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  ...(HTTPS ? { 'Strict-Transport-Security': 'max-age=31536000; includeSubDomains' } : {}),
+  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-src https://www.google.com https://maps.google.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+};
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const now = () => new Date().toISOString();
+
+function send(res, code, body, headers = {}) {
+  res.writeHead(code, { ...SEC, ...headers });
+  res.end(body);
+}
+const json = (res, code, obj, headers = {}) => send(res, code, JSON.stringify(obj), { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers });
+const fail = (res, code, msg) => json(res, code, { error: msg });
+
+function readBody(req, limit) {
+  return new Promise((resolve, reject) => {
+    let size = 0; const chunks = [];
+    req.on('data', (c) => { size += c.length; if (size > limit) { reject(Object.assign(new Error('too_large'), { code: 413 })); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => { try { resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}); } catch { reject(Object.assign(new Error('bad_json'), { code: 400 })); } });
+    req.on('error', reject);
+  });
+}
+function cookies(req) {
+  const out = {};
+  for (const part of (req.headers.cookie || '').split(';')) { const i = part.indexOf('='); if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim()); }
+  return out;
+}
+/* Sıkıştırma (brotli/gzip) + ETag: metin dosyaları bir kez sıkıştırılır ve bellekte tutulur. */
+const ZCACHE = new Map();
+const COMPRESSIBLE = /^(text\/|application\/(json|xml|javascript)|image\/svg)/;
+function encodingOf(req) { const ae = String(req?.headers['accept-encoding'] || ''); return /\bbr\b/.test(ae) ? 'br' : /\bgzip\b/.test(ae) ? 'gzip' : ''; }
+function compress(buf, enc) {
+  return enc === 'br' ? zlib.brotliCompressSync(buf, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9 } }) : zlib.gzipSync(buf, { level: 9 });
+}
+function sendText(req, res, code, body, headers = {}) {
+  let buf = Buffer.isBuffer(body) ? body : Buffer.from(String(body)), enc = encodingOf(req);
+  const h = { ...SEC, ...headers, Vary: 'Accept-Encoding' };
+  if (enc && buf.length > 1024) { buf = compress(buf, enc); h['Content-Encoding'] = enc; }
+  h['Content-Length'] = buf.length;
+  res.writeHead(code, h); res.end(req.method === 'HEAD' ? undefined : buf);
+}
+function serveFile(res, file, cache = 'no-cache', req = null) {
+  fs.stat(file, (err, st) => {
+    if (err || !st.isFile()) return notFoundPage(req, res);
+    const type = MIME[path.extname(file).toLowerCase()] || 'application/octet-stream';
+    const etag = `W/"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`;
+    const base = { ...SEC, 'Content-Type': type, 'Cache-Control': cache, ETag: etag };
+    if (req && req.headers['if-none-match'] === etag) { res.writeHead(304, base); return res.end(); }
+    const enc = COMPRESSIBLE.test(type) ? encodingOf(req) : '';
+    if (enc && st.size > 1024) {
+      const key = `${file}|${etag}|${enc}`;
+      let buf = ZCACHE.get(key);
+      if (!buf) { buf = compress(fs.readFileSync(file), enc); ZCACHE.set(key, buf); }
+      res.writeHead(200, { ...base, 'Content-Encoding': enc, Vary: 'Accept-Encoding', 'Content-Length': buf.length });
+      return res.end(req.method === 'HEAD' ? undefined : buf);
+    }
+    res.writeHead(200, { ...base, 'Content-Length': st.size });
+    if (req?.method === 'HEAD') return res.end();
+    fs.createReadStream(file).pipe(res);
+  });
+}
+// Varlık sürümleri: dosya değişince adres değişir, tarayıcı 1 yıl önbelleğe alabilir.
+const assetVer = (name) => { try { const st = fs.statSync(path.join(PUB, name)); return (st.size.toString(36) + Math.floor(st.mtimeMs).toString(36)).slice(-10); } catch { return '0'; } };
+const versionAssets = (html) => html.replace(/(["'])\/assets\/([a-z0-9.-]+\.(?:js|css|svg))\1/g, (_, q, f) => `${q}/assets/${f}?v=${assetVer(f)}${q}`);
+const safeJoin = (base, rel) => { const p = path.resolve(base, '.' + path.sep + rel); return p.startsWith(base + path.sep) ? p : null; };
+const str = (v, max = 500) => String(v ?? '').trim().slice(0, max);
+const settings = () => getSettings(db);
+/* Güncel kur: açıksa açılışta ve her 3 saatte bir TCMB/ECB'den çekilir. Fiyatlar EUR; TL, USD ve RON bu kurla hesaplanır (isteğe bağlı güvenlik payı %).
+   Önceki kura göre %30'dan büyük sıçrama otomatik uygulanmaz (hatalı veri koruması); panelden "Şimdi güncelle" ile onaylanır. */
+const fxOf = () => ({ auto: true, source: 'mix', markup: 0, last: null, error: '', ...(settings().fx || {}) });
+async function refreshFx(force = false) {
+  const fx = fxOf(); if (!fx.auto && !force) return fx;
+  try {
+    const r = await fetchRates(fx.source), cur = settings().rates || {}, k = 1 + (Number(fx.markup) || 0) / 100;
+    const next = { TRY: +(r.TRY * k).toFixed(4), USD: +(r.USD * k).toFixed(4), RON: +(r.RON * k).toFixed(4) };
+    if (!force && fx.last && ['TRY', 'USD', 'RON'].some((c) => cur[c] > 0 && Math.abs(next[c] / cur[c] - 1) > 0.3)) throw new Error("Kur %30'dan fazla değişti; kontrol edip panelden \"Şimdi güncelle\" ile onaylayın.");
+    saveSetting('rates', next);
+    saveSetting('fx', { ...fx, last: { date: r.date || '', at: now(), src: r.src, raw: { TRY: r.TRY, USD: r.USD, RON: r.RON }, note: r.note || '' }, error: '' });
+  } catch (e) { saveSetting('fx', { ...fx, error: String(e.message || e).slice(0, 240), tried: now() }); }
+  return fxOf();
+}
+setTimeout(() => refreshFx(), 4000).unref?.();
+setInterval(() => refreshFx(), 3 * 3600_000).unref?.();
+const dtIso = (v) => { const d = v ? new Date(v) : null; return d && !isNaN(d) ? d.toISOString() : ''; };
+// Yüklenen dosyanın gerçekten görsel olduğunu ilk baytlarından doğrular (uzantıya güvenilmez).
+const imageOk = (b, t) => (t === 'png' ? b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) : t === 'jpeg' ? b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff : b.subarray(0, 4).toString() === 'RIFF' && b.subarray(8, 12).toString() === 'WEBP');
+const rmUpload = (f) => { fs.rm(path.join(UPLOADS, f), { force: true }, () => {}); fs.rm(path.join(UPLOADS, f.replace(/\.(webp|jpg|png)$/, '-s.$1')), { force: true }, () => {}); const b = f.replace(/\.(webp|jpg|png)$/, ''); for (const x of ['-o.webp', '-o.png', '-o.jpg', '-m.webp', '-m.png', '-e.json']) fs.rm(path.join(SRC, b + x), { force: true }, () => {}); };
+const saveSetting = (k, v) => db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(k, JSON.stringify(v));
+// Mağaza metinleri (public/i18n.js) sunucuda da okunur: sayfa başlıkları ve e-postalar aynı çeviriyi kullanır.
+const I18N = (() => { const ctx = { window: {} }; vm.createContext(ctx); try { vm.runInContext(fs.readFileSync(path.join(PUB, 'i18n.js'), 'utf8'), ctx); } catch (e) { console.error('i18n okunamadı', e.message); } return ctx.window; })();
+const ui = (k, lang) => (I18N.VP_UI?.[k] || {})[lang] || (I18N.VP_UI?.[k] || {}).en || '';
+/* İstek sınırı: aynı IP'den kısa sürede çok fazla sipariş, kupon denemesi veya bildirim talebi gelirse durdurur. */
+const HITS = new Map();
+function limited(req, key, max, ms) {
+  const k = `${key}|${req.socket.remoteAddress || 'x'}`, t = Date.now(), h = HITS.get(k) || [];
+  const recent = h.filter((x) => t - x < ms); recent.push(t); HITS.set(k, recent);
+  if (HITS.size > 5000) for (const [kk, v] of HITS) if (!v.some((x) => t - x < 3_600_000)) HITS.delete(kk);
+  return recent.length > max;
+}
+const campaignsRaw = () => db.prepare('SELECT * FROM campaigns').all().map(parseCampaign);
+/* Özel günler (yılbaşı, sevgililer günü, anneler günü, efsane cuma): mağazayı temaya özel süsler.
+   Elle açık olan tema önceliklidir; değilse başlangıç–bitiş tarihi içinde olan tema kendiliğinden açılır.
+   Temaya bağlanan kampanya, tema açık olduğu sürece (kendi ayarından bağımsız) geçerli sayılır. */
+const OCC_IDS = ['xmas', 'valentine', 'mother', 'bf'];
+const OCC_BANNER = {
+  xmas: { tr: 'Yılbaşına özel: ücretsiz hediye paketi ve el yazısı kart', en: 'For the holidays: complimentary gift wrapping and a handwritten card', hr: 'Za blagdane: besplatno poklon-pakiranje i rukom pisana čestitka', ro: 'De sărbători: ambalaj cadou gratuit și felicitare scrisă de mână' },
+  valentine: { tr: 'Sevgililer Günü\'ne özel: ücretsiz hediye paketi', en: 'For Valentine\'s Day: complimentary gift wrapping', hr: 'Za Valentinovo: besplatno poklon-pakiranje', ro: 'De Ziua Îndrăgostiților: ambalaj cadou gratuit' },
+  mother: { tr: 'Anneler Günü\'ne özel: ücretsiz hediye paketi ve not kartı', en: 'For Mother\'s Day: complimentary gift wrapping and a note card', hr: 'Za Majčin dan: besplatno poklon-pakiranje i čestitka', ro: 'De Ziua Mamei: ambalaj cadou gratuit și felicitare' },
+  bf: { tr: 'Efsane Cuma başladı', en: 'Black Friday is on', hr: 'Black Friday je počeo', ro: 'Black Friday a început' },
+};
+const OCC_HERO = {
+  xmas: [{ tr: 'Yılbaşı Seçkisi', en: 'The Holiday Edit', hr: 'Blagdanski izbor', ro: 'Selecția de sărbători' }, { tr: 'Sevdiklerinize ömürlük bir hediye: atölyemizden yılbaşına özel seçtiğimiz parçalar, ücretsiz hediye paketiyle.', en: 'A gift for a lifetime: pieces from our atelier chosen for the holidays, with complimentary gift wrapping.', hr: 'Poklon za cijeli život: komadi iz našeg atelijera odabrani za blagdane, uz besplatno poklon-pakiranje.', ro: 'Un cadou pentru o viață: piese din atelierul nostru alese pentru sărbători, cu ambalaj cadou gratuit.' }],
+  valentine: [{ tr: 'Sevgililer Günü İçin', en: 'For Valentine\'s Day', hr: 'Za Valentinovo', ro: 'De Ziua Îndrăgostiților' }, { tr: 'Kalbinizden geçeni söyleyen parçalar; el yazısı kartınızla, ücretsiz hediye paketinde.', en: 'Pieces that say what your heart means, in complimentary gift wrapping with your handwritten card.', hr: 'Komadi koji govore ono što srce misli, u besplatnom poklon-pakiranju s vašom čestitkom.', ro: 'Piese care spun ce simte inima, în ambalaj cadou gratuit, cu felicitarea dumneavoastră.' }],
+  mother: [{ tr: 'Anneler Günü İçin', en: 'For Mother\'s Day', hr: 'Za Majčin dan', ro: 'De Ziua Mamei' }, { tr: 'Bir ömürlük emeğe, bir ömür sürecek bir teşekkür: annenize özel seçtiğimiz parçalar.', en: 'A lifetime of thanks for a lifetime of care: pieces chosen for your mother.', hr: 'Zahvala za cijeli život brige: komadi odabrani za vašu majku.', ro: 'O mulțumire pe viață pentru o viață de grijă: piese alese pentru mama dumneavoastră.' }],
+  bf: [{ tr: 'Efsane Cuma', en: 'Black Friday', hr: 'Black Friday', ro: 'Black Friday' }, { tr: 'Yılda bir kez: atölye parçalarında sınırlı süreli özel fiyatlar.', en: 'Once a year: limited-time prices on atelier pieces.', hr: 'Jednom godišnje: posebne cijene komada iz atelijera, ograničeno vrijeme.', ro: 'O dată pe an: prețuri speciale, pe timp limitat, la piesele din atelier.' }],
+};
+const fill = (def, cur) => ({ ...def, ...Object.fromEntries(Object.entries(cur || {}).filter(([, v]) => v)) });
+function occasionsOf(s = settings()) {
+  const o = s.occasions || {}, list = {};
+  for (const id of OCC_IDS) { const x = (o.list || {})[id] || {}; list[id] = { on: !!x.on, from: x.from || '', to: x.to || '', banner: { ...OCC_BANNER[id], ...Object.fromEntries(Object.entries(x.banner || {}).filter(([, v]) => v)) }, campaign: x.campaign ? String(x.campaign) : '', sound: x.sound !== false, heroTitle: fill(OCC_HERO[id][0], x.heroTitle), heroText: fill(OCC_HERO[id][1], x.heroText), picks: Array.isArray(x.picks) ? x.picks.map(String) : [] }; }
+  return { list, gift: { enabled: o.gift?.enabled !== false } };
+}
+function occasionNow(s = settings(), at = now()) {
+  const { list } = occasionsOf(s);
+  const id = OCC_IDS.find((k) => list[k].on) || OCC_IDS.find((k) => list[k].from && list[k].from <= at && (!list[k].to || list[k].to > at));
+  return id ? { id, ...list[id], manual: list[id].on } : null;
+}
+const campaigns = () => {
+  const occ = occasionNow(), raw = campaignsRaw();
+  if (!occ?.campaign) return raw;
+  return raw.map((c) => (String(c.id) === occ.campaign ? { ...c, active: true, starts: '', ends: occ.manual ? c.ends && c.ends > now() ? c.ends : '' : occ.to || c.ends } : c));
+};
+
+/* ---------------- mail (yerel kutu) ---------------- */
+// Her e-posta önce admin > E-posta kutusu'na yazılır; e-posta servisi bağlıysa (MAIL_PROVIDER) ayrıca gönderilir.
+function mail(to, subject, html, lang = 'tr') {
+  if (!to || !EMAIL_OK.test(to)) return;
+  const full = layout(html, { site: SITE_URL, footer: mt('footer', lang) });
+  const id = db.prepare('INSERT INTO outbox (created_at, to_addr, subject, body, status) VALUES (?, ?, ?, ?, ?)').run(now(), to, subject, html, mailLive ? 'gönderiliyor' : 'yerel').lastInsertRowid;
+  console.log(`[e-posta] ${to} — ${subject}`);
+  if (mailLive) deliver(to, subject, full).then((st) => db.prepare('UPDATE outbox SET status = ? WHERE id = ?').run(st, id));
+}
+const money = (n, cur) => new Intl.NumberFormat(cur === 'RON' ? 'ro-RO' : cur === 'TRY' ? 'tr-TR' : cur === 'USD' ? 'en-US' : 'en-IE', { style: 'currency', currency: cur, maximumFractionDigits: 0 }).format(n);
+
+/* ---------------- auth ---------------- */
+const hashPw = (pw, salt) => crypto.scryptSync(pw, salt, 64).toString('hex');
+const attempts = new Map();
+function authed(req) {
+  const t = cookies(req).vp_admin;
+  if (!t) return false;
+  const row = db.prepare('SELECT expires FROM sessions WHERE token = ?').get(t);
+  if (!row || row.expires < Date.now()) return false;
+  return true;
+}
+function newSession(res) {
+  const token = crypto.randomBytes(32).toString('hex');
+  db.prepare('INSERT INTO sessions (token, expires) VALUES (?, ?)').run(token, Date.now() + 1000 * 60 * 60 * 12);
+  db.prepare('DELETE FROM sessions WHERE expires < ?').run(Date.now());
+  return `vp_admin=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200${HTTPS ? '; Secure' : ''}`;
+}
+
+/* ---------------- public data ---------------- */
+// Küçük görsel (…-s.webp) varsa kartlarda o kullanılır; eski yüklemelerde büyük görsele düşer.
+const THUMB = new Map();
+const thumbOf = (f) => { if (!THUMB.has(f)) { const s = f.replace(/\.(webp|jpg|png)$/, '-s.$1'); THUMB.set(f, fs.existsSync(path.join(UPLOADS, s)) ? s : f); } return THUMB.get(f); };
+function publicProduct(p, camps = campaigns(), at = now()) {
+  const i18n = { ...p.i18n, tr: { name: p.tr_name, desc: p.tr_desc, mat: p.i18n.tr?.mat || '', color: p.i18n.tr?.color || '' } };
+  const sale = saleFor(p, camps, at);
+  return { id: p.id, slug: p.slug, salon: p.salon, type: p.type, texture: p.texture, color: p.color, price_eur: sale ? sale.price : p.price_eur, ...(sale ? { was_eur: p.price_eur, sale_pct: sale.pct, sale_ends: sale.ends } : {}), sizes: p.sizes, is_new: p.is_new, featured: !!p.featured, i18n, images: p.images, thumbs: p.images.map(thumbOf), origin: p.origin, also: p.also || [], vgroup: p.vgroup || '' };
+}
+function catalog(preview = null) {
+  const s = settings(), camps = campaigns(), at = now();
+  const products = db.prepare('SELECT * FROM products WHERE active = 1 ORDER BY sort, created_at').all().map(parseRow).map((p) => publicProduct(p, camps, at));
+  const banners = camps.filter((c) => isLive(c, at) && c.banner).map((c) => ({ pct: c.pct, title: c.title, ends: c.ends }));
+  const sh = s.shipping || {};
+  return { products, instagram: IG.feed(8), settings: { store: s.store, company: s.company, rates: s.rates, shipping: { days: sh.days, insured: true, zones: zonesOf(s), blocked: sh.blocked || [] }, geo: { eu: EU, europe: EUROPE, vat: VAT, all: COUNTRIES.filter((c) => !(sh.blocked || []).includes(c)) }, campaigns: banners, sizechart: s.sizechart, hero: s.hero, payment: { provider: s.payment?.provider || 'demo' }, salonOrder: s.salonOrder || {}, occasion: (() => { const o = preview ? { id: preview, ...occasionsOf(s).list[preview] } : occasionNow(s, at); return o ? { id: o.id, banner: o.banner, ends: o.to || '', sound: o.sound, heroTitle: o.heroTitle, heroText: o.heroText, picks: o.picks } : null; })(), gift: occasionsOf(s).gift.enabled } };
+}
+
+/* ---------------- SEO head ---------------- */
+const indexTpl = () => fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
+const SEO = {
+  tr: ['Vizyon Pelle — Kürk ve deri atölyesi', 'Vizyon Pelle atölyesinden vizon mantolar, kürk etoller ve deri ceketler. Beyazıt, İstanbul; Türkiye ve Avrupa\'ya sigortalı kargo.'],
+  en: ['Vizyon Pelle — Fur and leather atelier', 'Mink coats, fur stoles and leather jackets from the Vizyon Pelle atelier. Insured shipping to Croatia, Romania and across Europe.'],
+  hr: ['Vizyon Pelle — atelijer krzna i kože', 'Bunde od nerca, krznene etole i kožne jakne iz atelijera Vizyon Pelle. Osigurana dostava u Hrvatsku, Rumunjsku i Europu.'],
+  ro: ['Vizyon Pelle — atelier de blănuri și piele', 'Paltoane din nurcă, etole de blană și jachete din piele din atelierul Vizyon Pelle. Livrare asigurată în România, Croația și Europa.'],
+};
+const LEGAL_PAGES = ['imprint', 'terms', 'privacy', 'withdrawal', 'shipping', 'accessibility', 'cookies'];
+// İstemcideki yönlendirmenin aynısı: bilinmeyen adres gerçek 404 durum kodu alır (arama motoru "soft 404" görmez).
+function knownRoute(rest) {
+  rest = rest.replace(/\/$/, '');
+  if (['', 'shop', 'visit', 'checkout', 'withdraw'].includes(rest)) return true;
+  let m;
+  if ((m = rest.match(/^salon\/([a-z]+)$/))) return SALONS.includes(m[1]);
+  if ((m = rest.match(/^legal\/([a-z]+)$/))) return LEGAL_PAGES.includes(m[1]);
+  if (/^order\/VP-\d+$/.test(rest)) return true;
+  if ((m = rest.match(/^p\/([a-z0-9-]+)$/))) return !!db.prepare('SELECT 1 FROM products WHERE slug = ? AND active = 1').get(m[1]);
+  return false;
+}
+const siteBase = (req) => SITE_URL || `http://${req.headers.host || 'localhost:' + PORT}`;
+const LOCALE = { tr: 'tr_TR', en: 'en_GB', hr: 'hr_HR', ro: 'ro_RO' };
+const ld = (o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
+function renderStore(req, res, lang, rest, forceStatus) {
+  let [title, desc] = SEO[lang];
+  let extra = '';
+  const host = siteBase(req);
+  const ok = !forceStatus && knownRoute(rest);
+  const m = rest.match(/^p\/([a-z0-9-]+)\/?$/), sm = rest.match(/^salon\/([a-z]+)$/), lm = rest.match(/^legal\/([a-z]+)$/);
+  const hasQuery = new URL(req.url, 'http://x').search.length > 1;
+  let ogImage = settings().hero?.image ? `${host}/uploads/${settings().hero.image}` : '';
+  const crumbs = [[ui('shopAll', lang) || 'Shop', `${host}/${lang}/shop`]];
+  // her sayfanın kendi başlığı ve açıklaması olur (aynı başlık her yerde = arama motorunda "yinelenen başlık")
+  if (ok && sm) { const n = (I18N.VP_SALONS?.[sm[1]]?.[lang] || [])[0]; if (n) { title = `${n} — Vizyon Pelle`; desc = (I18N.VP_SALONS[sm[1]][lang][1] || desc) + ' ' + SEO[lang][1].split('. ').slice(-1)[0]; crumbs.push([n, `${host}/${lang}/${rest}`]); } }
+  if (ok && rest === 'shop') title = `${ui('shopAll', lang)} — Vizyon Pelle`;
+  if (ok && rest === 'visit') title = `${ui('visitH', lang)} — Vizyon Pelle`;
+  if (ok && lm) title = `${ui('l_' + lm[1], lang)} — Vizyon Pelle`;
+  if (m && ok) {
+    const p = parseRow(db.prepare('SELECT * FROM products WHERE slug = ? AND active = 1').get(m[1]));
+    if (p) {
+      const pp = publicProduct(p);
+      const t = lang === 'tr' ? { name: p.tr_name, desc: p.tr_desc, mat: p.i18n.tr?.mat } : { ...p.i18n.tr, ...Object.fromEntries(Object.entries(p.i18n[lang] || {}).filter(([, v]) => v)) };
+      title = `${t.name || p.tr_name} — Vizyon Pelle`;
+      desc = t.desc || desc;
+      const avail = p.sizes.some((x) => x.stock > 0) ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock';
+      const zs = zonesOf(settings());
+      // Google ürün kartı: fiyat, stok, kargo ücreti/süresi ve iade politikası
+      const shipTo = ['TR', 'DE', 'FR', 'IT', 'HR', 'RO', 'GB', 'CH', 'US', 'AE'].map((cc) => { const z = zs[zoneOf(cc)], d = String(z.days || '3–6').split(/[–-]/).map(Number); return { '@type': 'OfferShippingDetails', shippingRate: { '@type': 'MonetaryAmount', value: z.free && pp.price_eur >= z.free ? 0 : Number(z.fee) || 0, currency: 'EUR' }, shippingDestination: { '@type': 'DefinedRegion', addressCountry: cc }, deliveryTime: { '@type': 'ShippingDeliveryTime', handlingTime: { '@type': 'QuantitativeValue', minValue: 1, maxValue: Number(String(settings().shipping?.days || '3–6').split(/[–-]/).pop()) || 6, unitCode: 'DAY' }, transitTime: { '@type': 'QuantitativeValue', minValue: d[0] || 2, maxValue: d[1] || d[0] || 8, unitCode: 'DAY' } } }; });
+      const offer = { '@type': 'Offer', priceCurrency: 'EUR', price: pp.price_eur, availability: avail, itemCondition: 'https://schema.org/NewCondition', url: `${host}/${lang}/p/${p.slug}`, seller: { '@type': 'Organization', name: 'Vizyon Pelle' }, shippingDetails: shipTo,
+        hasMerchantReturnPolicy: { '@type': 'MerchantReturnPolicy', applicableCountry: [...EU, 'TR'], returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow', merchantReturnDays: 14, returnMethod: 'https://schema.org/ReturnByMail', returnFees: 'https://schema.org/ReturnFeesCustomerResponsibility' } };
+      if (pp.sale_ends) offer.priceValidUntil = pp.sale_ends.slice(0, 10);
+      extra += ld({ '@context': 'https://schema.org', '@type': 'Product', name: t.name, description: t.desc, sku: p.id, brand: { '@type': 'Brand', name: 'Vizyon Pelle' }, material: t.mat, countryOfOrigin: 'TR', image: p.images.map((f) => `${host}/uploads/${f}`), offers: offer });
+      crumbs.push([(I18N.VP_SALONS?.[p.salon]?.[lang] || [''])[0], `${host}/${lang}/salon/${p.salon}`], [t.name, `${host}/${lang}/${rest}`]);
+      extra += `<meta property="product:price:amount" content="${pp.price_eur}"><meta property="product:price:currency" content="EUR">`;
+      if (p.images[0]) ogImage = `${host}/uploads/${p.images[0]}`;
+    }
+  }
+  if (ok && crumbs.length > 1) extra += ld({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.filter((c) => c[0]).map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item })) });
+  if (rest === '' && ok) {
+    const st = settings().store || {};
+    extra += ld({ '@context': 'https://schema.org', '@type': 'ClothingStore', '@id': `${host}/#store`, name: 'Vizyon Pelle', url: `${host}/${lang}/`, logo: `${host}/assets/favicon.svg`, image: ogImage || undefined, telephone: st.phone, email: st.email, priceRange: '€€€', address: { '@type': 'PostalAddress', streetAddress: 'Ordu Caddesi, Marmara Çarşısı No: 11/45', addressLocality: 'Beyazıt, Fatih', addressRegion: 'İstanbul', addressCountry: 'TR' }, geo: { '@type': 'GeoCoordinates', latitude: 41.0106, longitude: 28.9645 }, areaServed: 'Worldwide', sameAs: st.instagram ? [`https://www.instagram.com/${st.instagram}/`] : [] });
+    extra += ld({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Vizyon Pelle', url: `${host}/${lang}/`, inLanguage: lang, potentialAction: { '@type': 'SearchAction', target: `${host}/${lang}/shop?q={search_term_string}`, 'query-input': 'required name=search_term_string' } });
+  }
+  let head;
+  if (ok) {
+    const alt = LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="${esc(`${host}/${l}/${rest}`)}">`).join('') + `<link rel="alternate" hreflang="x-default" href="${esc(`${host}/tr/${rest}`)}">`;
+    head = `<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="${m ? 'product' : 'website'}"><meta property="og:url" content="${esc(`${host}/${lang}/${rest}`)}"><meta property="og:locale" content="${LOCALE[lang]}"><meta property="og:site_name" content="Vizyon Pelle"><meta name="twitter:card" content="${ogImage ? 'summary_large_image' : 'summary'}">${ogImage ? `<meta property="og:image" content="${esc(ogImage)}">` : ''}<link rel="canonical" href="${esc(`${host}/${lang}/${rest}`)}">${alt}${extra}`;
+    // ödeme/sipariş/cayma ve arama sonuçları dizine girmez (bağlantılar yine izlenir)
+    if (/^(checkout|order\/|withdraw)/.test(rest)) head += '<meta name="robots" content="noindex">';
+    else if (hasQuery) head += '<meta name="robots" content="noindex, follow">';
+  } else {
+    head = `<title>404 — Vizyon Pelle</title><meta name="robots" content="noindex">`;
+  }
+  const prev = (() => { try { return new URL(req.url, 'http://x').searchParams.get('occ'); } catch { return null; } })();
+  head += `<script type="application/json" id="vp-data">${JSON.stringify(catalog(OCC_IDS.includes(prev) ? prev : null)).replace(/</g, '\\u003c')}</script>`; // ilk çizim için ayrı istek gerekmez
+  const html = versionAssets(indexTpl().replace('<!--HEAD-->', head).replace(/<html lang="[a-z]+">/, `<html lang="${lang}">`));
+  sendText(req, res, ok ? 200 : 404, html, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+}
+// Dil öneki olmayan bilinmeyen adresler de markalı 404 sayfasını görür.
+function notFoundPage(req, res) {
+  if (!req || req.method !== 'GET' || /^\/(api|assets|uploads)\//.test(new URL(req.url, 'http://x').pathname)) return send(res, 404, 'Not found', { 'Content-Type': 'text/plain; charset=utf-8' });
+  const al = String(req.headers['accept-language'] || '').toLowerCase();
+  return renderStore(req, res, al.startsWith('hr') ? 'hr' : al.startsWith('ro') ? 'ro' : al.startsWith('en') ? 'en' : 'tr', '', 404);
+}
+// Site haritası: her sayfa 4 dilde, dil karşılıkları (hreflang + x-default), son değişiklik tarihi ve ürün görselleri.
+function sitemap(req) {
+  const host = siteBase(req);
+  const prods = db.prepare('SELECT slug, images, tr_name, updated_at FROM products WHERE active = 1 ORDER BY sort').all();
+  const latest = prods.reduce((a, r) => (r.updated_at > a ? r.updated_at : a), '2026-01-01');
+  const rows = [['', latest, []], ['shop', latest, []], ['visit', '', []], ...SALONS.map((x) => ['salon/' + x, latest, []]), ...LEGAL_PAGES.map((x) => ['legal/' + x, '', []]), ...prods.map((r) => ['p/' + r.slug, r.updated_at, JSON.parse(r.images).map((f) => [f, r.tr_name])])];
+  const urls = rows.flatMap(([r, mod, imgs]) => LANGS.map((l) => `<url><loc>${esc(`${host}/${l}/${r}`)}</loc>${mod ? `<lastmod>${mod.slice(0, 10)}</lastmod>` : ''}${LANGS.map((x) => `<xhtml:link rel="alternate" hreflang="${x}" href="${esc(`${host}/${x}/${r}`)}"/>`).join('')}<xhtml:link rel="alternate" hreflang="x-default" href="${esc(`${host}/tr/${r}`)}"/>${imgs.map(([f]) => `<image:image><image:loc>${esc(`${host}/uploads/${f}`)}</image:loc></image:image>`).join('')}</url>`));
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">${urls.join('')}</urlset>`;
+}
+
+/* ---------------- orders ---------------- */
+function nextOrderNo() {
+  const rows = db.prepare('SELECT no FROM orders').all();
+  const max = rows.reduce((a, r) => Math.max(a, Number(r.no.split('-')[1]) || 0), 1040);
+  return 'VP-' + (max + 1);
+}
+const COUNTRY_OK = /^[A-Z]{2}$/;
+const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+const ordersByEmail = (email) => db.prepare("SELECT COUNT(*) AS n FROM orders WHERE json_extract(customer, '$.email') = ? AND status != 'İptal'").get(email).n;
+const usedByEmail = (code, email) => !!db.prepare('SELECT 1 FROM coupon_uses WHERE code = ? AND email = ?').get(code, email);
+const findCoupon = (code) => parseCoupon(db.prepare('SELECT * FROM coupons WHERE code = ?').get(String(code || '').trim().toUpperCase().slice(0, 40)));
+const servedCountry = (cc, s = settings()) => COUNTRY_OK.test(cc) && COUNTRIES.includes(cc) && !(s.shipping?.blocked || []).includes(cc);
+
+/* Sepeti fiyatlar: ürünler veritabanından, kampanya fiyatı sunucuda; tarayıcıdan gelen fiyat kullanılmaz. */
+function priceLines(items, currency, rate, { lock = false } = {}) {
+  const camps = campaigns(), at = now(), lines = [];
+  for (const l of (Array.isArray(items) ? items : []).slice(0, 30)) {
+    const p = parseRow(db.prepare('SELECT * FROM products WHERE id = ? AND active = 1').get(String(l.id)));
+    const qty = Math.max(1, Math.min(10, Math.floor(Number(l.qty) || 1)));
+    if (!p) throw Object.assign(new Error('gone'), { client: 'product_gone' });
+    const sz = p.sizes.find((x) => x.size === l.size);
+    if (!sz || sz.stock < qty) throw Object.assign(new Error('stock'), { client: 'out_of_stock', id: p.id, size: l.size });
+    if (lock) { sz.stock -= qty; db.prepare('UPDATE products SET sizes = ?, updated_at = ? WHERE id = ?').run(JSON.stringify(p.sizes), now(), p.id); }
+    const sale = saleFor(p, camps, at), unit_eur = sale ? sale.price : p.price_eur;
+    lines.push({ p, size: sz.size, qty, unit_eur, unit_cur: conv(unit_eur, currency, rate), sale: !!sale, sale_pct: sale?.pct || 0, list_eur: p.price_eur, left: sz.stock });
+  }
+  return lines;
+}
+function quoteFor(body, lines, currency, rate, s) {
+  const email = str(body.customer?.email ?? body.email, 160).toLowerCase();
+  const code = str(body.coupon, 40).toUpperCase();
+  const c = code ? findCoupon(code) : null;
+  const q = quote({ lines, country: str(body.customer?.country ?? body.country, 2).toUpperCase(), currency, rate, settings: s, coupon: code ? c || { active: false } : null,
+    couponCtx: { now: now(), email: EMAIL_OK.test(email) ? email : '', usedByEmail: c && EMAIL_OK.test(email) ? usedByEmail(c.code, email) : false, ordersByEmail: EMAIL_OK.test(email) ? ordersByEmail(email) : 0 } });
+  return q;
+}
+const curOf = (c) => (CURS.includes(c) ? c : 'EUR');
+
+function createOrder(body) {
+  const s = settings();
+  const lang = LANGS.includes(body.lang) ? body.lang : 'tr';
+  const currency = curOf(body.currency);
+  const rate = rateOf(currency, s);
+  const c = body.customer || {};
+  const customer = { name: str(c.name, 120), email: str(c.email, 160).toLowerCase(), phone: str(c.phone, 40), country: str(c.country, 2).toUpperCase(), city: str(c.city, 80), address: str(c.address, 300), zip: str(c.zip, 20) };
+  if (!customer.name || !EMAIL_OK.test(customer.email) || !customer.phone || !COUNTRY_OK.test(customer.country) || !customer.city || !customer.address) return { error: 'invalid_customer' };
+  if (!servedCountry(customer.country, s)) return { error: 'country_not_served' };
+  if (!body.acceptTerms) return { error: 'terms_required' };
+  if (!Array.isArray(body.items) || !body.items.length) return { error: 'empty' };
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const lines = priceLines(body.items, currency, rate, { lock: true });
+    const q = quoteFor({ ...body, customer }, lines, currency, rate, s);
+    if (body.coupon && q.couponError) throw Object.assign(new Error('coupon'), { client: q.couponError.error, min_eur: q.couponError.min_eur });
+    const items = lines.map((l) => ({ id: l.p.id, name: l.p.tr_name, display: lang === 'tr' ? l.p.tr_name : (l.p.i18n[lang] || l.p.i18n.en || {}).name || l.p.tr_name, size: l.size, qty: l.qty, price_eur: l.unit_eur, price_cur: l.unit_cur, list_eur: l.list_eur, sale_pct: l.sale_pct }));
+    const no = nextOrderNo();
+    const access = cryptoToken();
+    db.prepare(`INSERT INTO orders (no, created_at, lang, currency, rate, customer, items, total_eur, total_cur, status, paid_at, tracking, notes, access, subtotal_eur, subtotal_cur, discount_eur, discount_cur, shipping_eur, shipping_cur, coupon, duty)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Ödeme bekliyor', NULL, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(no, now(), lang, currency, rate, JSON.stringify(customer), JSON.stringify(items), q.total_eur, q.total_cur, str(body.note, 500), access, q.subtotal_eur, q.subtotal_cur, q.discount_eur, q.discount_cur, q.shipping_eur, q.shipping_cur, q.coupon?.code || '', q.duty);
+    const gift = body.gift?.wrap && occasionsOf(s).gift.enabled ? { wrap: true, note: str(body.gift.note, 300) } : null;
+    if (gift) db.prepare('UPDATE orders SET gift = ? WHERE no = ?').run(JSON.stringify(gift), no);
+    if (q.coupon) { db.prepare('UPDATE coupons SET uses = uses + 1 WHERE code = ?').run(q.coupon.code); db.prepare('INSERT INTO coupon_uses (code, email, order_no, at) VALUES (?, ?, ?, ?)').run(q.coupon.code, customer.email, no, now()); }
+    db.exec('COMMIT');
+    const link = `${SITE_URL}/${lang}/order/${no}?k=${access}`;
+    const m = (n) => money(n, currency);
+    const list = items.map((i) => `${esc(i.display)} (${esc(i.size === 'ONE' ? '—' : i.size)}) × ${i.qty} — ${m(i.price_cur * i.qty)}`).join('<br>')
+      + (q.discount_cur ? `<br>${esc(ui('discount', lang))} (${esc(q.coupon.code)}): −${m(q.discount_cur)}` : '')
+      + `<br>${esc(ui('shippingFree', lang))}: ${q.shipping_cur ? m(q.shipping_cur) : esc(ui('free', lang))}`
+      + (gift ? `<br>${esc(ui('giftWrap', lang))}: ${esc(ui('free', lang))}${gift.note ? ` — “${esc(gift.note)}”` : ''}` : '');
+    mail(customer.email, mt('orderSubject', lang, { no }), mt('orderBody', lang, { name: esc(customer.name), no, items: list, total: m(q.total_cur), link: `<a href="${esc(link)}">${esc(link)}</a>` }), lang);
+    mail(s.store.email, `Yeni sipariş ${no}`, `${esc(customer.name)}, ${esc(customer.city)} (${customer.country})<br>${list}<br>Toplam: ${money(q.total_eur, 'EUR')}${q.coupon ? `<br>Kupon: ${esc(q.coupon.code)}` : ''}`);
+    // bir bedenin stoğu bittiyse yöneticiye haber ver
+    const out = lines.filter((l) => l.left === 0);
+    if (out.length) mail(s.store.email, `Stok bitti: ${out.map((l) => l.p.tr_name).join(', ')}`, out.map((l) => `${esc(l.p.tr_name)} — ${esc(l.size === 'ONE' ? 'tek beden' : l.size)} bedeni ${no} siparişiyle tükendi. Ürün sayfasında müşteriler "Gelince haber ver" talebi bırakabilir; stoğu artırdığınızda hepsine otomatik e-posta gider.`).join('<br>'));
+    return { no, access };
+  } catch (e) {
+    db.exec('ROLLBACK');
+    if (e.client) return { error: e.client, id: e.id, size: e.size, min_eur: e.min_eur };
+    throw e;
+  }
+}
+function restock(order) {
+  for (const it of order.items) {
+    const p = parseRow(db.prepare('SELECT * FROM products WHERE id = ?').get(it.id));
+    if (!p) continue;
+    const before = JSON.parse(JSON.stringify(p.sizes));
+    const sz = p.sizes.find((x) => x.size === it.size);
+    if (sz) sz.stock += it.qty; else p.sizes.push({ size: it.size, stock: it.qty });
+    db.prepare('UPDATE products SET sizes = ?, updated_at = ? WHERE id = ?').run(JSON.stringify(p.sizes), now(), p.id);
+    notifyRestock(p, before);
+  }
+  if (order.coupon) db.prepare('UPDATE coupons SET uses = MAX(0, uses - 1) WHERE code = ?').run(order.coupon), db.prepare('DELETE FROM coupon_uses WHERE code = ? AND order_no = ?').run(order.coupon, order.no);
+}
+/* "Gelince haber ver": bir beden 0'dan stoğa dönünce bekleyen herkese kendi dilinde bir kez e-posta gider. */
+function notifyRestock(p, beforeSizes) {
+  const was = Object.fromEntries((beforeSizes || []).map((x) => [x.size, x.stock]));
+  for (const sz of p.sizes) {
+    if (sz.stock <= 0 || (was[sz.size] ?? 0) > 0) continue;
+    const subs = db.prepare('SELECT * FROM stock_alerts WHERE product_id = ? AND size = ? AND notified_at IS NULL').all(p.id, sz.size);
+    for (const a of subs) {
+      const name = a.lang === 'tr' ? p.tr_name : p.i18n[a.lang]?.name || p.tr_name;
+      mail(a.email, mt('restockSubject', a.lang, { name }), mt('restockBody', a.lang, { name: esc(name), size: esc(sz.size === 'ONE' ? '—' : sz.size), link: esc(`${SITE_URL}/${a.lang}/p/${p.slug}`) }), a.lang);
+      db.prepare('UPDATE stock_alerts SET notified_at = ? WHERE id = ?').run(now(), a.id);
+    }
+  }
+  // bildirim gönderilen adresler 30 gün sonra silinir (veri en aza indirme)
+  db.prepare("DELETE FROM stock_alerts WHERE notified_at IS NOT NULL AND notified_at < ?").run(new Date(Date.now() - 30 * 864e5).toISOString());
+}
+/* Ödeme alınınca: ayarlarda açıksa müşteriye kişiye özel teşekkür kuponu (tek kullanım, yalnız kendi e-postası). */
+function issueReward(no) {
+  const s = settings(), r = s.rewards || {};
+  const o = parseOrder(db.prepare('SELECT * FROM orders WHERE no = ?').get(no));
+  if (!o || !r.enabled || !(r.pct > 0) || o.reward) return;
+  let code; do code = couponCode('VP'); while (db.prepare('SELECT 1 FROM coupons WHERE code = ?').get(code));
+  const ends = new Date(Date.now() + (Number(r.days) || 90) * 864e5).toISOString();
+  db.prepare(`INSERT INTO coupons (code, kind, value, min_eur, starts, ends, max_uses, per_email, first_order, on_sale, email, scope, note, source, active, created_at) VALUES (?, 'percent', ?, ?, '', ?, 1, 1, 0, 0, ?, '[]', ?, 'reward', 1, ?)`)
+    .run(code, Math.round(r.pct), Math.max(0, Math.round(r.min_eur || 0)), ends, o.customer.email, `${no} siparişi teşekkürü`, now());
+  db.prepare('UPDATE orders SET reward = ? WHERE no = ?').run(code, no);
+  const until = new Date(ends).toLocaleDateString({ tr: 'tr-TR', en: 'en-GB', hr: 'hr-HR', ro: 'ro-RO' }[o.lang] || 'en-GB', { dateStyle: 'long' });
+  mail(o.customer.email, mt('rewardSubject', o.lang, { pct: Math.round(r.pct) }), mt('rewardBody', o.lang, { name: esc(o.customer.name), no, code, pct: Math.round(r.pct), until, min: r.min_eur > 0 ? mt('rewardMin', o.lang, { min: money(conv(r.min_eur, o.currency, rateOf(o.currency, s)), o.currency) }) : '' }), o.lang);
+}
+
+/* ---------------- product validation (admin) ---------------- */
+const slugify = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
+const IG = instagram({ db, UPLOADS, settings, saveSetting, now, slugify, str });
+function cleanProduct(b, existing) {
+  const i18n = {};
+  for (const l of LANGS) { const x = (b.i18n || {})[l] || {}; i18n[l] = { name: str(x.name, 120), mat: str(x.mat, 120), desc: str(x.desc, 2000), color: str(x.color, 40) }; }
+  const sizes = (Array.isArray(b.sizes) ? b.sizes : []).slice(0, 12).map((x) => ({ size: str(x.size, 10).toUpperCase() || 'ONE', stock: Math.max(0, Math.floor(Number(x.stock) || 0)) }));
+  const out = {
+    tr_name: str(b.tr_name, 120), tr_desc: str(b.tr_desc, 2000),
+    salon: SALONS.includes(b.salon) ? b.salon : 'mink', type: TYPES.includes(b.type) ? b.type : 'coat',
+    texture: b.texture === 'leather' ? 'leather' : 'fur', color: /^#[0-9a-f]{6}$/i.test(b.color) ? b.color : '#6b4a36',
+    price_eur: Math.max(0, Math.round(Number(b.price_eur) || 0)), sizes: sizes.length ? sizes : [{ size: 'ONE', stock: 0 }],
+    is_new: b.is_new ? 1 : 0, featured: b.featured ? 1 : 0, active: b.active === false ? 0 : 1, i18n,
+    images: (Array.isArray(b.images) ? b.images : []).filter((f) => /^[a-z0-9-]+\.(webp|jpg|png)$/.test(f)).slice(0, 10),
+    origin: str(b.origin, 60) || 'Türkiye',
+    vgroup: /^[a-z0-9-]{1,40}$/.test(String(b.vgroup || '')) ? String(b.vgroup) : '',
+  };
+  out.also = [...new Set((Array.isArray(b.also) ? b.also : []).filter((x) => SALONS.includes(x) && x !== out.salon))];
+  out.i18n.tr = { name: out.tr_name, mat: str((b.i18n || {}).tr?.mat, 120), desc: out.tr_desc, color: str((b.i18n || {}).tr?.color, 40) };
+  if (!out.tr_name) return { error: 'Ürün adı gerekli.' };
+  if (!out.price_eur && out.active) return { error: 'Yayındaki ürün için fiyat gerekli. Taslak olarak kaydetmek için "Mağazada yayında" işaretini kaldırın.' };
+  let slug = slugify(b.slug || i18n.en.name || out.tr_name);
+  if (!slug) slug = 'urun';
+  let base = slug, n = 2;
+  while (db.prepare('SELECT id FROM products WHERE slug = ? AND id != ?').get(slug, existing || '')) slug = `${base}-${n++}`;
+  out.slug = slug;
+  return { product: out };
+}
+
+/* ---------------- router ---------------- */
+async function api(req, res, url) {
+  const p = url.pathname, m = req.method;
+  const isAdmin = p.startsWith('/api/admin/');
+  if (m !== 'GET' && req.headers['x-vp'] !== '1') return fail(res, 403, 'csrf');
+
+  // public
+  if (p === '/api/catalog' && m === 'GET') return json(res, 200, catalog());
+  if (p === '/api/orders' && m === 'POST') {
+    if (limited(req, 'order', 12, 3_600_000)) return fail(res, 429, 'rate_limited');
+    const r = createOrder(await readBody(req, 100_000));
+    return r.error ? json(res, 400, r) : json(res, 201, r);
+  }
+  // Sepet özeti (ödeme sayfası): kargo, kupon ve toplam sunucuda hesaplanır
+  if (p === '/api/quote' && m === 'POST') {
+    if (limited(req, 'quote', 120, 600_000)) return fail(res, 429, 'rate_limited');
+    const b = await readBody(req, 50_000), s = settings(), currency = curOf(b.currency), rate = rateOf(currency, s);
+    const cc = str(b.country, 2).toUpperCase();
+    if (!servedCountry(cc, s)) return fail(res, 400, 'country_not_served');
+    if (b.coupon && limited(req, 'coupon', 25, 600_000)) return fail(res, 429, 'rate_limited'); // kupon kodu tahminini zorlaştırır
+    try {
+      const lines = priceLines(b.items, currency, rate);
+      const q = quoteFor(b, lines, currency, rate, s);
+      return json(res, 200, { ...q, couponError: q.couponError ? { error: q.couponError.error, min_cur: q.couponError.min_eur ? conv(q.couponError.min_eur, currency, rate) : 0 } : null, lines: lines.map((l) => ({ id: l.p.id, size: l.size, unit_cur: l.unit_cur })) });
+    } catch (e) { if (e.client) return json(res, 400, { error: e.client, id: e.id, size: e.size }); throw e; }
+  }
+  // Gelince haber ver
+  if (p === '/api/stock-alerts' && m === 'POST') {
+    if (limited(req, 'alert', 10, 3_600_000)) return fail(res, 429, 'rate_limited');
+    const b = await readBody(req, 5_000), email = str(b.email, 160).toLowerCase(), lang = LANGS.includes(b.lang) ? b.lang : 'tr';
+    if (!EMAIL_OK.test(email)) return fail(res, 400, 'invalid_email');
+    const pr = parseRow(db.prepare('SELECT * FROM products WHERE id = ? AND active = 1').get(str(b.id, 40)));
+    const sz = pr && pr.sizes.find((x) => x.size === str(b.size, 10));
+    if (!sz) return fail(res, 404, 'not_found');
+    if (sz.stock > 0) return fail(res, 400, 'in_stock');
+    if (!db.prepare('SELECT 1 FROM stock_alerts WHERE product_id = ? AND size = ? AND email = ? AND notified_at IS NULL').get(pr.id, sz.size, email))
+      db.prepare('INSERT INTO stock_alerts (product_id, size, email, lang, created_at) VALUES (?, ?, ?, ?, ?)').run(pr.id, sz.size, email, lang, now());
+    return json(res, 201, { ok: true });
+  }
+  let mm;
+  if ((mm = p.match(/^\/api\/orders\/(VP-\d+)$/)) && m === 'GET') {
+    const row = db.prepare('SELECT * FROM orders WHERE no = ?').get(mm[1]);
+    const k = url.searchParams.get('k') || '';
+    if (!row || !k || k.length !== row.access.length || !crypto.timingSafeEqual(Buffer.from(k), Buffer.from(row.access))) return fail(res, 404, 'not_found');
+    const o = parseOrder(row);
+    return json(res, 200, { no: o.no, created_at: o.created_at, currency: o.currency, items: o.items.map(({ display, size, qty, price_cur }) => ({ display, size, qty, price_cur })), subtotal_cur: o.subtotal_cur, discount_cur: o.discount_cur, shipping_cur: o.shipping_cur, coupon: o.coupon, duty: o.duty, total_cur: o.total_cur, status: o.status, paid: !!o.paid_at, tracking: o.tracking, customer: { name: o.customer.name, city: o.customer.city, country: o.customer.country } });
+  }
+  if ((mm = p.match(/^\/api\/orders\/(VP-\d+)\/pay$/)) && m === 'POST') {
+    const b = await readBody(req, 10_000);
+    const row = db.prepare('SELECT * FROM orders WHERE no = ?').get(mm[1]);
+    if (!row || row.access !== b.k) return fail(res, 404, 'not_found');
+    if ((settings().payment?.provider || 'demo') !== 'demo') return fail(res, 400, 'provider_not_configured');
+    if (row.paid_at) return json(res, 200, { ok: true });
+    if (row.status === 'İptal') return fail(res, 400, 'cancelled');
+    db.prepare("UPDATE orders SET paid_at = ?, status = 'Hazırlanıyor' WHERE no = ?").run(now(), row.no);
+    const o = parseOrder(row);
+    mail(o.customer.email, mt('paidSubject', o.lang, { no: o.no }), mt('paidBody', o.lang, { name: esc(o.customer.name), no: o.no, days: settings().shipping?.days || '3–6' }), o.lang);
+    issueReward(o.no);
+    return json(res, 200, { ok: true });
+  }
+  if (p === '/api/withdrawals' && m === 'POST') {
+    if (limited(req, 'wd', 10, 3_600_000)) return fail(res, 429, 'rate_limited');
+    const b = await readBody(req, 20_000);
+    const no = str(b.order_no, 20).toUpperCase(), email = str(b.email, 160).toLowerCase(), name = str(b.name, 120);
+    if (!/^VP-\d+$/.test(no) || !EMAIL_OK.test(email) || !name) return fail(res, 400, 'invalid');
+    const row = db.prepare('SELECT * FROM orders WHERE no = ?').get(no);
+    if (!row || JSON.parse(row.customer).email !== email) return fail(res, 404, 'order_not_found');
+    const created = now();
+    const info = db.prepare('INSERT INTO withdrawals (order_no, email, name, items, message, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(no, email, name, str(b.items, 1000), str(b.message, 2000), created);
+    const o = parseOrder(row);
+    const content = `${esc(name)}<br>${esc(no)}<br>${esc(str(b.items, 1000) || '—')}<br>${esc(str(b.message, 2000))}`;
+    mail(email, mt('wdSubject', o.lang, { no }), mt('wdBody', o.lang, { name: esc(name), no, when: created.replace('T', ' ').slice(0, 19), content }), o.lang);
+    mail(settings().store.email, `Cayma talebi: ${no}`, content);
+    return json(res, 201, { id: Number(info.lastInsertRowid), created_at: created });
+  }
+
+  if (!isAdmin) return fail(res, 404, 'not_found');
+
+  // admin auth
+  const hasAdmin = !!db.prepare('SELECT id FROM admin WHERE id = 1').get();
+  if (p === '/api/admin/state' && m === 'GET') return json(res, 200, { setup: !hasAdmin, authed: authed(req) });
+  if (p === '/api/admin/setup' && m === 'POST') {
+    if (hasAdmin) return fail(res, 400, 'already_setup');
+    const b = await readBody(req, 10_000);
+    const pw = String(b.password || '');
+    if (pw.length < 10) return fail(res, 400, 'Şifre en az 10 karakter olmalı.');
+    const salt = crypto.randomBytes(16).toString('hex');
+    db.prepare('INSERT INTO admin (id, salt, hash) VALUES (1, ?, ?)').run(salt, hashPw(pw, salt));
+    return json(res, 200, { ok: true }, { 'Set-Cookie': newSession(res) });
+  }
+  if (p === '/api/admin/login' && m === 'POST') {
+    const ip = req.socket.remoteAddress || 'x';
+    const a = attempts.get(ip) || { n: 0, t: Date.now() };
+    if (Date.now() - a.t > 10 * 60_000) { a.n = 0; a.t = Date.now(); }
+    if (a.n >= 6) return fail(res, 429, 'Çok fazla deneme. 10 dakika sonra tekrar deneyin.');
+    const b = await readBody(req, 10_000);
+    const row = db.prepare('SELECT salt, hash FROM admin WHERE id = 1').get();
+    const ok = row && crypto.timingSafeEqual(Buffer.from(hashPw(String(b.password || ''), row.salt), 'hex'), Buffer.from(row.hash, 'hex'));
+    if (!ok) { a.n++; attempts.set(ip, a); return fail(res, 401, 'Şifre hatalı.'); }
+    attempts.delete(ip);
+    return json(res, 200, { ok: true }, { 'Set-Cookie': newSession(res) });
+  }
+  if (p === '/api/admin/logout' && m === 'POST') {
+    const t = cookies(req).vp_admin; if (t) db.prepare('DELETE FROM sessions WHERE token = ?').run(t);
+    return json(res, 200, { ok: true }, { 'Set-Cookie': 'vp_admin=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0' });
+  }
+  if (!authed(req)) return fail(res, 401, 'auth');
+
+  if (p === '/api/admin/data' && m === 'GET') {
+    return json(res, 200, {
+      products: db.prepare('SELECT * FROM products ORDER BY sort, created_at').all().map(parseRow),
+      orders: db.prepare('SELECT * FROM orders ORDER BY created_at DESC').all().map(parseOrder),
+      withdrawals: db.prepare('SELECT * FROM withdrawals ORDER BY created_at DESC').all(),
+      outbox: db.prepare('SELECT * FROM outbox ORDER BY id DESC LIMIT 200').all(),
+      campaigns: (() => { const o = occasionNow(); return campaignsRaw().map((c) => ({ ...c, occ: o?.campaign === String(c.id) ? o.id : '' })); })(),
+      occasions: { ...occasionsOf(), now: occasionNow()?.id || '' },
+      salonOrder: settings().salonOrder || {},
+      coupons: db.prepare('SELECT * FROM coupons ORDER BY created_at DESC').all().map(parseCoupon),
+      alerts: db.prepare('SELECT * FROM stock_alerts ORDER BY created_at DESC').all(),
+      mail: mailInfo(),
+      cutout: cutoutInfo(),
+      translate: translateInfo(),
+      fx: fxOf(),
+      geo: { all: COUNTRIES, eu: EU, europe: EUROPE },
+      settings: IG.maskSettings(settings()),
+    });
+  }
+  /* Kampanyalar: belirli tarihlerde otomatik indirimli fiyat (tüm ürünler / salon / tür / seçili ürünler) */
+  const cleanCampaign = (b) => {
+    const tg = b.target || {}, type = ['all', 'salon', 'type', 'products'].includes(tg.type) ? tg.type : 'all';
+    const x = { name: str(b.name, 80), pct: Math.max(1, Math.min(90, Math.round(Number(b.pct) || 0))), target: JSON.stringify({ type, salons: (tg.salons || []).filter((v) => SALONS.includes(v)), types: (tg.types || []).filter((v) => TYPES.includes(v)), ids: (tg.ids || []).map((v) => str(v, 40)).slice(0, 200) }), title: JSON.stringify(Object.fromEntries(LANGS.map((l) => [l, str((b.title || {})[l], 80)]))), starts: dtIso(b.starts), ends: dtIso(b.ends), active: b.active === false ? 0 : 1, banner: b.banner === false ? 0 : 1 };
+    if (!x.name) return { error: 'Kampanya adı gerekli.' };
+    if (!(Number(b.pct) >= 1 && Number(b.pct) <= 90)) return { error: 'İndirim oranı 1 ile 90 arasında olmalı.' };
+    if (x.starts && x.ends && x.ends <= x.starts) return { error: 'Bitiş tarihi başlangıçtan sonra olmalı.' };
+    return { x };
+  };
+  if (p === '/api/admin/campaigns' && m === 'POST') {
+    const r = cleanCampaign(await readBody(req, 50_000)); if (r.error) return fail(res, 400, r.error);
+    const x = r.x; db.prepare('INSERT INTO campaigns (name, pct, target, title, starts, ends, active, banner, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(x.name, x.pct, x.target, x.title, x.starts, x.ends, x.active, x.banner, now());
+    return json(res, 201, { ok: true });
+  }
+  if ((mm = p.match(/^\/api\/admin\/campaigns\/(\d+)$/))) {
+    if (m === 'DELETE') { db.prepare('DELETE FROM campaigns WHERE id = ?').run(Number(mm[1])); return json(res, 200, { ok: true }); }
+    if (m === 'PUT') { const r = cleanCampaign(await readBody(req, 50_000)); if (r.error) return fail(res, 400, r.error); const x = r.x; db.prepare('UPDATE campaigns SET name=?, pct=?, target=?, title=?, starts=?, ends=?, active=?, banner=? WHERE id=?').run(x.name, x.pct, x.target, x.title, x.starts, x.ends, x.active, x.banner, Number(mm[1])); return json(res, 200, { ok: true }); }
+  }
+  /* Kuponlar: kod, yüzde / tutar / ücretsiz kargo, tarih, kullanım sınırı, kişiye özel */
+  const cleanCoupon = (b) => {
+    const kind = ['percent', 'amount', 'ship'].includes(b.kind) ? b.kind : 'percent';
+    const code = str(b.code, 40).toUpperCase().replace(/[^A-Z0-9-]/g, '');
+    const x = { code, kind, value: kind === 'ship' ? 0 : Math.max(0, Math.round(Number(b.value) || 0)), min_eur: Math.max(0, Math.round(Number(b.min_eur) || 0)), starts: dtIso(b.starts), ends: dtIso(b.ends), max_uses: Math.max(0, Math.round(Number(b.max_uses) || 0)), per_email: b.per_email === false ? 0 : 1, first_order: b.first_order ? 1 : 0, on_sale: b.on_sale ? 1 : 0, email: str(b.email, 160).toLowerCase(), scope: JSON.stringify((b.scope || []).filter((v) => SALONS.includes(v))), note: str(b.note, 200), active: b.active === false ? 0 : 1 };
+    if (x.code && x.code.length < 4) return { error: 'Kod en az 4 karakter olmalı (harf, rakam, tire).' };
+    if (kind === 'percent' && !(x.value >= 1 && x.value <= 90)) return { error: 'Yüzde 1 ile 90 arasında olmalı.' };
+    if (kind === 'amount' && !(x.value >= 1)) return { error: 'İndirim tutarı (EUR) gerekli.' };
+    if (x.email && !EMAIL_OK.test(x.email)) return { error: 'E-posta adresi geçersiz.' };
+    return { x };
+  };
+  if (p === '/api/admin/coupons' && m === 'POST') {
+    const b = await readBody(req, 20_000), r = cleanCoupon(b); if (r.error) return fail(res, 400, r.error);
+    const x = r.x; if (!x.code) do x.code = couponCode('VP'); while (db.prepare('SELECT 1 FROM coupons WHERE code = ?').get(x.code));
+    if (db.prepare('SELECT 1 FROM coupons WHERE code = ?').get(x.code)) return fail(res, 400, 'Bu kod zaten var.');
+    db.prepare('INSERT INTO coupons (code, kind, value, min_eur, starts, ends, max_uses, per_email, first_order, on_sale, email, scope, note, source, active, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(x.code, x.kind, x.value, x.min_eur, x.starts, x.ends, x.max_uses, x.per_email, x.first_order, x.on_sale, x.email, x.scope, x.note, b.order ? 'order' : 'admin', x.active, now());
+    // kişiye özel kupon: istenirse müşteriye kendi dilinde e-posta
+    if (b.send && x.email) {
+      const last = db.prepare("SELECT * FROM orders WHERE json_extract(customer, '$.email') = ? ORDER BY created_at DESC LIMIT 1").get(x.email);
+      const o = last && parseOrder(last), lg = o?.lang || 'tr', cur = o?.currency || 'EUR', rt = rateOf(cur, settings());
+      const what = x.kind === 'percent' ? `%${x.value}`.replace(/^%(\d+)$/, lg === 'tr' ? '%$1' : '$1%') : x.kind === 'amount' ? money(conv(x.value, cur, rt), cur) : ui('freeShip', lg);
+      const until = x.ends ? ` · ${ui('until', lg)} ${new Date(x.ends).toLocaleDateString(LOCALE[lg].replace('_', '-'), { dateStyle: 'long' })}` : '';
+      mail(x.email, mt('couponSubject', lg), mt('couponBody', lg, { name: esc(o?.customer.name || ''), code: x.code, what: esc(`${ui('discount', lg)}: ${what}`), until: esc(until) }), lg);
+    }
+    return json(res, 201, { code: x.code });
+  }
+  if ((mm = p.match(/^\/api\/admin\/coupons\/([A-Z0-9-]+)$/))) {
+    if (m === 'DELETE') { db.prepare('DELETE FROM coupons WHERE code = ?').run(mm[1]); return json(res, 200, { ok: true }); }
+    if (m === 'PUT') { const b = await readBody(req, 5_000); db.prepare('UPDATE coupons SET active = ? WHERE code = ?').run(b.active ? 1 : 0, mm[1]); return json(res, 200, { ok: true }); }
+  }
+  if ((mm = p.match(/^\/api\/admin\/stock-alerts\/(\d+)$/)) && m === 'DELETE') { db.prepare('DELETE FROM stock_alerts WHERE id = ?').run(Number(mm[1])); return json(res, 200, { ok: true }); }
+  // Siparişleri Excel / muhasebe için CSV olarak indir (Türkçe Excel ';' ayırıcı kullanır)
+  if (p === '/api/admin/orders.csv' && m === 'GET') {
+    const q = (v) => { let x = String(v ?? ''); if (/^[=+\-@\t\r]/.test(x)) x = "'" + x; return `"${x.replace(/"/g, '""')}"`; }; // Excel formül enjeksiyonuna karşı
+    const rows = db.prepare('SELECT * FROM orders ORDER BY created_at DESC').all().map(parseOrder).map((o) => [o.no, o.created_at.slice(0, 16).replace('T', ' '), o.status, o.paid_at ? o.paid_at.slice(0, 16).replace('T', ' ') : '', o.customer.name, o.customer.email, o.customer.phone, o.customer.country, o.customer.city, o.customer.zip, o.customer.address, o.items.map((i) => `${i.name} (${i.size}) x${i.qty}`).join(' | '), o.currency, o.subtotal_cur, o.discount_cur, o.shipping_cur, o.total_cur, o.total_eur, o.coupon, o.duty, o.tracking].map(q).join(';'));
+    const head = ['Sipariş', 'Tarih', 'Durum', 'Ödeme', 'Ad', 'E-posta', 'Telefon', 'Ülke', 'Şehir', 'Posta kodu', 'Adres', 'Ürünler', 'Para', 'Ara toplam', 'İndirim', 'Kargo', 'Toplam', 'Toplam EUR', 'Kupon', 'Vergi', 'Takip'].map(q).join(';');
+    return send(res, 200, '\uFEFF' + [head, ...rows].join('\r\n'), { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="vizyon-pelle-siparisler-${now().slice(0, 10)}.csv"`, 'Cache-Control': 'no-store' });
+  }
+  if (p === '/api/admin/products' && m === 'POST') {
+    const r = cleanProduct(await readBody(req, 200_000));
+    if (r.error) return fail(res, 400, r.error);
+    const id = 'p' + crypto.randomBytes(5).toString('hex'), x = r.product, t = now();
+    const sort = (db.prepare('SELECT MIN(sort) AS s FROM products').get().s ?? 0) - 1;
+    db.prepare(`INSERT INTO products (id, slug, salon, type, texture, color, price_eur, sizes, is_new, featured, active, sort, tr_name, tr_desc, i18n, images, care, origin, created_at, updated_at, also, vgroup)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '{}', ?, ?, ?, ?, ?)`).run(id, x.slug, x.salon, x.type, x.texture, x.color, x.price_eur, JSON.stringify(x.sizes), x.is_new, x.featured, x.active, sort, x.tr_name, x.tr_desc, JSON.stringify(x.i18n), JSON.stringify(x.images), x.origin, t, t, JSON.stringify(x.also), x.vgroup);
+    return json(res, 201, { id });
+  }
+  if ((mm = p.match(/^\/api\/admin\/products\/([a-z0-9]+)$/))) {
+    const ex = db.prepare('SELECT * FROM products WHERE id = ?').get(mm[1]);
+    if (!ex) return fail(res, 404, 'not_found');
+    if (m === 'PUT') {
+      const r = cleanProduct(await readBody(req, 200_000), mm[1]);
+      if (r.error) return fail(res, 400, r.error);
+      const x = r.product;
+      const removed = JSON.parse(ex.images).filter((f) => !x.images.includes(f)), before = JSON.parse(ex.sizes);
+      db.prepare(`UPDATE products SET slug=?, salon=?, type=?, texture=?, color=?, price_eur=?, sizes=?, is_new=?, featured=?, active=?, tr_name=?, tr_desc=?, i18n=?, images=?, origin=?, also=?, vgroup=?, updated_at=? WHERE id=?`)
+        .run(x.slug, x.salon, x.type, x.texture, x.color, x.price_eur, JSON.stringify(x.sizes), x.is_new, x.featured, x.active, x.tr_name, x.tr_desc, JSON.stringify(x.i18n), JSON.stringify(x.images), x.origin, JSON.stringify(x.also), x.vgroup, now(), mm[1]);
+      removed.forEach(rmUpload);
+      if (x.active) notifyRestock({ ...parseRow(db.prepare('SELECT * FROM products WHERE id = ?').get(mm[1])) }, before);
+      return json(res, 200, { ok: true });
+    }
+    if (m === 'DELETE') {
+      db.prepare('DELETE FROM products WHERE id = ?').run(mm[1]);
+      JSON.parse(ex.images).forEach(rmUpload);
+      db.prepare('DELETE FROM stock_alerts WHERE product_id = ?').run(mm[1]);
+      return json(res, 200, { ok: true });
+    }
+  }
+  // salon içi sıra: her salonun kendi sırası (bir ürün iki salondaysa birindeki sıra diğerini etkilemez)
+  if (p === '/api/admin/salon-order' && m === 'PUT') {
+    const b = await readBody(req, 50_000);
+    if (!SALONS.includes(b.salon)) return fail(res, 400, 'Salon geçersiz.');
+    const ids = new Set(db.prepare('SELECT id FROM products').all().map((r) => String(r.id)));
+    const cur = settings().salonOrder || {};
+    cur[b.salon] = [...new Set((Array.isArray(b.ids) ? b.ids : []).map(String).filter((k) => ids.has(k)))];
+    saveSetting('salonOrder', cur);
+    return json(res, 200, { ok: true });
+  }
+  if (p === '/api/admin/reorder' && m === 'POST') {
+    const b = await readBody(req, 50_000);
+    const upd = db.prepare('UPDATE products SET sort = ?, salon = COALESCE(?, salon) WHERE id = ?');
+    const updAlso = db.prepare('UPDATE products SET also = ? WHERE id = ?');
+    (Array.isArray(b.items) ? b.items : []).forEach((it, i) => {
+      const sal = SALONS.includes(it.salon) ? it.salon : null;
+      upd.run(i, sal, String(it.id));
+      // ek salonlar (ürün asıl salonundan başka salonlarda da görünür); asıl salon listede tutulmaz
+      if (Array.isArray(it.also)) { const prim = sal || db.prepare('SELECT salon FROM products WHERE id = ?').get(String(it.id))?.salon; updAlso.run(JSON.stringify([...new Set(it.also.filter((x) => SALONS.includes(x) && x !== prim))]), String(it.id)); }
+    });
+    return json(res, 200, { ok: true });
+  }
+  if (p === '/api/admin/upload' && m === 'POST') {
+    const b = await readBody(req, 48_000_000);
+    const mt2 = /^data:image\/(webp|jpeg|png);base64,([A-Za-z0-9+/=]+)$/.exec(String(b.dataUrl || ''));
+    if (!mt2) return fail(res, 400, 'Desteklenmeyen görsel. WEBP, JPG veya PNG yükleyin.');
+    const buf = Buffer.from(mt2[2], 'base64');
+    if (buf.length > 8_000_000) return fail(res, 413, 'Görsel çok büyük.');
+    if (!imageOk(buf, mt2[1])) return fail(res, 400, 'Dosya içeriği bir görsel değil.');
+    const ext = mt2[1] === 'jpeg' ? 'jpg' : mt2[1];
+    // cut: arka planı temizlenmiş ve standart tuvale oturtulmuş görsel (şeffaf WEBP/PNG) → adı "-cut" ile biter, sitede askıyla gösterilir
+    const cut = b.cut === true && (ext === 'webp' || ext === 'png');
+    const base = `${Date.now().toString(36)}-${crypto.randomBytes(4).toString('hex')}${cut ? '-cut' : ''}`, name = `${base}.${ext}`;
+    fs.writeFileSync(path.join(UPLOADS, name), buf);
+    // tarayıcıda hazırlanan küçük sürüm (kartlar ve askı için, ~640 px): sayfalar daha hızlı açılır
+    const sm = /^data:image\/(webp|jpeg|png);base64,([A-Za-z0-9+/=]+)$/.exec(String(b.small || ''));
+    if (sm) { const sb = Buffer.from(sm[2], 'base64'); if (sb.length < 2_000_000 && imageOk(sb, sm[1]) && sm[1] === mt2[1]) fs.writeFileSync(path.join(UPLOADS, `${base}-s.${ext}`), sb); }
+    // düzenleyici kaynakları: özgün fotoğraf (o), maske taşıyan dekupe (m), ayarlar (e) — sonradan yeniden düzenlemek için
+    const srcOf = (v, tag) => { const r = /^data:image\/(webp|jpeg|png);base64,([A-Za-z0-9+/=]+)$/.exec(String(v || '')); if (!r) return; const sb = Buffer.from(r[2], 'base64'); if (sb.length > 16_000_000 || !imageOk(sb, r[1])) return; fs.writeFileSync(path.join(SRC, `${base}-${tag}.${r[1] === 'jpeg' ? 'jpg' : r[1]}`), sb); };
+    if (b.src && typeof b.src === 'object') {
+      srcOf(b.src.orig, 'o'); srcOf(b.src.master, 'm');
+      if (b.src.edit && typeof b.src.edit === 'object') { const e = JSON.stringify(b.src.edit); if (e.length < 4000) fs.writeFileSync(path.join(SRC, `${base}-e.json`), e); }
+    }
+    return json(res, 201, { file: name });
+  }
+  // Çeviri: Türkçe alanlar → EN, HR, RO (ürün, duyuru bandı, hero)
+  if (p === '/api/admin/translate' && m === 'POST') {
+    if (limited(req, 'translate', 300, 3_600_000)) return fail(res, 429, 'Çok fazla çeviri isteği. Bir süre sonra yeniden deneyin.');
+    const b = await readBody(req, 60_000), f = b.fields && typeof b.fields === 'object' ? b.fields : {};
+    const fields = Object.fromEntries(Object.entries(f).slice(0, 12).map(([k, v]) => [str(k, 30), String(v ?? '').slice(0, 3000)]));
+    const to = (Array.isArray(b.to) ? b.to : ['en', 'hr', 'ro']).filter((l) => ['en', 'hr', 'ro'].includes(l));
+    try { return json(res, 200, await translate(fields, to, str(b.kind, 40) || 'product')); }
+    catch (e) { return fail(res, e.status === 503 ? 503 : 502, e.message || 'Çeviri yapılamadı.'); }
+  }
+  // Kur: hemen güncelle (sıçrama kontrolü olmadan)
+  if (p === '/api/admin/fx/refresh' && m === 'POST') { const fx = await refreshFx(true); return json(res, fx.error ? 502 : 200, { fx, rates: settings().rates, error: fx.error }); }
+  // Düzenleyici kaynakları (yalnız admin): /api/admin/src/<dosya>-o|m.(webp|png|jpg) ya da -e.json
+  if ((mm = p.match(/^\/api\/admin\/src\/([a-z0-9-]+-(?:o|m)\.(?:webp|png|jpg)|[a-z0-9-]+-e\.json)$/)) && m === 'GET') {
+    const f = path.join(SRC, mm[1]); if (!fs.existsSync(f)) return fail(res, 404, 'not_found');
+    return serveFile(res, f, 'private, max-age=86400', req);
+  }
+  // Dekupe: fotoğraf Photoroom'a gider, şeffaf PNG döner (kaydedilmez; admin tarayıcıda tuvale oturtup /upload ile yükler)
+  if (p === '/api/admin/cutout' && m === 'POST') {
+    if (limited(req, 'cutout', 40, 3_600_000)) return fail(res, 429, 'Çok fazla dekupe isteği. Bir saat sonra yeniden deneyin.');
+    const b = await readBody(req, 16_000_000);
+    const mt2 = /^data:image\/(webp|jpeg|png);base64,([A-Za-z0-9+/=]+)$/.exec(String(b.dataUrl || ''));
+    if (!mt2) return fail(res, 400, 'Desteklenmeyen görsel. WEBP, JPG veya PNG yükleyin.');
+    const buf = Buffer.from(mt2[2], 'base64');
+    if (buf.length > 12_000_000 || !imageOk(buf, mt2[1])) return fail(res, 400, 'Dosya içeriği bir görsel değil.');
+    try {
+      const r = await cutout(buf, `image/${mt2[1]}`, { mannequin: b.mannequin === true });
+      if (!imageOk(r.png, 'png')) return fail(res, 502, 'Dekupe servisi geçersiz yanıt verdi.');
+      return json(res, 200, { dataUrl: 'data:image/png;base64,' + r.png.toString('base64'), mannequin: r.mannequin, note: r.note });
+    } catch (e) { return fail(res, e.status === 503 ? 503 : 502, e.message || 'Dekupe yapılamadı.'); }
+  }
+  if ((mm = p.match(/^\/api\/admin\/orders\/(VP-\d+)$/)) && m === 'PUT') {
+    const row = db.prepare('SELECT * FROM orders WHERE no = ?').get(mm[1]);
+    if (!row) return fail(res, 404, 'not_found');
+    const b = await readBody(req, 20_000), o = parseOrder(row);
+    const status = STATUSES.includes(b.status) ? b.status : o.status;
+    const tracking = b.tracking !== undefined ? str(b.tracking, 120) : o.tracking;
+    const notes = b.notes !== undefined ? str(b.notes, 2000) : o.notes;
+    if (status === 'İptal' && o.status !== 'İptal') restock(o);
+    if (o.status === 'İptal' && status !== 'İptal') return fail(res, 400, 'İptal edilen sipariş yeniden açılamaz; yeni sipariş oluşturun.');
+    db.prepare('UPDATE orders SET status = ?, tracking = ?, notes = ?, paid_at = CASE WHEN ? = 1 AND paid_at IS NULL THEN ? ELSE paid_at END WHERE no = ?')
+      .run(status, tracking, notes, b.markPaid ? 1 : 0, now(), o.no);
+    if (status === 'Kargoda' && o.status !== 'Kargoda') mail(o.customer.email, mt('shippedSubject', o.lang, { no: o.no }), mt('shippedBody', o.lang, { name: esc(o.customer.name), no: o.no, tracking: esc(tracking || '—') }), o.lang);
+    if (b.markPaid && !o.paid_at) issueReward(o.no);
+    return json(res, 200, { ok: true });
+  }
+  if ((mm = p.match(/^\/api\/admin\/withdrawals\/(\d+)$/)) && m === 'PUT') {
+    const b = await readBody(req, 5_000);
+    db.prepare('UPDATE withdrawals SET status = ? WHERE id = ?').run(['Yeni', 'İade bekleniyor', 'Ürün geldi', 'Para iadesi yapıldı', 'Reddedildi'].includes(b.status) ? b.status : 'Yeni', Number(mm[1]));
+    return json(res, 200, { ok: true });
+  }
+  /* Instagram (resmi API) */
+  if (p === '/api/admin/instagram' && m === 'GET') return json(res, 200, IG.status());
+  if (p === '/api/admin/instagram' && m === 'PUT') {
+    const b = await readBody(req, 10_000);
+    try { return json(res, 200, await IG.connect(b.token)); } catch (e) { return fail(res, 400, e.message); }
+  }
+  if (p === '/api/admin/instagram' && m === 'DELETE') { IG.disconnect(); return json(res, 200, { ok: true }); }
+  if (p === '/api/admin/instagram/sync' && m === 'POST') {
+    const b = await readBody(req, 5_000);
+    try { return json(res, 200, await IG.sync({ limit: Math.max(1, Math.min(200, Number(b.limit) || 60)), drafts: b.drafts !== false })); } catch (e) { return fail(res, 400, e.message); }
+  }
+  if ((mm = p.match(/^\/api\/admin\/instagram\/media\/(\d+)$/)) && m === 'PUT') {
+    const b = await readBody(req, 2_000); IG.setShow(mm[1], !!b.show); return json(res, 200, { ok: true });
+  }
+  if (p === '/api/admin/occasions' && m === 'PUT') {
+    const b = await readBody(req, 30_000), cur = occasionsOf(), list = {};
+    const ids = new Set(campaignsRaw().map((c) => String(c.id)));
+    for (const id of OCC_IDS) {
+      const x = (b.list || {})[id] || cur.list[id], tx = Object.fromEntries(LANGS.map((l) => [l, str((x.banner || {})[l], 140)]));
+      const from = dtIso(x.from), to = dtIso(x.to);
+      if (from && to && to <= from) return fail(res, 400, 'Bitiş tarihi başlangıçtan sonra olmalı.');
+      const txl = (o, max) => Object.fromEntries(LANGS.map((l) => [l, str((o || {})[l], max)]));
+      const pids = new Set(db.prepare('SELECT id FROM products').all().map((r) => String(r.id)));
+      list[id] = { on: !!x.on, from, to, banner: tx, campaign: ids.has(String(x.campaign || '')) ? String(x.campaign) : '', sound: x.sound !== false, heroTitle: txl(x.heroTitle, 60), heroText: txl(x.heroText, 220), picks: (Array.isArray(x.picks) ? x.picks : []).map(String).filter((k) => pids.has(k)).slice(0, 24) };
+    }
+    // aynı anda tek tema elle açık olabilir: yeni açılan kalır
+    const onIds = OCC_IDS.filter((k) => list[k].on);
+    if (onIds.length > 1) { const keep = onIds.find((k) => !cur.list[k].on) || onIds[0]; onIds.forEach((k) => { if (k !== keep) list[k].on = false; }); }
+    saveSetting('occasions', { list, gift: { enabled: b.gift ? b.gift.enabled !== false : cur.gift.enabled } });
+    return json(res, 200, { ok: true, now: occasionNow()?.id || '' });
+  }
+  if (p === '/api/admin/settings' && m === 'PUT') {
+    const b = await readBody(req, 50_000), cur = settings();
+    const st = b.store || {}, co = b.company || {}, sh = b.shipping || {}, rw = b.rewards || {};
+    const zones = Object.fromEntries(ZONES.map((z) => { const v = (sh.zones || {})[z] || cur.shipping?.zones?.[z] || DEFAULT_ZONES[z]; return [z, { fee: Math.max(0, Math.round(Number(v.fee) || 0)), free: Math.max(0, Math.round(Number(v.free) || 0)), days: str(v.days, 12) || DEFAULT_ZONES[z].days }]; }));
+    const rng = (a) => (Array.isArray(a) && a.length === 2 ? a.map((n) => Math.max(0, Math.min(400, Number(n) || 0))) : [0, 0]);
+    const chart = Array.isArray(b.sizechart?.rows) ? b.sizechart.rows.slice(0, 12).map((r) => ({ size: str(r.size, 8).toUpperCase(), eu: str(r.eu, 8), tr: str(r.tr, 8), bust: rng(r.bust), waist: rng(r.waist), hips: rng(r.hips), height: rng(r.height), weight: rng(r.weight) })).filter((r) => r.size) : cur.sizechart?.rows || [];
+    const next = {
+      store: { name: str(st.name, 80) || 'Vizyon Pelle', email: str(st.email, 160), phone: str(st.phone, 40), whatsapp: str(st.whatsapp, 40).replace(/[^\d+]/g, ''), instagram: str(st.instagram, 60).replace(/^@/, ''), address: str(st.address, 300) },
+      company: { legalName: str(co.legalName, 200), taxOffice: str(co.taxOffice, 100), taxNo: str(co.taxNo, 40), mersis: str(co.mersis, 40), kep: str(co.kep, 160) },
+      rates: { RON: Math.max(0.01, Number(b.rates?.RON) || cur.rates.RON), TRY: Math.max(0.01, Number(b.rates?.TRY) || cur.rates.TRY || 55), USD: Math.max(0.01, Number(b.rates?.USD) || cur.rates.USD || 1.08) },
+      shipping: { days: str(sh.days, 20) || '3–6', insured: true, zones, blocked: (Array.isArray(sh.blocked) ? sh.blocked : cur.shipping?.blocked || []).map((c) => str(c, 2).toUpperCase()).filter((c) => COUNTRIES.includes(c)) },
+      rewards: { enabled: !!rw.enabled, pct: Math.max(0, Math.min(50, Math.round(Number(rw.pct) || 0))), days: Math.max(7, Math.min(730, Math.round(Number(rw.days) || 90))), min_eur: Math.max(0, Math.round(Number(rw.min_eur) || 0)) },
+      sizechart: { rows: chart },
+      payment: cur.payment,
+      hero: (() => {
+        const h = b.hero || {}, tx = (o, max) => Object.fromEntries(LANGS.map((l) => [l, str((o || {})[l], max)]));
+        return { image: /^[a-z0-9-]+\.(webp|jpg|png)$/.test(h.image || '') ? h.image : '', title: tx(h.title, 120), text: tx(h.text, 300) };
+      })(),
+    };
+    // kur ayarları: otomatikte elle girilen kurlar yok sayılır (son çekilen kur kalır)
+    const fx0 = fxOf(), fxb = b.fx || {};
+    next.fx = { ...fx0, auto: fxb.auto === undefined ? fx0.auto : !!fxb.auto, source: ['mix', 'tcmb', 'ecb'].includes(fxb.source) ? fxb.source : fx0.source, markup: Math.max(0, Math.min(15, Number(fxb.markup ?? fx0.markup) || 0)) };
+    const fxChanged = next.fx.auto && (!fx0.auto || next.fx.source !== fx0.source || next.fx.markup !== fx0.markup);
+    if (next.fx.auto) next.rates = cur.rates;
+    const oldHero = cur.hero?.image;
+    if (oldHero && oldHero !== next.hero.image) rmUpload(oldHero);
+    const up = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
+    for (const [k, v] of Object.entries(next)) up.run(k, JSON.stringify(v));
+    if (fxChanged) await refreshFx(true);
+    return json(res, 200, { ok: true });
+  }
+  return fail(res, 404, 'not_found');
+}
+
+const server = http.createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, 'http://localhost');
+    const p = decodeURIComponent(url.pathname);
+    if (p.startsWith('/api/')) return await api(req, res, url);
+    if (p.startsWith('/assets/')) { const f = safeJoin(PUB, p.slice(8)); return f ? serveFile(res, f, url.searchParams.has('v') ? 'public, max-age=31536000, immutable' : 'no-cache', req) : notFoundPage(req, res); }
+    if (p.startsWith('/uploads/src/')) return notFoundPage(req, res); // özgün fotoğraflar yayınlanmaz
+    if (p.startsWith('/uploads/')) { const f = safeJoin(UPLOADS, p.slice(9)); return f ? serveFile(res, f, 'public, max-age=31536000, immutable', req) : notFoundPage(req, res); }
+    if (p === '/robots.txt') return send(res, 200, `User-agent: *\nDisallow: /admin\nDisallow: /api/\nDisallow: /*/checkout\nDisallow: /*/order/\n\nSitemap: ${siteBase(req)}/sitemap.xml\n`, { 'Content-Type': 'text/plain; charset=utf-8' });
+    if (p === '/sitemap.xml') return sendText(req, res, 200, sitemap(req), { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
+    if (p === '/favicon.ico') return serveFile(res, path.join(PUB, 'favicon.svg'), 'public, max-age=86400', req);
+    if (p === '/admin' || p.startsWith('/admin/')) return sendText(req, res, 200, versionAssets(fs.readFileSync(path.join(PUB, 'admin.html'), 'utf8')), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex' });
+    const lm = p.match(/^\/(tr|en|hr|ro)(?:\/(.*))?$/);
+    if (lm) return renderStore(req, res, lm[1], lm[2] || '');
+    if (p === '/') {
+      const al = String(req.headers['accept-language'] || '').toLowerCase();
+      // Ana dil Türkçe. Yalnızca Hırvatça ve Romence tarayıcılar kendi dillerine yönlenir.
+      const lang = al.startsWith('hr') ? 'hr' : al.startsWith('ro') ? 'ro' : 'tr';
+      return send(res, 302, '', { Location: `/${lang}/` });
+    }
+    notFoundPage(req, res);
+  } catch (e) {
+    if (e.code === 413) return fail(res, 413, 'too_large');
+    if (e.code === 400) return fail(res, 400, 'bad_request');
+    console.error(e);
+    fail(res, 500, 'server_error');
+  }
+});
+
+server.listen(PORT, () => {
+  console.log(`\n  Vizyon Pelle çalışıyor:\n  Mağaza:  http://localhost:${PORT}/\n  Admin:   http://localhost:${PORT}/admin\n`);
+});
