@@ -222,7 +222,6 @@ body.menu-open{overflow:hidden}
 .gmap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 :root[data-mode=dark] .gmap iframe{filter:invert(.9) hue-rotate(180deg) saturate(.55) brightness(.95)}
 .gnote{position:absolute;left:12px;bottom:10px;z-index:1;margin:0;font-size:11.5px;color:var(--mute);background:var(--bg);padding:4px 8px;opacity:.9;pointer-events:none}
-@media(max-width:860px){.gmap{}}
 .msvg{display:block;}
 .msvg .mbg{fill:var(--stone)}
 .msvg .mb{fill:var(--bg);stroke:var(--ink);stroke-opacity:.55;stroke-width:2}
@@ -367,7 +366,7 @@ body.open .floats,body.menu-open .floats{opacity:0;pointer-events:none}
 .ftip{position:absolute;right:66px;top:50%;transform:translate(8px,-50%);white-space:nowrap;background:var(--night);color:var(--ivory);font:500 11px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;padding:10px 14px;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s}
 .fbtn:hover .ftip,.fbtn:focus-visible .ftip{opacity:1;transform:translate(0,-50%)}
 :root[data-mode=dark] .fbtn{background:#1d1511}
-@media(max-width:600px){.fbtn{}body.cookie-on .floats{opacity:0;pointer-events:none}.ftip{display:none}}
+@media(max-width:600px){body.cookie-on .floats{opacity:0;pointer-events:none}.ftip{display:none}}
 
 /* drawer, toast, cookie */
 .veil{position:fixed;inset:0;background:rgba(10,7,6,.5);opacity:0;pointer-events:none;transition:opacity .35s;z-index:50}
@@ -920,7 +919,6 @@ body.sheet-open{overflow:hidden}
 .was{position:relative}.card{position:relative}
 .msnd{display:none;align-items:center;gap:10px;margin-top:18px;min-height:44px;padding:0;border:0;background:none;color:inherit;font:400 15px var(--sans);cursor:pointer}
 .msnd svg{width:22px;height:22px}.msnd[aria-pressed=true]{color:var(--acc)}
-@media(max-width:600px){#snd{}}
 @media(max-width:900px){.hdots{display:none}}
 
 /* ===================== v14: her bölüm tam bir ekran, ortalı ===================== */
@@ -1171,8 +1169,6 @@ header.top .hl{display:flex;align-items:center;gap:2px}
 /* footer: sayfanın sonunda tüm ekranı kaplar (üstte önceki bölümden beyaz şerit kalmaz); logo en üstte az boşlukla,
    sütunlar hemen altında, yasal not en altta */
 .foot{padding-top:0;}
-@media(max-width:860px){.foot{}}
-@media(max-width:600px){.foot{}}
 .fbig{padding-top:clamp(22px,3.4vw,44px);padding-bottom:clamp(18px,2.6vw,36px)}
 
 /* yol tarifi çizimi: kaydırma yok, bütün harita kutuya sığar; dokununca tam ekran büyür */
