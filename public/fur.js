@@ -930,5 +930,82 @@ window.VPFur = (() => {
     };
   }
 
-  return { introWrite, swatch, foxPortrait, story, heroScene, diamondLogo, searchDust, FURS };
+  /* Özel randevu: kadife karanlıkta tepeden inen spot ışığı, altın çerçeveli boy aynası (içinde manto), aynanın
+     çevresinde saat kadranı gibi dakika çizgileri; bir "randevu dilimi" altın yay olarak kadranda yavaşça ilerler,
+     aynanın camından ince bir ışık süzülür, spotta toz zerreleri uçuşur. Fare/parmak ışığı hafifçe kaydırır.
+     Yalnızca görünürken ve sekme açıkken çizer (30 fps); hareketi azalt açıksa tek kare. */
+  function apptScene(host, opts = {}) {
+    const cv = document.createElement('canvas'); cv.className = 'apcv'; cv.setAttribute('aria-hidden', 'true'); host.prepend(cv);
+    const cx = cv.getContext('2d'), RM = opts.reduce;
+    let W = 0, H = 0, dpr = 1, raf = 0, vis = false, last = 0, t0 = performance.now(), lx = 0.5, tlx = 0.5, P = [];
+    const fit = () => {
+      dpr = Math.min(devicePixelRatio || 1, 1.75); W = host.clientWidth; H = host.clientHeight; cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      P = Array.from({ length: Math.round(Math.min(70, W * H / 7000)) }, () => ({ x: Math.random(), y: Math.random(), r: 0.4 + Math.random() * 1.2, s: 0.2 + Math.random() * 0.6, ph: Math.random() * 6.28 }));
+      // aynanın ölçüsünü CSS'e bildir: içindeki manto çerçeveye otursun
+      const m = geo(); host.style.setProperty('--mrx', `${m.rx}px`); host.style.setProperty('--mry', `${m.ry}px`); host.style.setProperty('--mcy', `${m.cy}px`);
+      if (RM) draw(t0);
+    };
+    const geo = () => { const ry = Math.min(H * 0.38, W * 0.62); return { cx: W / 2, cy: H * 0.5, ry, rx: ry * 0.56 }; };
+    function draw(now) {
+      const t = (now - t0) / 1000, g = geo();
+      lx += (tlx - lx) * 0.05;
+      cx.clearRect(0, 0, W, H);
+      // spot ışığı: tepeden aşağı genişleyen yumuşak koni
+      const sx = W * (0.5 + (lx - 0.5) * 0.18), top = -H * 0.05;
+      const cone = cx.createLinearGradient(0, 0, 0, H);
+      cone.addColorStop(0, 'rgba(255,226,180,.20)'); cone.addColorStop(0.7, 'rgba(255,214,160,.06)'); cone.addColorStop(1, 'rgba(255,214,160,0)');
+      cx.save(); cx.beginPath(); cx.moveTo(sx - W * 0.06, top); cx.lineTo(sx + W * 0.06, top); cx.lineTo(sx + g.rx * 2.1, H); cx.lineTo(sx - g.rx * 2.1, H); cx.closePath(); cx.fillStyle = cone; cx.filter = 'blur(18px)'; cx.fill(); cx.restore();
+      // zemin halesi
+      const fl = cx.createRadialGradient(g.cx, g.cy + g.ry + 8, 0, g.cx, g.cy + g.ry + 8, g.rx * 1.9);
+      fl.addColorStop(0, 'rgba(255,214,160,.16)'); fl.addColorStop(1, 'rgba(255,214,160,0)'); cx.fillStyle = fl; cx.fillRect(0, 0, W, H);
+      // kadran: 60 dakika çizgisi, her 5'te biri uzun
+      cx.save(); cx.translate(g.cx, g.cy);
+      const kx = g.rx + Math.max(18, g.rx * 0.16), ky = g.ry + Math.max(18, g.rx * 0.16);
+      for (let i = 0; i < 60; i++) {
+        const a = (i / 60) * Math.PI * 2 - Math.PI / 2, big = i % 5 === 0, L = big ? 10 : 5;
+        const c = Math.cos(a), sn = Math.sin(a);
+        cx.strokeStyle = `rgba(217,183,122,${big ? 0.55 : 0.22})`; cx.lineWidth = big ? 1.2 : 0.8;
+        cx.beginPath(); cx.moveTo(c * kx, sn * ky); cx.lineTo(c * (kx + L), sn * (ky + L * ky / kx)); cx.stroke();
+      }
+      // randevu dilimi: kadranda yavaşça ilerleyen altın yay (≈ bir saatlik dilim) ve ucunda parlayan nokta
+      const st = (t * 0.06) % (Math.PI * 2) - Math.PI / 2, span = Math.PI / 6;
+      const rr = (a) => [Math.cos(a) * (kx - 7), Math.sin(a) * (ky - 7)];
+      cx.lineCap = 'round'; cx.lineWidth = 2; cx.strokeStyle = 'rgba(233,201,140,.9)'; cx.shadowColor = 'rgba(255,214,150,.8)'; cx.shadowBlur = 10;
+      cx.beginPath(); for (let k = 0; k <= 24; k++) { const [x, y] = rr(st + (span * k) / 24); k ? cx.lineTo(x, y) : cx.moveTo(x, y); } cx.stroke();
+      const [hx, hy] = rr(st + span); cx.fillStyle = '#fff3d6'; cx.beginPath(); cx.arc(hx, hy, 2.6 + Math.sin(t * 3) * 0.6, 0, 6.283); cx.fill();
+      cx.shadowBlur = 0;
+      // ayna çerçevesi: iki ince altın çizgi + üst kısmında parıltı
+      const frame = cx.createLinearGradient(-g.rx, -g.ry, g.rx, g.ry);
+      frame.addColorStop(0, '#f3dca8'); frame.addColorStop(0.45, '#a67a3e'); frame.addColorStop(0.55, '#d8b06c'); frame.addColorStop(1, '#6e4c22');
+      cx.strokeStyle = frame; cx.lineWidth = 3; cx.beginPath(); cx.ellipse(0, 0, g.rx, g.ry, 0, 0, 6.283); cx.stroke();
+      cx.lineWidth = 1; cx.globalAlpha = 0.6; cx.beginPath(); cx.ellipse(0, 0, g.rx + 7, g.ry + 7, 0, 0, 6.283); cx.stroke(); cx.globalAlpha = 1;
+      // ayna camı: hafif soğuk ışık + çapraz süzülen parlama (her 6 sn'de bir)
+      cx.save(); cx.beginPath(); cx.ellipse(0, 0, g.rx - 2, g.ry - 2, 0, 0, 6.283); cx.clip();
+      const glass = cx.createRadialGradient(-g.rx * 0.3, -g.ry * 0.4, 0, 0, 0, g.ry * 1.1); glass.addColorStop(0, 'rgba(255,240,215,.10)'); glass.addColorStop(1, 'rgba(255,240,215,.015)'); cx.fillStyle = glass; cx.fillRect(-g.rx, -g.ry, g.rx * 2, g.ry * 2);
+      const ph = (t % 6) / 6, gx = -g.rx * 2 + ph * g.rx * 4;
+      const sh = cx.createLinearGradient(gx - 40, -g.ry, gx + 40, g.ry); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(0.5, 'rgba(255,248,230,.13)'); sh.addColorStop(1, 'rgba(255,255,255,0)');
+      cx.fillStyle = sh; cx.fillRect(-g.rx, -g.ry, g.rx * 2, g.ry * 2); cx.restore();
+      // üstte küçük altın tepelik
+      cx.fillStyle = '#d8b06c'; cx.beginPath(); cx.moveTo(-9, -g.ry - 4); cx.quadraticCurveTo(0, -g.ry - 20, 9, -g.ry - 4); cx.closePath(); cx.fill();
+      cx.restore();
+      // spotta uçuşan zerreler
+      for (const q of P) {
+        const y = ((q.y - t * q.s * 0.02) % 1 + 1) % 1, x = q.x + Math.sin(t * 0.4 + q.ph) * 0.01, px = x * W, py = y * H;
+        const inCone = Math.max(0, 1 - Math.abs(px - sx) / (g.rx * 1.6 + (py / H) * g.rx));
+        if (inCone <= 0) continue;
+        cx.globalAlpha = inCone * (0.35 + 0.35 * Math.sin(t * 2 + q.ph)); cx.fillStyle = '#ffe9c4'; cx.beginPath(); cx.arc(px, py, q.r, 0, 6.283); cx.fill();
+      }
+      cx.globalAlpha = 1;
+    }
+    const loop = (now) => { raf = 0; if (!vis || document.hidden) return; if (now - last > 32) { last = now; draw(now); } raf = requestAnimationFrame(loop); };
+    const kick = () => { if (!raf && vis && !RM && !document.hidden) raf = requestAnimationFrame(loop); };
+    const io = new IntersectionObserver(([en]) => { vis = en.isIntersecting; kick(); }, { rootMargin: '100px 0px' }); io.observe(host);
+    const ro = new ResizeObserver(fit); ro.observe(host);
+    const onMove = (e) => { const r = host.getBoundingClientRect(); tlx = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); };
+    host.addEventListener('pointermove', onMove); document.addEventListener('visibilitychange', kick);
+    fit(); if (RM) draw(t0);
+    return { stop() { cancelAnimationFrame(raf); io.disconnect(); ro.disconnect(); host.removeEventListener('pointermove', onMove); document.removeEventListener('visibilitychange', kick); cv.remove(); } };
+  }
+
+  return { introWrite, swatch, foxPortrait, story, heroScene, diamondLogo, searchDust, apptScene, FURS };
 })();

@@ -366,7 +366,7 @@
     const media = p.images.length
       ? `${isCut(p.images[0]) ? art(p, 0, name) : `<img class="full" src="/uploads/${esc(thumb(p, 0))}" alt="${esc(name)}" loading="lazy" decoding="async">`}${p.images[1] ? `<img class="alt" src="/uploads/${esc(thumb(p, 1))}" alt="" loading="lazy" decoding="async">` : ''}`
       : drawing(p);
-    const tag = sold ? t('stockNo') : p.sale_pct ? (lang === 'tr' ? `−%${p.sale_pct}` : `−${p.sale_pct}%`) : p.is_new ? t('newTag') : '';
+    const tag = sold ? t('stockNo') : p.sale_pct ? (lang === 'tr' ? `−%${p.sale_pct}` : `−${p.sale_pct}%`) : p.is_new ? t('newTag') : p.custom ? t('customShort') : '';
     return `<a class="card" href="${href('p/' + p.slug)}"><span class="ca">${media}${tag ? `<span class="tg${p.sale_pct && !sold ? ' sale' : ''}">${tag}</span>` : ''}${sold ? '' : occRibbon(p)}</span><small>${esc(typeName(p.type))}</small><b>${esc(name)}</b><span class="pr">${priceHtml(p)}</span>${(() => { const v = variantsOf(p); return v.length > 1 ? `<span class="cvar" aria-label="${esc(t('nColors', { n: v.length }))}">${v.slice(0, 5).map((x) => `<i style="background:${esc(x.color)}"${x.id === p.id ? ' class="on"' : ''}></i>`).join('')}<small>${esc(t('nColors', { n: v.length }))}</small></span>` : ''; })()}</a>`;
   }
 
@@ -389,6 +389,7 @@
     // kol uçlarından ve alt damladan sarkan beş küçük süs (iplik uzunlukları farklı)
     return [[18, 60, 14], [82, 60, 14], [34, 56, 22], [66, 56, 22], [50, 95, 8]].map(([x, y, len], i) => `<i class="orn" aria-hidden="true" style="left:${x}%;top:${y}%;--len:${len}px;--d:${(i * 0.9).toFixed(1)}s">${ORN[o.id](ORNC[o.id][i])}</i>`).join('');
   }
+  const scissors = '<svg class="scis" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="7" r="2.6" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="6" cy="17" r="2.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8.2 8.4 20 17M8.2 15.6 20 7" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>';
   const waIcon = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3.5A12.4 12.4 0 0 0 5.4 22.3L3.8 28.2l6.1-1.6A12.4 12.4 0 1 0 16 3.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M11.6 9.8c.3-.6.6-.6.9-.6h.7c.2 0 .5.1.7.6l1 2.3c.1.3.1.5-.1.8l-.6.8c-.2.2-.2.4-.1.7.5.9 1.2 1.8 2 2.5.8.7 1.7 1.2 2.6 1.6.3.1.5.1.7-.1l.9-1c.2-.3.5-.3.8-.2l2.2 1.1c.3.2.5.3.5.5 0 .4-.1 1.3-.7 1.9-.6.6-1.6 1-2.6 1-1.4 0-3.8-.9-6-3s-3.1-4.4-3.2-5.6c-.1-1.2.3-2.6.5-3.3Z" fill="currentColor"/></svg>';
   const bagIcon = '<svg class="bgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 8.5h13l-1 11.5h-11z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M9 10V7a3 3 0 0 1 6 0v3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>';
   const PERK_ICO = {
@@ -574,7 +575,7 @@
       <section class="band mats" style="padding-top:0"><div class="wrap"><div class="shead"><h2>${t('materialsH')}</h2></div><div class="mats3">${mats.map(([k, p, link]) => `<div class="m3"><a href="${esc(link)}"><span class="mfig">${media(p)}</span><h3>${t('mat_' + k + '_t')}</h3><p>${t('mat_' + k + '_p')}</p><span class="ulink">${t('shopNow')}</span></a></div>`).join('')}</div></div></section>
       ${igHtml()}
       <section class="band story"><div><h2>${t('storyH')}</h2><p>${t('storyP')}</p></div><div class="svc">${[1, 2, 3].map((i) => `<div><b>${t('s' + i + 't')}</b><p>${t('s' + i + 'p')}</p></div>`).join('')}</div></section>
-      <section class="appt"><div class="at"><p class="caps" style="margin:0;opacity:.7">${t('service')}</p><h2>${t('apptH')}</h2><p>${t('apptP')}</p><p>${esc(st.address)}<br>${t('nearTram')}</p><div style="display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center"><a class="btn light" href="https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">${t('apptCta')}</a><a class="ulink" href="${mapsUrl(st.address)}" target="_blank" rel="noopener">${t('directions')}</a></div></div><div class="ap" aria-hidden="true">${drawing(rep((p) => p.type === 'coat' && p.salon === 'mink'))}</div></section>
+      <section class="appt"><div class="at"><p class="caps" style="margin:0;opacity:.7">${t('service')}</p><h2>${t('apptH')}</h2><p>${t('apptP')}</p><p>${esc(st.address)}<br>${t('nearTram')}</p><div style="display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center"><a class="btn light" href="https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">${t('apptCta')}</a><a class="ulink" href="${mapsUrl(st.address)}" target="_blank" rel="noopener">${t('directions')}</a></div></div><div class="ap" aria-hidden="true"><span class="apm"><svg class="apform" viewBox="0 0 200 400" aria-hidden="true"><defs><linearGradient id="apfF" x1="0" x2="1"><stop offset="0" stop-color="#7d6a55"/><stop offset=".35" stop-color="#e3d6c2"/><stop offset=".55" stop-color="#cdbda5"/><stop offset="1" stop-color="#6a5845"/></linearGradient><linearGradient id="apfG" x1="0" x2="1"><stop offset="0" stop-color="#8a6630"/><stop offset=".5" stop-color="#f1d79f"/><stop offset="1" stop-color="#8a6630"/></linearGradient><linearGradient id="apfT" x1="0" x2="1"><stop offset="0" stop-color="#c89a52"/><stop offset=".5" stop-color="#f0d08e"/><stop offset="1" stop-color="#b8873f"/></linearGradient></defs><ellipse cx="100" cy="27" rx="11" ry="5" fill="url(#apfG)"/><rect x="93" y="29" width="14" height="25" rx="3" fill="url(#apfF)"/><path d="M100 52C80 52 64 56 58 66C50 80 50 98 54 112C58 128 70 146 72 166C74 184 60 206 58 226C57 240 62 252 70 256Q100 264 130 256C138 252 143 240 142 226C140 206 126 184 128 166C130 146 142 128 146 112C150 98 150 80 142 66C136 56 120 52 100 52Z" fill="url(#apfF)"/><path d="M100 54V259M78 70C84 100 86 130 84 166S80 220 84 258M122 70C116 100 114 130 116 166S120 220 116 258" fill="none" stroke="#5a4a3a" stroke-width=".8" stroke-dasharray="2 2.5" opacity=".55"/><path d="M60 226Q100 238 140 226" fill="none" stroke="#5a4a3a" stroke-width=".7" opacity=".35"/><rect x="96.5" y="258" width="7" height="96" fill="url(#apfG)"/><path d="M100 352L58 392M100 352L142 392M100 352V398" stroke="url(#apfG)" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="352" r="6" fill="url(#apfG)"/><g class="aptape"><path d="M86 56C76 66 72 92 70 130C69 160 66 186 64 212" fill="none" stroke="url(#apfT)" stroke-width="7" stroke-linecap="butt"/><path d="M86 56C76 66 72 92 70 130C69 160 66 186 64 212" fill="none" stroke="#5c4320" stroke-width="7" stroke-dasharray=".7 5.3" opacity=".7"/><path d="M114 56C124 68 128 100 130 140C131 176 133 206 134 240" fill="none" stroke="url(#apfT)" stroke-width="7"/><path d="M114 56C124 68 128 100 130 140C131 176 133 206 134 240" fill="none" stroke="#5c4320" stroke-width="7" stroke-dasharray=".7 5.3" opacity=".7"/><path d="M86 56Q100 47 114 56" fill="none" stroke="url(#apfT)" stroke-width="7"/><rect x="60.5" y="211" width="7" height="6" rx="1" fill="#cfd3d6"/><rect x="130.5" y="239" width="7" height="6" rx="1" fill="#cfd3d6"/></g><g fill="#e9e2d6"><circle cx="66" cy="78" r="2.2"/><circle cx="140" cy="92" r="2.2"/><circle cx="108" cy="122" r="2.2"/></g><path d="M66 78l7 6M140 92l-6 7M108 122l-4 8" stroke="#bfc3c6" stroke-width=".8"/></svg></span><span class="aplive"><i></i>${t('apptLive')}</span></div></section>
       ${visitHtml()}`;
     fitMap(); bindMap();
     const ocar = $('#ocar'); if (ocar) { const os = () => ocar.clientWidth * 0.8; $('#oPrev').onclick = () => ocar.scrollBy({ left: -os(), behavior: 'smooth' }); $('#oNext').onclick = () => ocar.scrollBy({ left: os(), behavior: 'smooth' }); }
@@ -664,6 +665,7 @@
     }
     // "Hikâyeyi geç": uzun kaydırmalı bölümü atlayıp bir sonraki bölüme iner
     $('#tSkip').onclick = () => { const nx = $('#tale').nextElementSibling; if (!nx) return; const mh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--mh')) || 0; scrollTo({ top: nx.getBoundingClientRect().top + scrollY - mh, behavior: RM ? 'auto' : 'smooth' }); };
+    if (window.VPFur && $('.appt .ap')) rooms.push(VPFur.apptScene($('.appt .ap'), { reduce: RM })); // özel randevu: ayna, spot, randevu kadranı
     if (window.VPFur) rooms.push(VPFur.story($('#tale'), (k) => $$('#tale .tstep').forEach((el, i) => el.classList.toggle('on', i === k))));
     $('.atelier .tabs').onclick = (e) => { const b = e.target.closest('[data-s]'); if (!b) return; const n = SALON_IDS.indexOf(b.dataset.s); setSalon(n, n >= atI ? 1 : -1); };
     const fur = window.VPFur ? VPFur.swatch($('#furc'), 'redfox') : null; // okşanabilir kürk; yalnızca görünürken çalışır
@@ -1131,7 +1133,12 @@
   /* ---------- intro ---------- */
   function showIntro() {
     const el = $('#intro'); el.hidden = false; el.classList.remove('gone');
-    const paintLangs = () => { $('#ilang').innerHTML = Object.entries(LG).map(([k, v]) => `<button type="button" data-l="${k}" aria-pressed="${k === lang}">${v.name}</button>`).join(''); };
+    // dil seçimi: tek satırlık zarif seçici — bayrak + kısa kod; altında seçili dilin adı ve para birimi; seçim dolgusu kayar
+    const keys = Object.keys(LG), il = $('#ilang');
+    il.innerHTML = `${keys.map((k) => `<button type="button" data-l="${k}" lang="${k}" aria-label="${esc(LG[k].name)}"><span class="ilf" aria-hidden="true">${FLAG[k] || ''}</span><span class="ilc">${k.toUpperCase()}</span></button>`).join('')}<i class="ilbar" aria-hidden="true"></i>`;
+    il.style.setProperty('--ln', keys.length);
+    if (!$('#ilname')) il.insertAdjacentHTML('afterend', '<p class="ilname" id="ilname" aria-live="polite"></p>');
+    const paintLangs = () => { const i = keys.indexOf(lang); il.style.setProperty('--li', i); $$('[data-l]', il).forEach((b) => b.setAttribute('aria-pressed', b.dataset.l === lang)); const sym = (CURS.find(([c]) => c === LG[lang].cur) || [])[1] || ''; $('#ilname').innerHTML = `<span lang="${lang}">${esc(LG[lang].name)}</span><i></i>${esc(sym)} ${esc(LG[lang].cur)}`; };
     paintLangs();
     $('#ilang').onclick = (e) => { const b = e.target.closest('[data-l]'); if (!b) return; cur = LG[b.dataset.l].cur; store.set('vp-cur', cur); history.replaceState({}, '', `/${b.dataset.l}/`); lang = b.dataset.l; chrome(''); paintLangs(); };
     el.onpointermove = (e) => { el.style.setProperty('--x', e.clientX + 'px'); el.style.setProperty('--y', e.clientY + 'px'); };
@@ -1511,13 +1518,14 @@
         <div class="gal"><button class="gmain" id="gmain" type="button" aria-label="${esc(t('zoom'))}">${art(p, 0, name, true)}</button>
           ${multi ? `<div class="thumbs" id="thumbs">${p.images.map((f, i) => `<button type="button" data-i="${i}" aria-current="${i === 0}" aria-label="${i + 1} / ${p.images.length}">${art(p, i, '')}</button>`).join('')}</div>` : ''}</div>
         <div class="pinfo">
-          <p class="caps meta">${esc(typeName(p.type))}${p.is_new ? ` · ${t('newTag')}` : ''}</p>
+          <p class="caps meta">${esc(typeName(p.type))}${p.is_new ? ` · ${t('newTag')}` : ''}${p.custom ? ` · ${t('customShort')}` : ''}</p>
           <h1>${esc(name)}</h1>
           <p class="price">${priceHtml(p)}${p.sale_pct ? ` <span class="spct">${t('salePct', { pct: p.sale_pct })}</span>` : ''}</p>
           ${ends ? `<p class="muted saleend">${t('saleEnds', { date: esc(ends) })}</p>` : ''}
           <p style="margin:0">${esc(L(p, 'desc'))}</p>
           ${vars.length > 1 ? `<div class="pvar"><p class="lbl" id="cvl">${t('colorL')}: <b>${esc(colorName(p) || name)}</b></p><div class="pvsw" role="list" aria-labelledby="cvl">${vars.map((x) => `<a role="listitem" href="${href('p/' + x.slug)}" class="${x.id === p.id ? 'on' : ''}" ${x.id === p.id ? 'aria-current="page"' : ''} title="${esc(colorName(x) || L(x, 'name'))}" aria-label="${esc(colorName(x) || L(x, 'name'))}"><span class="sw" style="background:${esc(x.color)}"></span>${x.images[0] ? `<span class="th">${art(x, 0, '')}</span>` : ''}</a>`).join('')}</div></div>` : (colorName(p) ? `<p class="lbl" style="margin:0">${t('colorL')}: <b>${esc(colorName(p))}</b></p>` : '')}
           <div><div class="szhead"><p class="lbl" id="szl">${t('chooseSize')}</p>${sized ? `<button type="button" class="lnk szopen" id="szOpen">${t('sizeChartH')} · ${t('sizeFind')}</button>` : ''}</div><div class="sizes" role="group" aria-labelledby="szl">${chips()}</div></div>
+          ${p.custom ? `<div class="pcustom"><p>${scissors}<b>${t('customH')}</b>${p.lead_days ? `<span>${t('leadDays', { d: p.lead_days })}</span>` : ''}</p><p class="muted">${t('customP')}</p></div>` : ''}
           <div class="buybox"><p id="stk" aria-live="polite"></p><div id="buy"></div>
             <ul class="perks">${[['ship', 'trust1t'], ['ret', 'trust3t'], ['lock', ddp() ? 'trust2t' : 'trust2tb']].map(([i, k]) => `<li>${PERK_ICO[i]}<span>${t(k)}</span></li>`).join('')}</ul></div>
           ${occ() && S().gift ? `<p class="ghint">${giftIcon}${t('giftHint')}</p>` : ''}
@@ -1728,7 +1736,8 @@
             <div class="field"><label for="country">${t('fCountry')}</label><select id="country" name="country" autocomplete="country">${countries.map(([c, n]) => `<option value="${c}" ${c === defC ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
             ${f('city', t('fCity'), 'text', 'address-level2')}${f('zip', t('fZip'), 'text', 'postal-code', false, false)}${f('address', t('fAddr'), 'text', 'street-address', true)}
             <div class="field full"><label for="note">${t('fNote')}</label><textarea id="note" name="note" rows="3">${esc(draft.note || '')}</textarea></div>
-            ${S().gift ? `<div class="field full gift"><label class="gchk"><input type="checkbox" id="gwrap" ${draft.gwrap ? 'checked' : ''}><span>${giftIcon}${t('giftWrapL')}</span></label><div class="gnote" ${draft.gwrap ? '' : 'hidden'}><label for="gnote">${t('giftNote')}</label><textarea id="gnote" rows="2" maxlength="300" placeholder="${esc(t('giftNoteP'))}">${esc(draft.gnote || '')}</textarea></div></div>` : ''}</div></fieldset>
+            ${S().gift ? `<div class="field full gift"><label class="gchk"><input type="checkbox" id="gwrap" ${draft.gwrap ? 'checked' : ''}><span>${giftIcon}${t('giftWrapL')}</span></label><div class="gnote" ${draft.gwrap ? '' : 'hidden'}><label for="gnote">${t('giftNote')}</label><textarea id="gnote" rows="2" maxlength="300" placeholder="${esc(t('giftNoteP'))}">${esc(draft.gnote || '')}</textarea></div></div>` : ''}
+            ${lineItems().some((x) => x.p.custom) ? `<div class="field full cust"><p class="custh">${scissors}${t('customH')}</p><p class="custp">${t('customP')}</p><label for="measure">${t('measureH')}</label><textarea id="measure" rows="3" maxlength="800" placeholder="${esc(t('measurePh'))}">${esc(draft.measure || '')}</textarea><label class="gchk custack"><input type="checkbox" id="custAck" required><span>${t('customAck')}</span></label></div>` : ''}</div></fieldset>
         </div>
         <aside class="panel"><h2 style="font-size:28px;margin-bottom:8px">${t('summary')}</h2>${linesHtml(false)}
           <div class="cpn"><label for="cpn">${t('couponH')}</label><div class="cpnrow"><input id="cpn" lang="en" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(draft.coupon || '')}"><button type="button" class="btn ghost" id="cpnBtn">${t('couponApply')}</button></div><p class="cpnmsg" id="cpnMsg" role="status"></p></div>
@@ -1771,7 +1780,7 @@
         $('#sums').innerHTML = `<p class="err">${code2 === 'country_not_served' ? t('errCountry') : code2 === 'rate_limited' ? t('rate_limited') : t('errGeneric')}</p>`;
       }
     }
-    const save = () => { const d = {}; ['name', 'email', 'phone', 'country', 'city', 'zip', 'address', 'note'].forEach((k) => { d[k] = val(k); }); d.gwrap = !!$('#gwrap')?.checked; d.gnote = $('#gnote')?.value || ''; d.coupon = coupon || val('cpn').trim(); d.couponOk = !!coupon; sessionStorage.setItem('vp-co', JSON.stringify(d)); };
+    const save = () => { const d = {}; ['name', 'email', 'phone', 'country', 'city', 'zip', 'address', 'note'].forEach((k) => { d[k] = val(k); }); d.gwrap = !!$('#gwrap')?.checked; d.gnote = $('#gnote')?.value || ''; d.measure = $('#measure')?.value || ''; d.coupon = coupon || val('cpn').trim(); d.couponOk = !!coupon; sessionStorage.setItem('vp-co', JSON.stringify(d)); };
     $('#cpnBtn').onclick = () => { if (coupon) { coupon = ''; $('#cpn').value = ''; refresh(''); } else { const c = val('cpn').trim().toUpperCase(); if (c) refresh(c); } };
     $('#cpn').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#cpnBtn').click(); } };
     $('#country').onchange = () => refresh();
@@ -1784,10 +1793,10 @@
       const err = $('#coErr'); err.textContent = '';
       const bad = $$('input[required]', form).filter((x) => (x.type === 'checkbox' ? !x.checked : !x.value.trim() || (x.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(x.value))));
       $$('input', form).forEach((x) => x.removeAttribute('aria-invalid')); bad.forEach((x) => x.setAttribute('aria-invalid', 'true'));
-      if (bad.length) { err.textContent = t('errFields'); bad[0].focus(); return; }
+      if (bad.length) { err.textContent = bad.length === 1 && bad[0].id === 'custAck' ? t('customNeed') : t('errFields'); bad[0].focus(); return; }
       const btn = $('#coBtn'); btn.disabled = true;
       try {
-        const r = await api('/api/orders', { method: 'POST', body: JSON.stringify({ lang, currency: cur, acceptTerms: true, note: val('note'), coupon, gift: $('#gwrap')?.checked ? { wrap: true, note: $('#gnote').value } : null, customer: { name: val('name'), email: val('email'), phone: val('phone'), country: val('country'), city: val('city'), zip: val('zip'), address: val('address') }, items: items() }) });
+        const r = await api('/api/orders', { method: 'POST', body: JSON.stringify({ lang, currency: cur, acceptTerms: true, note: val('note'), coupon, gift: $('#gwrap')?.checked ? { wrap: true, note: $('#gnote').value } : null, customAck: !!$('#custAck')?.checked, measure: $('#measure')?.value || '', customer: { name: val('name'), email: val('email'), phone: val('phone'), country: val('country'), city: val('city'), zip: val('zip'), address: val('address') }, items: items() }) });
         cart = []; saveCart(); sessionStorage.removeItem('vp-co'); sessionStorage.setItem('vp-fresh', r.no);
         C = await api('/api/catalog');
         go(href(`order/${r.no}?k=${r.access}`));
@@ -1796,6 +1805,7 @@
         const code = ex.data?.error;
         if (code === 'out_of_stock' || code === 'product_gone') { C = await api('/api/catalog'); pruneCart(); render(); setTimeout(() => { const e2 = $('#coErr'); if (e2) e2.textContent = t('errStock'); }, 0); }
         else if (/^coupon_/.test(code || '')) { coupon = ''; msg(cErr({ error: code, min_cur: ex.data?.min_eur ? conv(ex.data.min_eur) : 0 }), false); refresh(''); err.textContent = t(code, { min: ex.data?.min_eur ? money(conv(ex.data.min_eur)) : '' }); }
+        else if (code === 'custom_ack_required') { err.textContent = t('customNeed'); $('#custAck')?.focus(); }
         else err.textContent = code === 'country_not_served' ? t('errCountry') : code === 'invalid_customer' ? t('errFields') : code === 'rate_limited' ? t('rate_limited') : t('errGeneric');
       }
     };

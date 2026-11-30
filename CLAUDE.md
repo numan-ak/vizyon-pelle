@@ -356,3 +356,14 @@ Kullanıcı kararları: kargo = bölgeye göre sabit + ücretsiz kargo eşiği; 
 - v57: avize bir tık aşağıda (chLow: mobil 10px, masaüstü chw*0.08); ürün konumu ve mobil zincir uzunluğu buna göre.
 - v58: sepet ikonu büyüdü (27px masaüstü, 28px mobil), rakam 10.5–11px.
 - v59: mobil vitrin bilgisi ortada alt alta (ad, fiyat, Satın al 180px+); 2. hero tilkisi boyu yazının üstündeki alana göre (min(94vw,58svh,100svh-mh-350px), en az 170px) — kısa ekranlarda yazıyla kesişmez.
+
+## v60: özel randevu canvas'ı, giriş ekranı dil seçimi
+- Özel randevu (.appt .ap): fur.js apptScene — kadife karanlıkta spot ışığı, altın çerçeveli boy aynası (manto aynanın içinde, clip-path elips, hafif sallanma), aynanın çevresinde 60 çizgili kadran ve üzerinde ilerleyen altın "randevu dilimi" yayı, camdan geçen parıltı, spotta toz; fare ışığı kaydırır; görünürken 30 fps, hareketi azalt'ta tek kare. Sol üstte "Canlı görüntülü prova" rozeti (kırmızı nabız). i18n apptLive.
+- Giriş ekranı dil seçimi: 4 kutu yerine tek satır hap seçici (bayrak + TR/EN/HR/RO, kayan dolgu .ilbar), altında seçili dil adı · para birimi (#ilname). Düğmelerde lang= ile "ENGLİSH/HRVATSKİ" büyük-İ hatası da yok.
+- v61: özel randevu aynasında manto yerine terzi mankeni (keten dokulu gövde, dikiş çizgileri, toplu iğneler, altın ayak) ve boynundan sarkan altın mezura (hafif salınım) — inline SVG .apform.
+
+## v62: kod tarafı kapanış — CSS temizliği, şifre değiştirme, ölçüye özel üretim
+- store.css: /tmp/cs/dedupe.py ile 210 ölü bildirim silindi (aynı seçici + aynı ya da daha geniş bağlamda sonradan ezilen; !important ve yeni sözdizimi yedekleri korunur), ~7 KB. Doğrulama: 12 sayfa/durum × 390/768/1440 × açık/koyu tüm öğelerin (ve ::before/::after) hesaplanmış stilleri önce/sonra birebir aynı (0 fark). Kalan v-blokları (farklı seçicilerle ezmeler) bilinçli bırakıldı.
+- Admin şifre değiştirme: Ayarlar altında form; PUT /api/admin/password (mevcut şifre doğrulanır, aynı deneme sınırı, yeni ≥10 karakter, tüm diğer oturumlar kapanır, bu cihaza yeni oturum).
+- Ölçüye özel üretim: ürün custom + lead_days (admin: "Ölçüye özel üretim" + "Üretim süresi … gün"); ürün sayfasında makas ikonlu not, kart etiketinde "Ölçüye özel"; ödeme sayfasında ölçü/not alanı + zorunlu cayma istisnası onayı (Mesafeli Sözleşmeler Yön. md. 15 / AB 2011/83 md. 16-c); sunucu onaysız siparişi reddeder (custom_ack_required); orders.custom {ack_at, measure, lead_days}; e-postalarda ve admin sipariş detayında görünür. server ui() artık {değişken} destekler.
+- Çeviri: arayüz metinleri i18n.js'te hazır (API gerekmez). Ürün açıklamalarının otomatik çevirisi için admin "Çevir" düğmesi ANTHROPIC_API_KEY veya DEEPL_API_KEY ister; yoksa alanlar elle doldurulur.

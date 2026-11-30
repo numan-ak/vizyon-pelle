@@ -141,7 +141,7 @@ const rmUpload = (f) => { fs.rm(path.join(UPLOADS, f), { force: true }, () => {}
 const saveSetting = (k, v) => db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(k, JSON.stringify(v));
 // Mağaza metinleri (public/i18n.js) sunucuda da okunur: sayfa başlıkları ve e-postalar aynı çeviriyi kullanır.
 const I18N = (() => { const ctx = { window: {} }; vm.createContext(ctx); try { vm.runInContext(fs.readFileSync(path.join(PUB, 'i18n.js'), 'utf8'), ctx); } catch (e) { console.error('i18n okunamadı', e.message); } return ctx.window; })();
-const ui = (k, lang) => (I18N.VP_UI?.[k] || {})[lang] || (I18N.VP_UI?.[k] || {}).en || '';
+const ui = (k, lang, v = {}) => String((I18N.VP_UI?.[k] || {})[lang] || (I18N.VP_UI?.[k] || {}).en || '').replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
 /* İstek sınırı: aynı IP'den kısa sürede çok fazla sipariş, kupon denemesi veya bildirim talebi gelirse durdurur. */
 const HITS = new Map();
 function limited(req, key, max, ms) {
@@ -226,7 +226,7 @@ const thumbOf = (f) => { if (!THUMB.has(f)) { const s = f.replace(/\.(webp|jpg|p
 function publicProduct(p, camps = campaigns(), at = now()) {
   const i18n = { ...p.i18n, tr: { name: p.tr_name, desc: p.tr_desc, mat: p.i18n.tr?.mat || '', color: p.i18n.tr?.color || '' } };
   const sale = saleFor(p, camps, at);
-  return { id: p.id, slug: p.slug, salon: p.salon, type: p.type, texture: p.texture, color: p.color, price_eur: sale ? sale.price : p.price_eur, ...(sale ? { was_eur: p.price_eur, sale_pct: sale.pct, sale_ends: sale.ends } : {}), sizes: p.sizes, is_new: p.is_new, featured: !!p.featured, i18n, images: p.images, thumbs: p.images.map(thumbOf), origin: p.origin, also: p.also || [], vgroup: p.vgroup || '' };
+  return { id: p.id, slug: p.slug, salon: p.salon, type: p.type, texture: p.texture, color: p.color, price_eur: sale ? sale.price : p.price_eur, ...(sale ? { was_eur: p.price_eur, sale_pct: sale.pct, sale_ends: sale.ends } : {}), sizes: p.sizes, is_new: p.is_new, featured: !!p.featured, i18n, images: p.images, thumbs: p.images.map(thumbOf), origin: p.origin, also: p.also || [], vgroup: p.vgroup || '', ...(p.custom ? { custom: true, lead_days: p.lead_days || 0 } : {}) };
 }
 /* Site içi arama istatistiği: kelime + dil başına sayım. Aynı IP aynı kelimeyi saatte bir kez sayar.
    Sık arananlar yalnızca sonuç veren ve en az 2 kez aranan, gizlenmemiş kelimelerden çıkar (son 120 gün). */
@@ -395,13 +395,18 @@ function createOrder(body) {
     const lines = priceLines(body.items, currency, rate, { lock: true });
     const q = quoteFor({ ...body, customer }, lines, currency, rate, s);
     if (body.coupon && q.couponError) throw Object.assign(new Error('coupon'), { client: q.couponError.error, min_eur: q.couponError.min_eur });
-    const items = lines.map((l) => ({ id: l.p.id, name: l.p.tr_name, display: lang === 'tr' ? l.p.tr_name : (l.p.i18n[lang] || l.p.i18n.en || {}).name || l.p.tr_name, size: l.size, qty: l.qty, price_eur: l.unit_eur, price_cur: l.unit_cur, list_eur: l.list_eur, sale_pct: l.sale_pct }));
+    // ölçüye özel üretilen parça varsa müşterinin cayma istisnasını onaylaması zorunlu (Mesafeli Sözleşmeler Yön. md. 15/1-ç; AB 2011/83 md. 16/c)
+    const customLines = lines.filter((l) => l.p.custom);
+    if (customLines.length && !body.customAck) throw Object.assign(new Error('custom'), { client: 'custom_ack_required' });
+    const items = lines.map((l) => ({ ...(l.p.custom ? { custom: true } : {}), id: l.p.id, name: l.p.tr_name, display: lang === 'tr' ? l.p.tr_name : (l.p.i18n[lang] || l.p.i18n.en || {}).name || l.p.tr_name, size: l.size, qty: l.qty, price_eur: l.unit_eur, price_cur: l.unit_cur, list_eur: l.list_eur, sale_pct: l.sale_pct }));
     const no = nextOrderNo();
     const access = cryptoToken();
     db.prepare(`INSERT INTO orders (no, created_at, lang, currency, rate, customer, items, total_eur, total_cur, status, paid_at, tracking, notes, access, subtotal_eur, subtotal_cur, discount_eur, discount_cur, shipping_eur, shipping_cur, coupon, duty)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Ödeme bekliyor', NULL, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(no, now(), lang, currency, rate, JSON.stringify(customer), JSON.stringify(items), q.total_eur, q.total_cur, str(body.note, 500), access, q.subtotal_eur, q.subtotal_cur, q.discount_eur, q.discount_cur, q.shipping_eur, q.shipping_cur, q.coupon?.code || '', q.duty);
     const gift = body.gift?.wrap && occasionsOf(s).gift.enabled ? { wrap: true, note: str(body.gift.note, 300) } : null;
     if (gift) db.prepare('UPDATE orders SET gift = ? WHERE no = ?').run(JSON.stringify(gift), no);
+    const custom = customLines.length ? { ack_at: now(), measure: str(body.measure, 800), lead_days: Math.max(...customLines.map((l) => l.p.lead_days || 0)) } : null;
+    if (custom) db.prepare('UPDATE orders SET custom = ? WHERE no = ?').run(JSON.stringify(custom), no);
     if (q.coupon) { db.prepare('UPDATE coupons SET uses = uses + 1 WHERE code = ?').run(q.coupon.code); db.prepare('INSERT INTO coupon_uses (code, email, order_no, at) VALUES (?, ?, ?, ?)').run(q.coupon.code, customer.email, no, now()); }
     db.exec('COMMIT');
     const link = `${SITE_URL}/${lang}/order/${no}?k=${access}`;
@@ -409,7 +414,8 @@ function createOrder(body) {
     const list = items.map((i) => `${esc(i.display)} (${esc(i.size === 'ONE' ? '—' : i.size)}) × ${i.qty} — ${m(i.price_cur * i.qty)}`).join('<br>')
       + (q.discount_cur ? `<br>${esc(ui('discount', lang))} (${esc(q.coupon.code)}): −${m(q.discount_cur)}` : '')
       + `<br>${esc(ui('shippingFree', lang))}: ${q.shipping_cur ? m(q.shipping_cur) : esc(ui('free', lang))}`
-      + (gift ? `<br>${esc(ui('giftWrap', lang))}: ${esc(ui('free', lang))}${gift.note ? ` — “${esc(gift.note)}”` : ''}` : '');
+      + (gift ? `<br>${esc(ui('giftWrap', lang))}: ${esc(ui('free', lang))}${gift.note ? ` — “${esc(gift.note)}”` : ''}` : '')
+      + (custom ? `<br>${esc(ui('customH', lang))}${custom.lead_days ? ` — ${esc(ui('leadDays', lang, { d: custom.lead_days }))}` : ''}${custom.measure ? `<br>${esc(ui('measureH', lang))}: ${esc(custom.measure)}` : ''}` : '');
     mail(customer.email, mt('orderSubject', lang, { no }), mt('orderBody', lang, { name: esc(customer.name), no, items: list, total: m(q.total_cur), link: `<a href="${esc(link)}">${esc(link)}</a>` }), lang);
     mail(s.store.email, `Yeni sipariş ${no}`, `${esc(customer.name)}, ${esc(customer.city)} (${customer.country})<br>${list}<br>Toplam: ${money(q.total_eur, 'EUR')}${q.coupon ? `<br>Kupon: ${esc(q.coupon.code)}` : ''}`);
     // bir bedenin stoğu bittiyse yöneticiye haber ver
@@ -479,6 +485,7 @@ function cleanProduct(b, existing) {
     images: (Array.isArray(b.images) ? b.images : []).filter((f) => /^[a-z0-9-]+\.(webp|jpg|png)$/.test(f)).slice(0, 10),
     origin: str(b.origin, 60) || 'Türkiye',
     vgroup: /^[a-z0-9-]{1,40}$/.test(String(b.vgroup || '')) ? String(b.vgroup) : '',
+    custom: b.custom ? 1 : 0, lead_days: Math.max(0, Math.min(180, Math.round(Number(b.lead_days) || 0))),
   };
   out.also = [...new Set((Array.isArray(b.also) ? b.also : []).filter((x) => SALONS.includes(x) && x !== out.salon))];
   out.i18n.tr = { name: out.tr_name, mat: str((b.i18n || {}).tr?.mat, 120), desc: out.tr_desc, color: str((b.i18n || {}).tr?.color, 40) };
@@ -610,6 +617,23 @@ async function api(req, res, url) {
   }
   if (!authed(req)) return fail(res, 401, 'auth');
 
+  // şifre değiştirme: mevcut şifre doğrulanır (aynı deneme sınırıyla), yeni şifre en az 10 karakter; diğer tüm oturumlar kapanır
+  if (p === '/api/admin/password' && m === 'PUT') {
+    const ip = ipOf(req), a = attempts.get(ip) || { n: 0, t: Date.now() };
+    if (Date.now() - a.t > 10 * 60_000) { a.n = 0; a.t = Date.now(); }
+    if (a.n >= 6) return fail(res, 429, 'Çok fazla deneme. 10 dakika sonra tekrar deneyin.');
+    const b = await readBody(req, 10_000), cur = String(b.current || ''), nx = String(b.next || '');
+    const row = db.prepare('SELECT salt, hash FROM admin WHERE id = 1').get();
+    const ok = row && crypto.timingSafeEqual(Buffer.from(hashPw(cur, row.salt), 'hex'), Buffer.from(row.hash, 'hex'));
+    if (!ok) { a.n++; attempts.set(ip, a); return fail(res, 400, 'Mevcut şifre hatalı.'); }
+    if (nx.length < 10) return fail(res, 400, 'Yeni şifre en az 10 karakter olmalı.');
+    if (nx.length > 200) return fail(res, 400, 'Yeni şifre çok uzun.');
+    if (nx === cur) return fail(res, 400, 'Yeni şifre mevcut şifreyle aynı olamaz.');
+    const salt = crypto.randomBytes(16).toString('hex');
+    db.prepare('UPDATE admin SET salt = ?, hash = ? WHERE id = 1').run(salt, hashPw(nx, salt));
+    db.prepare('DELETE FROM sessions').run(); // diğer cihazlardaki oturumlar da kapanır
+    return json(res, 200, { ok: true }, { 'Set-Cookie': newSession(res) });
+  }
   if (p === '/api/admin/search-term' && m === 'PUT') {
     const b = await readBody(req, 2_000), term = normTerm(b.term), lang = LANGS.includes(b.lang) ? b.lang : 'tr';
     if (b.remove) db.prepare('DELETE FROM searches WHERE term = ? AND lang = ?').run(term, lang);
@@ -698,8 +722,8 @@ async function api(req, res, url) {
     if (r.error) return fail(res, 400, r.error);
     const id = 'p' + crypto.randomBytes(5).toString('hex'), x = r.product, t = now();
     const sort = (db.prepare('SELECT MIN(sort) AS s FROM products').get().s ?? 0) - 1;
-    db.prepare(`INSERT INTO products (id, slug, salon, type, texture, color, price_eur, sizes, is_new, featured, active, sort, tr_name, tr_desc, i18n, images, care, origin, created_at, updated_at, also, vgroup)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '{}', ?, ?, ?, ?, ?)`).run(id, x.slug, x.salon, x.type, x.texture, x.color, x.price_eur, JSON.stringify(x.sizes), x.is_new, x.featured, x.active, sort, x.tr_name, x.tr_desc, JSON.stringify(x.i18n), JSON.stringify(x.images), x.origin, t, t, JSON.stringify(x.also), x.vgroup);
+    db.prepare(`INSERT INTO products (id, slug, salon, type, texture, color, price_eur, sizes, is_new, featured, active, sort, tr_name, tr_desc, i18n, images, care, origin, created_at, updated_at, also, vgroup, custom, lead_days)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '{}', ?, ?, ?, ?, ?, ?, ?)`).run(id, x.slug, x.salon, x.type, x.texture, x.color, x.price_eur, JSON.stringify(x.sizes), x.is_new, x.featured, x.active, sort, x.tr_name, x.tr_desc, JSON.stringify(x.i18n), JSON.stringify(x.images), x.origin, t, t, JSON.stringify(x.also), x.vgroup, x.custom, x.lead_days);
     return json(res, 201, { id });
   }
   if ((mm = p.match(/^\/api\/admin\/products\/([a-z0-9]+)$/))) {
@@ -710,8 +734,8 @@ async function api(req, res, url) {
       if (r.error) return fail(res, 400, r.error);
       const x = r.product;
       const removed = JSON.parse(ex.images).filter((f) => !x.images.includes(f)), before = JSON.parse(ex.sizes);
-      db.prepare(`UPDATE products SET slug=?, salon=?, type=?, texture=?, color=?, price_eur=?, sizes=?, is_new=?, featured=?, active=?, tr_name=?, tr_desc=?, i18n=?, images=?, origin=?, also=?, vgroup=?, updated_at=? WHERE id=?`)
-        .run(x.slug, x.salon, x.type, x.texture, x.color, x.price_eur, JSON.stringify(x.sizes), x.is_new, x.featured, x.active, x.tr_name, x.tr_desc, JSON.stringify(x.i18n), JSON.stringify(x.images), x.origin, JSON.stringify(x.also), x.vgroup, now(), mm[1]);
+      db.prepare(`UPDATE products SET slug=?, salon=?, type=?, texture=?, color=?, price_eur=?, sizes=?, is_new=?, featured=?, active=?, tr_name=?, tr_desc=?, i18n=?, images=?, origin=?, also=?, vgroup=?, custom=?, lead_days=?, updated_at=? WHERE id=?`)
+        .run(x.slug, x.salon, x.type, x.texture, x.color, x.price_eur, JSON.stringify(x.sizes), x.is_new, x.featured, x.active, x.tr_name, x.tr_desc, JSON.stringify(x.i18n), JSON.stringify(x.images), x.origin, JSON.stringify(x.also), x.vgroup, x.custom, x.lead_days, now(), mm[1]);
       removed.forEach(rmUpload);
       if (x.active) notifyRestock({ ...parseRow(db.prepare('SELECT * FROM products WHERE id = ?').get(mm[1])) }, before);
       return json(res, 200, { ok: true });

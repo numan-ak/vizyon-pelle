@@ -391,6 +391,16 @@
         <fieldset class="box full"><legend>E-posta</legend><p style="margin:0">${D.mail.provider ? `Bağlı: <b>${esc(D.mail.provider)}</b>, gönderen <b>${esc(D.mail.from)}</b>. Her e-posta ayrıca "E-posta kutusu"nda durumuyla görünür.` : 'E-posta servisi bağlı değil; e-postalar yalnızca "E-posta kutusu"na yazılır. Canlıda sunucuya <code>MAIL_PROVIDER</code> (resend, postmark veya brevo), <code>MAIL_API_KEY</code> ve <code>MAIL_FROM</code> ortam değişkenlerini ekleyin; alan adınızın SPF ve DKIM kayıtlarını servisin panelinden doğrulayın.'}</p></fieldset>
         <fieldset class="box full"><legend>Ödeme</legend><p style="margin:0">Şu an <b>demo ödeme</b> açık: müşteri "Pay securely" butonuna basınca sipariş ödenmiş sayılır. Şirket ve sanal POS hazır olunca iyzico veya PayTR bağlanacak.</p></fieldset>
         <div class="full row"><button class="btn">Ayarları kaydet</button><p class="err" id="se" role="alert" style="margin:0"></p></div>
+      </form>
+      <form id="pwf" class="form" novalidate autocomplete="on" style="margin-top:28px">
+        <fieldset class="box full"><legend>Admin şifresi</legend>
+          <input type="text" name="username" value="admin" autocomplete="username" hidden>
+          <div class="field"><label for="pw_cur">Mevcut şifre</label><input id="pw_cur" type="password" autocomplete="current-password" required></div>
+          <div class="field"><label for="pw_new">Yeni şifre (en az 10 karakter)</label><input id="pw_new" type="password" autocomplete="new-password" minlength="10" required></div>
+          <div class="field"><label for="pw_new2">Yeni şifre (tekrar)</label><input id="pw_new2" type="password" autocomplete="new-password" minlength="10" required></div>
+          <p class="note full" style="margin:0">Şifre değişince diğer cihazlardaki açık admin oturumları kapanır; bu cihazda oturumunuz açık kalır.</p>
+          <div class="full"><button class="btn" type="submit" id="pw_go">Şifreyi değiştir</button></div>
+        </fieldset>
       </form>`;
     },
   };
@@ -488,6 +498,8 @@
           <label class="check"><input type="checkbox" id="f_active" ${p.active ? 'checked' : ''}> Mağazada yayında</label>
           <label class="check"><input type="checkbox" id="f_feat" ${p.featured ? 'checked' : ''}> Ana vitrinde (dönen askı)</label>
           <label class="check"><input type="checkbox" id="f_new" ${p.is_new ? 'checked' : ''}> "Yeni" etiketi</label>
+          <label class="check" title="Siparişten sonra müşterinin ölçüsüne göre dikilir; ödemede müşteri cayma hakkı istisnasını onaylar ve ölçülerini yazar."><input type="checkbox" id="f_custom" ${p.custom ? 'checked' : ''}> Ölçüye özel üretim</label>
+          <label class="check" style="gap:8px">Üretim süresi <input type="number" id="f_lead" min="0" max="180" step="1" value="${esc(p.lead_days || '')}" placeholder="gün" style="width:76px;min-height:36px;padding:4px 8px"> gün</label>
         </div>
         <details class="pmore full"><summary>Diğer ayarlar</summary><div class="pgrid">
           <div class="field"><label for="f_tex">Doku</label>${sel('f_tex', { fur: 'Kürk', leather: 'Deri' }, p.texture)}</div>
@@ -532,6 +544,7 @@
     return `<div class="form" id="od"><div class="full ahead" style="margin:0"><h2 style="font-size:26px">${esc(o.no)} ${pill(o.status)}</h2><button class="lnk" type="button" id="odClose">Kapat</button></div>
       <div><p class="lbl" style="margin:0">Müşteri</p><dl class="det"><dt>Ad</dt><dd>${esc(c.name)}</dd><dt>E-posta</dt><dd>${esc(c.email)}</dd><dt>Telefon</dt><dd>${esc(c.phone)}</dd><dt>Adres</dt><dd>${esc(c.address)}<br>${esc(c.zip)} ${esc(c.city)}<br>${esc(ctry(c.country))}</dd><dt>Dil / para</dt><dd>${esc(LNG[o.lang] || o.lang)} / ${esc(o.currency)}</dd><dt>Tarih</dt><dd>${dt(o.created_at)}</dd><dt>Ödeme</dt><dd>${o.paid_at ? `<span class="ok">Ödendi, ${dt(o.paid_at)}</span>` : '<span class="warn">Bekliyor</span>'}</dd></dl></div>
       <div><p class="lbl" style="margin:0">Ürünler</p><table class="tbl"><tbody>${o.items.map((i) => `<tr><td>${esc(i.name)} <small class="muted">(${i.size === 'ONE' ? 'tek beden' : esc(i.size)})</small> ×${i.qty}</td><td class="num">${eur(i.price_eur * i.qty)}</td></tr>`).join('')}<tr><td>Ara toplam</td><td class="num">${eur(o.subtotal_eur)}</td></tr>${o.discount_eur ? `<tr><td>İndirim${o.coupon ? ` <span class="pill">${esc(o.coupon)}</span>` : ''}</td><td class="num ok">−${eur(o.discount_eur)}</td></tr>` : ''}<tr><td>Kargo <small class="muted">(${o.duty === 'DAP' ? 'vergiler kapıda' : 'vergiler dahil'})</small></td><td class="num">${o.shipping_eur ? eur(o.shipping_eur) : 'Ücretsiz'}</td></tr><tr><td><b>Toplam</b></td><td class="num"><b>${eur(o.total_eur)}</b>${o.currency !== 'EUR' ? `<br><small class="muted">${cm(o.total_cur, o.currency)} (müşteri)</small>` : ''}</td></tr></tbody></table>${o.reward ? `<p class="note">Teşekkür kuponu gönderildi: <b class="code">${esc(o.reward)}</b></p>` : ''}</div>
+      ${o.custom ? `<div class="full ogift ocustom"><b>✂ Ölçüye özel üretim</b>${o.custom.lead_days ? ` · yaklaşık ${o.custom.lead_days} gün` : ''}<p style="margin:6px 0 0">Müşteri cayma hakkı istisnasını ${esc(new Date(o.custom.ack_at).toLocaleString('tr-TR'))} tarihinde onayladı.</p>${o.custom.measure ? `<p style="margin:6px 0 0;white-space:pre-wrap"><b style="font-weight:500">Ölçüler / not:</b> ${esc(o.custom.measure)}</p>` : '<p class="muted" style="margin:6px 0 0">Ölçü yazılmadı — müşteriyle iletişime geçin.</p>'}</div>` : ''}
       ${o.gift?.wrap ? `<div class="full ogift"><b>🎁 Hediye paketi istendi</b>${o.gift.note ? `<p style="margin:6px 0 0">Kart notu: “${esc(o.gift.note)}”</p>` : ''}</div>` : ''}
       <div class="field"><label for="o_st">Durum</label><select id="o_st">${STATUS.map((s) => `<option ${s === o.status ? 'selected' : ''} ${o.status === 'İptal' && s !== 'İptal' ? 'disabled' : ''}>${s}</option>`).join('')}</select></div>
       <div class="field"><label for="o_tr">Kargo takip no</label><input id="o_tr" value="${esc(o.tracking)}" placeholder="DHL 1234567890"></div>
@@ -587,7 +600,7 @@
   function readForm() {
     if (!$('#pf')) return;
     const v = (id) => $('#' + id).value;
-    Object.assign(form, { tr_name: v('f_tr').trim(), tr_desc: v('f_trd').trim(), salon: v('f_salon'), type: v('f_type'), texture: v('f_tex'), color: v('f_color'), price_eur: v('f_price'), is_new: $('#f_new').checked, featured: $('#f_feat').checked, active: $('#f_active').checked });
+    Object.assign(form, { tr_name: v('f_tr').trim(), tr_desc: v('f_trd').trim(), salon: v('f_salon'), type: v('f_type'), texture: v('f_tex'), color: v('f_color'), price_eur: v('f_price'), is_new: $('#f_new').checked, featured: $('#f_feat').checked, active: $('#f_active').checked, custom: $('#f_custom').checked, lead_days: Math.max(0, Math.min(180, parseInt($('#f_lead').value, 10) || 0)) });
     form.sizes = $$('[data-sz]').map((el) => ({ size: el.value.trim().toUpperCase(), stock: Number($(`[data-st="${el.dataset.sz}"]`).value) || 0 }));
     for (const l of ['en', 'hr', 'ro']) form.i18n[l] = { name: v('n_' + l).trim(), mat: v('m_' + l).trim(), desc: v('d_' + l).trim(), color: v('c_' + l).trim() };
     form.i18n.tr = { name: form.tr_name, mat: v('f_trm').trim(), desc: form.tr_desc, color: v('f_cname').trim() };
@@ -1000,6 +1013,15 @@
     eposta() { $('#amain').onclick = (e) => { const r = e.target.closest('[data-mail]'); if (!r) return; openMail = +r.dataset.mail; draw(); }; },
     ayarlar() {
       heroImg = null;
+      $('#pwf').onsubmit = async (e) => {
+        e.preventDefault(); const cur = $('#pw_cur').value, nx = $('#pw_new').value, nx2 = $('#pw_new2').value, b = $('#pw_go');
+        if (nx.length < 10) return toast('Yeni şifre en az 10 karakter olmalı.');
+        if (nx !== nx2) return toast('Yeni şifreler birbiriyle aynı değil.');
+        b.disabled = true;
+        try { await api('/api/admin/password', { method: 'PUT', body: JSON.stringify({ current: cur, next: nx }) }); $('#pwf').reset(); toast('Şifre değiştirildi. Diğer cihazlardaki oturumlar kapandı.'); }
+        catch (ex) { toast(ex.data?.error || 'Şifre değiştirilemedi.'); }
+        b.disabled = false;
+      };
       $('#fx_auto').onchange = (e) => ['r_try', 'r_usd', 'r_ron'].forEach((id) => { $('#' + id).readOnly = e.target.checked; });
       $('#fx_now').onclick = async (e) => {
         const b = e.currentTarget; b.disabled = true; b.textContent = 'Güncelleniyor…';

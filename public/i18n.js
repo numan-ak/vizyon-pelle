@@ -489,6 +489,15 @@ window.VP_LANGS = { tr: { name: 'Türkçe', locale: 'tr-TR', cur: 'TRY' }, ...wi
   add('soundOff', 'Sesleri kapat', 'Turn sound off', 'Isključi zvuk', 'Oprește sunetul');
   add('toTop', 'Yukarı çık', 'Back to top', 'Na vrh', 'Sus');
   add('sound', 'Ses', 'Sound', 'Zvuk', 'Sunet');
+  add('customH', 'Ölçünüze özel dikilir', 'Made to your measurements', 'Šiva se po vašim mjerama', 'Croit pe măsurile dvs.');
+  add('customShort', 'Ölçüye özel', 'Made to measure', 'Po mjeri', 'Pe măsură');
+  add('leadDays', 'Yaklaşık {d} günde hazırlanır', 'Ready in about {d} days', 'Gotovo za otprilike {d} dana', 'Gata în aproximativ {d} zile');
+  add('customP', 'Bu parça siparişinizden sonra atölyemizde sizin için kesilip dikilir. Ölçülerinizi ödeme sayfasında yazabilir ya da görüntülü prova randevusu isteyebilirsiniz.', 'This piece is cut and sewn for you in our atelier after you order. You can add your measurements at checkout or ask for a video fitting.', 'Ovaj se komad nakon narudžbe kroji i šiva za vas u našem atelijeru. Mjere možete upisati pri plaćanju ili zatražiti probu putem videa.', 'Această piesă este croită și cusută pentru dvs. în atelierul nostru după comandă. Vă puteți scrie măsurile la finalizarea comenzii sau puteți cere o probă video.');
+  add('customAck', 'Ölçüme/isteğime göre özel üretilen ürünlerde cayma hakkının bulunmadığını kabul ediyorum (Mesafeli Sözleşmeler Yönetmeliği md. 15).', 'I understand that items made to my measurements or specifications cannot be returned under the right of withdrawal (EU Directive 2011/83, Art. 16(c)).', 'Razumijem da se za proizvode izrađene po mojim mjerama ili zahtjevima ne primjenjuje pravo na jednostrani raskid (Direktiva EU 2011/83, čl. 16.(c)).', 'Înțeleg că pentru produsele realizate după măsurile sau specificațiile mele nu se aplică dreptul de retragere (Directiva UE 2011/83, art. 16 lit. c).');
+  add('measureH', 'Ölçüleriniz ve notunuz', 'Your measurements and notes', 'Vaše mjere i napomene', 'Măsurile și notele dvs.');
+  add('measurePh', 'Boy, göğüs, bel, kalça, kol boyu (cm) — ya da “görüntülü prova istiyorum”', 'Height, chest, waist, hips, sleeve (cm) — or “I would like a video fitting”', 'Visina, prsa, struk, bokovi, rukav (cm) — ili „želim probu putem videa”', 'Înălțime, bust, talie, șolduri, mânecă (cm) — sau „aș dori o probă video”');
+  add('customNeed', 'Ölçüye özel parça için onay kutusunu işaretleyin.', 'Please tick the box for the made-to-measure piece.', 'Označite okvir za komad po mjeri.', 'Bifați căsuța pentru piesa pe măsură.');
+  add('apptLive', 'Canlı görüntülü prova', 'Live video fitting', 'Proba uživo putem videa', 'Probă live prin video');
   add('undo', 'Geri al', 'Undo', 'Poništi', 'Anulează');
   add('removedX', '{x} sepetten çıkarıldı.', '{x} was removed from your bag.', '{x} uklonjen je iz košarice.', '{x} a fost scos din coș.');
   add('bagSuggest', 'Size önerilerimiz', 'You may like', 'Možda će vam se svidjeti', 'V-ar putea plăcea');
