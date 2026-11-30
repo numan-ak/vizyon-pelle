@@ -24,11 +24,11 @@ Luxury fur is bought on feel and light, and a grid of thumbnails shows neither. 
 
 | | |
 |---|---|
-| <img src="docs/media/intro.gif" alt="Intro: a fox tail writes the logo in fur" width="100%"> | **The logo is written in fur.** A fox tail writes "VİZYON PELLE" strand by strand while the site loads. The tail moves with real loading progress (fonts, images, `load`), so the intro doubles as the loading screen. |
+| <img src="docs/media/intro.gif" alt="Intro: a fox tail writes the logo in fur" width="100%"> | **The logo is written in fur.** On the second hero slide a fox tail writes "VİZYON PELLE" strand by strand, then the strands fly together into a fox portrait. |
 | <img src="docs/media/aski-avize.gif" alt="Rotating rack and chandelier" width="100%"> | **The rack turns and the light follows.** Drag the 3D rack and the chandelier goes dark and the pieces dim. Release it and the front piece settles, the chandelier lights up, the coat brightens on the same curve, and a contact shadow falls under its hem. |
 | <img src="docs/media/salon.jpg" alt="Fur salon with spotlight rack" width="100%"> | **Every salon is a stage.** Fur, leather, accessories and new season each get a dark atelier rail with a travelling spotlight. Touching a piece puts the light on it. |
-| <img src="docs/media/tema-yilbasi.gif" alt="New Year theme" width="100%"> | **The site dresses for the occasion.** New Year, Valentine's, Mother's Day and Black Friday switch on from the admin, either by hand or on a schedule. Each brings ornaments on the chandelier, a light chain on the rack, falling snow or hearts, theme colours, a welcome screen, a gift edit and a linked campaign. |
-| <img src="docs/media/404-altin-toz.gif" alt="404 made of gold dust" width="100%"> | **Even the 404 is touchable.** Thousands of gold particles spell "404"; brush them and they scatter, let go and they spring back. The footer logo is a faceted, diamond-white canvas with a passing light sweep. |
+| <img src="docs/media/tema-yilbasi.gif" alt="New Year theme" width="100%"> | **The site dresses for the occasion.** New Year, Valentine's, Mother's Day and Black Friday switch on by themselves every year on their dates (Mother's Day and Black Friday are recalculated yearly), or by hand from the admin. Each brings ornaments on the chandelier, a light chain on the rack, falling snow or hearts, theme colours, a welcome screen, a gift edit and a linked campaign. |
+| <img src="docs/media/404-altin-toz.gif" alt="404 made of gold dust" width="100%"> | **Even the 404 is touchable.** Thousands of gold particles spell "404"; brush them and they scatter, let go and they spring back. |
 
 <img src="docs/media/temalar.jpg" alt="New Year, Valentine's and Black Friday themes" width="100%">
 
@@ -55,7 +55,7 @@ Luxury fur is bought on feel and light, and a grid of thumbnails shows neither. 
  ┌───────────────────────────┐             ┌────────────────────────────────┐
  │ store.js   SPA router     │  JSON API   │ server.js   routes, auth, SEO  │
  │ fur.js     Canvas effects │ ◄─────────► │ lib/db.js   node:sqlite (WAL)  │
- │ sound.js   Web Audio      │             │ lib/rates   TCMB + ECB rates   │
+ │ theme.js   Dark/light     │             │ lib/rates   TCMB + ECB rates   │
  │ admin.js   iOS-style panel│             │ lib/cutout  Photoroom/remove.bg│
  └───────────────────────────┘             │ lib/translate  DeepL           │
                                            │ lib/mailer  Resend/Postmark/…  │
@@ -65,11 +65,11 @@ Luxury fur is bought on feel and light, and a grid of thumbnails shows neither. 
 | Decision | Why |
 |---|---|
 | Zero dependencies | Nothing to install, audit or update; `npm start` runs on a bare Node install and the attack surface stays small |
-| `node:sqlite` | A single-file database with WAL; backup means copying one folder |
+| `node:sqlite` | A single-file database with WAL; daily snapshots and a one-click full backup (database + images) from the admin |
 | Vanilla SPA, no framework | Full control over animation timing and bundle size; every page is a plain function |
-| Canvas 2D for fur, dust and diamonds | Thousands of strands or particles in one draw call per colour bucket; frame-rate caps and pause when off-screen keep it at 60 fps |
+| Canvas 2D for fur and dust | Thousands of strands or particles in one draw call per colour bucket; frame-rate caps and pause when off-screen keep it at 60 fps |
 | Server-rendered meta and JSON-LD | Each page gets its own title, description and structured data for search engines without server-side rendering the whole UI |
-| Web Audio synthesis | No audio files to download; every sound is generated on demand and only after the visitor turns sound on |
+| Self-hosted fonts | Cardo and Inter, subset to Latin, Turkish, Croatian and Romanian and served from our own server; no request to Google |
 | `prefers-reduced-motion` everywhere | Every animation has a still fallback |
 
 ## Admin panel
@@ -116,8 +116,6 @@ Full setup guide (Turkish): [docs/KURULUM.md](docs/KURULUM.md)
 ## Limitations
 
 - Payments run in demo mode until the iyzico or PayTR integration goes live.
-- Legal texts are drafts awaiting legal review.
-- Fonts load from Google Fonts for now; self-hosting them is planned for EU privacy.
 - Product photos, prices and orders in the screenshots are sample data.
 
 ## Roadmap
@@ -127,7 +125,8 @@ Full setup guide (Turkish): [docs/KURULUM.md](docs/KURULUM.md)
 - [x] Occasion themes, gift wrapping, campaigns
 - [x] Four languages, four currencies, automatic rates
 - [ ] Payment provider (iyzico / PayTR, 3-D Secure, EUR collection)
-- [ ] Self-hosted fonts
+- [x] Self-hosted fonts, cookie consent and cookieless visit statistics
+- [x] Showcase mode (exhibition without checkout) and FAQ
 - [ ] Made-to-measure order flow and video fitting appointments
 - [ ] Wishlist and gift cards
 

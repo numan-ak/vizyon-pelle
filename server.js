@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
+import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { openDb, parseRow, parseOrder, parseCoupon, parseCampaign, getSettings, cryptoToken } from './lib/db.js';
@@ -45,7 +46,7 @@ const SALONS = ['mink', 'leather', 'accessories', 'new'];
 const TYPES = ['coat', 'jacket', 'vest', 'stole', 'hat', 'bag'];
 
 /* ---------------- helpers ---------------- */
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.wav': 'audio/wav', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml' };
+const MIME = { '.woff': 'font/woff', '.woff2': 'font/woff2', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.wav': 'audio/wav', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml' };
 const SEC = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
@@ -53,7 +54,7 @@ const SEC = {
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), usb=()',
   'Cross-Origin-Opener-Policy': 'same-origin',
   ...(HTTPS ? { 'Strict-Transport-Security': 'max-age=31536000; includeSubDomains' } : {}),
-  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-src https://www.google.com https://maps.google.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-src https://www.google.com https://maps.google.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
 };
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const now = () => new Date().toISOString();
@@ -219,6 +220,50 @@ function mail(to, subject, html, lang = 'tr') {
 }
 const money = (n, cur) => new Intl.NumberFormat(cur === 'RON' ? 'ro-RO' : cur === 'TRY' ? 'tr-TR' : cur === 'USD' ? 'en-US' : 'en-IE', { style: 'currency', currency: cur, maximumFractionDigits: 0 }).format(n);
 
+/* ---------------- yedekleme ----------------
+   1) Her gün veritabanının anlık kopyası DATA_DIR/backups içine alınır (son 14 gün tutulur). Yanlış silme ya da bozulmaya karşı.
+   2) Admin > Ayarlar > Yedekleme: veritabanı (.db) ya da tam yedek (veritabanı + görseller, .tar.gz) indirilebilir.
+   3) E-posta servisi bağlıysa ve BACKUP_EMAIL ayarlıysa her pazartesi veritabanı yedeği o adrese ek olarak gönderilir (sunucu dışı kopya). */
+const BACKUPS = path.join(DATA, 'backups');
+const dayTR = () => new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
+function snapshot(file) { try { fs.rmSync(file, { force: true }); } catch {} db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`); return file; }
+function dailyBackup() {
+  try {
+    fs.mkdirSync(BACKUPS, { recursive: true });
+    const f = path.join(BACKUPS, `vizyon-${dayTR()}.db`);
+    if (!fs.existsSync(f)) snapshot(f);
+    const all = fs.readdirSync(BACKUPS).filter((x) => /^vizyon-\d{4}-\d{2}-\d{2}\.db$/.test(x)).sort();
+    all.slice(0, Math.max(0, all.length - 14)).forEach((x) => fs.rmSync(path.join(BACKUPS, x), { force: true }));
+    const to = (process.env.BACKUP_EMAIL || '').trim(), marker = path.join(BACKUPS, '.mailed');
+    const week = `${dayTR().slice(0, 4)}-W${Math.ceil(((Date.now() + 3 * 3600_000) / 864e5 + 4) / 7)}`;
+    if (mailLive && EMAIL_OK.test(to) && new Date(Date.now() + 3 * 3600_000).getUTCDay() === 1 && (fs.existsSync(marker) ? fs.readFileSync(marker, 'utf8') : '') !== week) {
+      const gz = zlib.gzipSync(fs.readFileSync(f));
+      if (gz.length < 9 * 1024 * 1024) deliver(to, `Vizyon Pelle haftalık yedek ${dayTR()}`, layout(`Haftalık veritabanı yedeği ekte (${(gz.length / 1024).toFixed(0)} KB). Görseller bu e-postada yoktur; tam yedeği Admin > Ayarlar > Yedekleme'den indirebilirsiniz.`), [{ name: `vizyon-${dayTR()}.db.gz`, content: gz.toString('base64'), type: 'application/gzip' }]).then((r) => { if (r === 'gönderildi') fs.writeFileSync(marker, week); console.log('[yedek] e-posta:', r); });
+    }
+  } catch (e) { console.error('[yedek]', e.message); }
+}
+setTimeout(dailyBackup, 30_000).unref?.(); setInterval(dailyBackup, 3 * 3600_000).unref?.();
+// Basit tar yazıcı (ustar): harici paket olmadan dosyaları tek arşivde akıtır
+function tarHeader(name, size, mtime) {
+  const h = Buffer.alloc(512), w = (s, off, len) => h.write(String(s).slice(0, len), off, len, 'utf8'), o = (n, len) => n.toString(8).padStart(len - 1, '0') + '\0';
+  w(name, 0, 100); w(o(0o644, 8), 100, 8); w(o(0, 8), 108, 8); w(o(0, 8), 116, 8); w(o(size, 12), 124, 12); w(o(Math.floor(mtime / 1000), 12), 136, 12);
+  h.fill(' ', 148, 156); w('0', 156, 1); w('ustar\0', 257, 6); w('00', 263, 2);
+  let sum = 0; for (const b of h) sum += b; w(sum.toString(8).padStart(6, '0') + '\0 ', 148, 8);
+  return h;
+}
+function sendBackup(res, full) {
+  const tmp = path.join(os.tmpdir(), `vp-${Date.now()}.db`); snapshot(tmp);
+  const stamp = dayTR();
+  if (!full) { res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="vizyon-${stamp}.db"`, 'Cache-Control': 'no-store' }); return fs.createReadStream(tmp).on('close', () => fs.rmSync(tmp, { force: true })).pipe(res); }
+  res.writeHead(200, { 'Content-Type': 'application/gzip', 'Content-Disposition': `attachment; filename="vizyon-yedek-${stamp}.tar.gz"`, 'Cache-Control': 'no-store' });
+  const gz = zlib.createGzip({ level: 6 }); gz.pipe(res);
+  const add = (name, file) => { const st = fs.statSync(file); gz.write(tarHeader(name, st.size, st.mtimeMs)); gz.write(fs.readFileSync(file)); const pad = (512 - (st.size % 512)) % 512; if (pad) gz.write(Buffer.alloc(pad)); };
+  add('vizyon.db', tmp); fs.rmSync(tmp, { force: true });
+  for (const f of fs.existsSync(UPLOADS) ? fs.readdirSync(UPLOADS) : []) { const fp = path.join(UPLOADS, f); if (fs.statSync(fp).isFile()) add('uploads/' + f, fp); }
+  gz.end(Buffer.alloc(1024));
+}
+const backupList = () => (fs.existsSync(BACKUPS) ? fs.readdirSync(BACKUPS).filter((x) => x.endsWith('.db')).sort().reverse().map((x) => ({ name: x, size: fs.statSync(path.join(BACKUPS, x)).size })) : []);
+
 /* ---------------- auth ---------------- */
 const hashPw = (pw, salt) => crypto.scryptSync(pw, salt, 64).toString('hex');
 // Herkese açık bir adreste ilk açan kişi admin şifresini belirlemesin: ADMIN_PASSWORD verilirse (en az 10 karakter)
@@ -255,6 +300,7 @@ function publicProduct(p, camps = campaigns(), at = now()) {
 /* Site içi arama istatistiği: kelime + dil başına sayım. Aynı IP aynı kelimeyi saatte bir kez sayar.
    Sık arananlar yalnızca sonuç veren ve en az 2 kez aranan, gizlenmemiş kelimelerden çıkar (son 120 gün). */
 const SEEN = new Map();
+const VSALT = { day: '', salt: '', seen: new Set() };
 const normTerm = (q) => String(q || '').normalize('NFC').toLocaleLowerCase('tr').replace(/[^\p{L}\p{N}' -]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
 function popular() {
   const since = new Date(Date.now() - 120 * 864e5).toISOString(), out = {};
@@ -262,11 +308,11 @@ function popular() {
   return out;
 }
 function catalog(preview = null) {
-  const s = settings(), camps = campaigns(), at = now();
+  const s = settings(), at = now(), show = saleOf(s).mode === 'showcase', camps = show ? [] : campaigns(); // sergide indirim/kampanya yok: liste fiyatı
   const products = db.prepare('SELECT * FROM products WHERE active = 1 ORDER BY sort, created_at').all().map(parseRow).map((p) => publicProduct(p, camps, at));
   const banners = camps.filter((c) => isLive(c, at) && c.banner).map((c) => ({ pct: c.pct, title: c.title, ends: c.ends }));
   const sh = s.shipping || {};
-  return { products, popular: popular(), instagram: IG.feed(8), settings: { sale: saleOf(s), store: s.store, company: s.company, rates: s.rates, shipping: { days: sh.days, insured: true, zones: zonesOf(s), blocked: sh.blocked || [] }, geo: { eu: EU, europe: EUROPE, vat: VAT, all: COUNTRIES.filter((c) => !(sh.blocked || []).includes(c)) }, campaigns: banners, sizechart: s.sizechart, hero: s.hero, payment: { provider: s.payment?.provider || 'demo' }, salonOrder: s.salonOrder || {}, occasion: (() => { const o = preview ? { id: preview, ...occasionsOf(s).list[preview] } : occasionNow(s, at); return o ? { id: o.id, banner: o.banner, ends: o.to || '', sound: o.sound, heroTitle: o.heroTitle, heroText: o.heroText, picks: o.picks } : null; })(), gift: occasionsOf(s).gift.enabled } };
+  return { products, popular: popular(), instagram: IG.feed(8), settings: { sale: saleOf(s), ga: /^G-[A-Z0-9]{4,14}$/.test(s.analytics?.ga || '') ? s.analytics.ga : '', store: s.store, company: s.company, rates: s.rates, shipping: { days: sh.days, insured: true, zones: zonesOf(s), blocked: sh.blocked || [] }, geo: { eu: EU, europe: EUROPE, vat: VAT, all: COUNTRIES.filter((c) => !(sh.blocked || []).includes(c)) }, campaigns: banners, sizechart: s.sizechart, hero: s.hero, payment: { provider: s.payment?.provider || 'demo' }, salonOrder: s.salonOrder || {}, occasion: (() => { const o = preview ? { id: preview, ...occasionsOf(s).list[preview] } : occasionNow(s, at); return o ? { id: o.id, banner: o.banner, ends: o.to || '', sound: o.sound, heroTitle: o.heroTitle, heroText: o.heroText, picks: o.picks } : null; })(), gift: occasionsOf(s).gift.enabled } };
 }
 
 /* ---------------- SEO head ---------------- */
@@ -281,7 +327,7 @@ const LEGAL_PAGES = ['imprint', 'terms', 'privacy', 'withdrawal', 'shipping', 'a
 // İstemcideki yönlendirmenin aynısı: bilinmeyen adres gerçek 404 durum kodu alır (arama motoru "soft 404" görmez).
 function knownRoute(rest) {
   rest = rest.replace(/\/$/, '');
-  if (['', 'shop', 'visit', 'checkout', 'withdraw'].includes(rest)) return true;
+  if (['', 'shop', 'visit', 'faq', 'checkout', 'withdraw'].includes(rest)) return true;
   let m;
   if ((m = rest.match(/^salon\/([a-z]+)$/))) return SALONS.includes(m[1]);
   if ((m = rest.match(/^legal\/([a-z]+)$/))) return LEGAL_PAGES.includes(m[1]);
@@ -305,11 +351,17 @@ function renderStore(req, res, lang, rest, forceStatus) {
   if (ok && sm) { const n = (I18N.VP_SALONS?.[sm[1]]?.[lang] || [])[0]; if (n) { title = `${n} — Vizyon Pelle`; desc = (I18N.VP_SALONS[sm[1]][lang][1] || desc) + ' ' + SEO[lang][1].split('. ').slice(-1)[0]; crumbs.push([n, `${host}/${lang}/${rest}`]); } }
   if (ok && rest === 'shop') title = `${ui('shopAll', lang)} — Vizyon Pelle`;
   if (ok && rest === 'visit') title = `${ui('visitH', lang)} — Vizyon Pelle`;
+  if (ok && rest === 'faq') { // SSS: Google'da soru-cevap olarak görünebilir (FAQPage)
+    const show = saleOf().mode === 'showcase', days = settings().shipping?.days || '3–6';
+    const list = (I18N.VP_FAQ?.[lang] || I18N.VP_FAQ?.en || []).filter((x) => !x.shop || !show);
+    title = `${ui('faqH', lang)} — Vizyon Pelle`; desc = ui('faqP', lang);
+    extra += ld({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: list.map((x) => ({ '@type': 'Question', name: x.q, acceptedAnswer: { '@type': 'Answer', text: x.a.replace('{days}', days) } })) });
+  }
   if (ok && lm) title = `${ui('l_' + lm[1], lang)} — Vizyon Pelle`;
   if (m && ok) {
     const p = parseRow(db.prepare('SELECT * FROM products WHERE slug = ? AND active = 1').get(m[1]));
     if (p) {
-      const pp = publicProduct(p);
+      const pp = publicProduct(p, saleOf().mode === 'showcase' ? [] : campaigns());
       const t = lang === 'tr' ? { name: p.tr_name, desc: p.tr_desc, mat: p.i18n.tr?.mat } : { ...p.i18n.tr, ...Object.fromEntries(Object.entries(p.i18n[lang] || {}).filter(([, v]) => v)) };
       title = `${t.name || p.tr_name} — Vizyon Pelle`;
       desc = t.desc || desc;
@@ -362,7 +414,7 @@ function sitemap(req) {
   const host = siteBase(req);
   const prods = db.prepare('SELECT slug, images, tr_name, updated_at FROM products WHERE active = 1 ORDER BY sort').all();
   const latest = prods.reduce((a, r) => (r.updated_at > a ? r.updated_at : a), '2026-01-01');
-  const rows = [['', latest, []], ['shop', latest, []], ['visit', '', []], ...SALONS.map((x) => ['salon/' + x, latest, []]), ...LEGAL_PAGES.map((x) => ['legal/' + x, '', []]), ...prods.map((r) => ['p/' + r.slug, r.updated_at, JSON.parse(r.images).map((f) => [f, r.tr_name])])];
+  const rows = [['', latest, []], ['shop', latest, []], ['visit', '', []], ['faq', '', []], ...SALONS.map((x) => ['salon/' + x, latest, []]), ...LEGAL_PAGES.map((x) => ['legal/' + x, '', []]), ...prods.map((r) => ['p/' + r.slug, r.updated_at, JSON.parse(r.images).map((f) => [f, r.tr_name])])];
   const urls = rows.flatMap(([r, mod, imgs]) => LANGS.map((l) => `<url><loc>${esc(`${host}/${l}/${r}`)}</loc>${mod ? `<lastmod>${mod.slice(0, 10)}</lastmod>` : ''}${LANGS.map((x) => `<xhtml:link rel="alternate" hreflang="${x}" href="${esc(`${host}/${x}/${r}`)}"/>`).join('')}<xhtml:link rel="alternate" hreflang="x-default" href="${esc(`${host}/tr/${r}`)}"/>${imgs.map(([f]) => `<image:image><image:loc>${esc(`${host}/uploads/${f}`)}</image:loc></image:image>`).join('')}</url>`));
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">${urls.join('')}</urlset>`;
 }
@@ -554,6 +606,25 @@ async function api(req, res, url) {
     } catch (e) { if (e.client) return json(res, 400, { error: e.client, id: e.id, size: e.size }); throw e; }
   }
   // Gelince haber ver
+  /* Çerezsiz ziyaret sayacı: kimlik, çerez ya da IP saklanmaz. Günlük sayfa görüntüleme (yol başına), günlük ziyaretçi
+     (aynı IP+tarayıcı o gün bir kez; yalnız bellekte, tuzlu özet olarak, gün değişince silinir) ve gelinen site (yalnız alan adı). */
+  if (p === '/api/hit' && m === 'POST') {
+    if (limited(req, 'hit', 300, 600_000)) return send(res, 204, '');
+    const b = await readBody(req, 2_000).catch(() => ({})), day = new Date(Date.now() + TRT).toISOString().slice(0, 10); // İstanbul günü
+    const path0 = String(b.p || '').slice(0, 120).replace(/[?#].*$/, '').replace(/^\/(tr|en|hr|ro)(?=\/|$)/, '') || '/';
+    if (!/^\/[a-z0-9\/-]*$/.test(path0) || /^\/(checkout|order\/|withdraw)/.test(path0)) return send(res, 204, '');
+    db.prepare('INSERT INTO visits (day, path, n) VALUES (?, ?, 1) ON CONFLICT(day, path) DO UPDATE SET n = n + 1').run(day, path0);
+    if (VSALT.day !== day) { VSALT.day = day; VSALT.salt = crypto.randomBytes(16).toString('hex'); VSALT.seen = new Set(); }
+    const vk = crypto.createHash('sha256').update(VSALT.salt + ipOf(req) + (req.headers['user-agent'] || '')).digest('base64').slice(0, 16);
+    if (!VSALT.seen.has(vk)) {
+      VSALT.seen.add(vk); const mob = /Mobi|Android|iPhone/i.test(req.headers['user-agent'] || '') ? 1 : 0;
+      db.prepare('INSERT INTO visitors (day, n, mobile) VALUES (?, 1, ?) ON CONFLICT(day) DO UPDATE SET n = n + 1, mobile = mobile + excluded.mobile').run(day, mob);
+      let host = ''; try { host = b.r ? new URL(String(b.r)).hostname.replace(/^www\./, '').slice(0, 80) : ''; } catch {}
+      const own = (() => { try { return new URL(SITE_URL || 'http://x').hostname.replace(/^www\./, ''); } catch { return ''; } })();
+      if (host && host !== own && host !== String(req.headers.host || '').split(':')[0]) db.prepare('INSERT INTO referrers (day, host, n) VALUES (?, ?, 1) ON CONFLICT(day, host) DO UPDATE SET n = n + 1').run(day, host);
+    }
+    return send(res, 204, '');
+  }
   if (p === '/api/search-log' && m === 'POST') {
     if (limited(req, 'srch', 40, 600_000)) return json(res, 200, { ok: true }); // sessizce yok say
     const b = await readBody(req, 2_000), term = normTerm(b.q), lang = LANGS.includes(b.lang) ? b.lang : 'tr', hits = Math.max(0, Math.min(999, Number(b.hits) || 0));
@@ -677,6 +748,16 @@ async function api(req, res, url) {
       campaigns: (() => { const o = occasionNow(); return campaignsRaw().map((c) => ({ ...c, occ: o?.campaign === String(c.id) ? o.id : '' })); })(),
       occasions: { ...occasionsOf(), now: occasionNow()?.id || '', next: Object.fromEntries(OCC_IDS.map((k) => [k, occAutoRange(k)])) },
       salonOrder: settings().salonOrder || {},
+      backups: { list: backupList(), mail: !!(mailLive && EMAIL_OK.test((process.env.BACKUP_EMAIL || '').trim())), to: (process.env.BACKUP_EMAIL || '').trim() },
+      stats: (() => {
+        const since = new Date(Date.now() + TRT - 29 * 864e5).toISOString().slice(0, 10), prev = new Date(Date.now() + TRT - 59 * 864e5).toISOString().slice(0, 10);
+        const days = db.prepare('SELECT day, n, mobile FROM visitors WHERE day >= ? ORDER BY day').all(since);
+        const pv = db.prepare('SELECT SUM(n) AS n FROM visits WHERE day >= ?').get(since)?.n || 0;
+        const prevV = db.prepare('SELECT SUM(n) AS n FROM visitors WHERE day >= ? AND day < ?').get(prev, since)?.n || 0;
+        const top = db.prepare("SELECT path, SUM(n) AS n FROM visits WHERE day >= ? AND path LIKE '/p/%' GROUP BY path ORDER BY n DESC LIMIT 6").all(since);
+        const refs = db.prepare('SELECT host, SUM(n) AS n FROM referrers WHERE day >= ? GROUP BY host ORDER BY n DESC LIMIT 6').all(since);
+        return { days, pv, prevV, top, refs };
+      })(),
       coupons: db.prepare('SELECT * FROM coupons ORDER BY created_at DESC').all().map(parseCoupon),
       alerts: db.prepare('SELECT * FROM stock_alerts ORDER BY created_at DESC').all(),
       searches: db.prepare('SELECT * FROM searches ORDER BY n DESC, last_at DESC LIMIT 60').all(),
@@ -900,6 +981,19 @@ async function api(req, res, url) {
     if (onIds.length > 1) { const keep = onIds.find((k) => !cur.list[k].on) || onIds[0]; onIds.forEach((k) => { if (k !== keep) list[k].on = false; }); }
     saveSetting('occasions', { list, gift: { enabled: b.gift ? b.gift.enabled !== false : cur.gift.enabled } });
     return json(res, 200, { ok: true, now: occasionNow()?.id || '' });
+  }
+  if (p === '/api/admin/backup' && m === 'GET') return sendBackup(res, url.searchParams.get('full') === '1');
+  if (p === '/api/admin/mail-test' && m === 'POST') {
+    const to = settings().store.email; if (!EMAIL_OK.test(to || '')) return fail(res, 400, 'Önce Ayarlar\'a geçerli bir mağaza e-postası girin.');
+    if (!mailLive) return fail(res, 400, 'E-posta servisi bağlı değil (MAIL_PROVIDER ve MAIL_API_KEY).');
+    const r = await deliver(to, 'Vizyon Pelle test e-postası', layout('Bu bir test e-postasıdır. Bunu görüyorsanız sipariş, stok ve cayma bildirimleri de gelecektir.', { site: SITE_URL }));
+    return r === 'gönderildi' ? json(res, 200, { ok: true, to }) : fail(res, 400, `Gönderilemedi (${r}). Anahtarı ve gönderen adresinin serviste doğrulandığını kontrol edin.`);
+  }
+  if (p === '/api/admin/analytics' && m === 'PUT') {
+    const b = await readBody(req, 1_000), ga = String(b.ga || '').trim().toUpperCase();
+    if (ga && !/^G-[A-Z0-9]{4,14}$/.test(ga)) return fail(res, 400, 'Ölçüm kimliği "G-" ile başlamalı (ör. G-AB12CD34EF).');
+    db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run('analytics', JSON.stringify({ ga }));
+    return json(res, 200, { ok: true, ga });
   }
   if (p === '/api/admin/sale' && m === 'PUT') {
     const b = await readBody(req, 2_000);

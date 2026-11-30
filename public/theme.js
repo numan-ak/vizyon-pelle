@@ -12,7 +12,4 @@
   }
   h.setAttribute('data-mode', m);
   var tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.setAttribute('content', m === 'dark' ? '#0e0a08' : '#fcfbf9');
-  try {
-    if (!sessionStorage.getItem('vp-intro') && /^\/((tr|en|hr|ro)\/?)?$/.test(location.pathname)) h.classList.add('vp-intro-on');
-  } catch (e) {}
 })();

@@ -21,7 +21,6 @@
   // ülke adları: tarayıcının kendi dil verisinden (dünyadaki tüm ülkeler, 4 dilde)
   const DN = new Map();
   const cname = (c) => { let d = DN.get(lang); if (!d) { try { d = new Intl.DisplayNames([LG[lang].locale], { type: 'region' }); } catch { d = null; } DN.set(lang, d); } return window.VP_COUNTRIES[c]?.[lang] || d?.of(c) || c; };
-  const snd = (n) => window.VPSound?.play(n);
   // kur ve yuvarlama sunucuyla aynı: TL 100'lük, RON ve USD 10'luk, EUR tam sayı
   const STEP = { TRY: 100, RON: 10, USD: 10, EUR: 1 };
   const rateOf = (c) => (c === 'EUR' ? 1 : Number(C?.settings?.rates?.[c]) || { TRY: 55, RON: 5, USD: 1.08 }[c] || 1);
@@ -81,7 +80,7 @@
     if (u.pathname === location.pathname && u.hash) return; // sayfa içi bağlantı
     e.preventDefault(); closeD(); closeMenu();
     // aynı modelin başka rengi: sayfa yerinde kalır (kaydırma korunur), yalnız görsel yumuşakça yeni renge döner, seçili beden taşınır
-    if (a.closest('.pvsw')) { if (a.classList.contains('on')) return; varSwitch = { y: scrollY, size: pSel }; document.documentElement.classList.add('vt-var'); snd('slide'); transition(() => { history.replaceState({}, '', u.pathname); render(); }, null); return; }
+    if (a.closest('.pvsw')) { if (a.classList.contains('on')) return; varSwitch = { y: scrollY, size: pSel }; document.documentElement.classList.add('vt-var'); transition(() => { history.replaceState({}, '', u.pathname); render(); }, null); return; }
     const morph = /^\/[a-z]{2}\/p\//.test(u.pathname) ? a.querySelector('.ca, .art, .tart, .mfig, img') : null;
     go(u.pathname + u.search, false, morph);
   });
@@ -100,6 +99,7 @@
     else if ((m = rest.match(/^salon\/([a-z]+)$/))) cleanup = salonPage(m[1]);
     else if (rest === 'shop') cleanup = shop();
     else if (rest === 'visit') cleanup = visit();
+    else if (rest === 'faq') cleanup = faq();
     else if ((m = rest.match(/^p\/([a-z0-9-]+)$/))) cleanup = product(m[1]);
     else if (rest === 'checkout') cleanup = SHOW() ? shop() : checkout();
     else if ((m = rest.match(/^order\/(VP-\d+)$/))) cleanup = order(m[1], new URLSearchParams(location.search).get('k'));
@@ -111,6 +111,7 @@
     if (!firstRender && !RM && !document.startViewTransition) V.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 650, easing: 'cubic-bezier(.2,.7,.2,1)' });
     updateMast();
     reveal();
+    track();
     if (rest === '') requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.add('snap'))); // yalnızca ana sayfada
     firstRender = false;
   }
@@ -175,15 +176,14 @@
     $$('[data-home]').forEach((a) => { a.href = href(''); });
     locPaint();
     modeBtn();
-    sndBtn();
     if ($('#menuPanel').hidden) $('#burger').setAttribute('aria-label', t('menu')); // yazı gizli, ekran okuyucu için ad
     $('#srchBtn').setAttribute('aria-label', t('search')); $('#srchBtn').title = `${t('search')} (/)`;
     $('#toTop').setAttribute('aria-label', t('toTop')); $('#toTop .ftip').textContent = t('toTop');
     $('#menuNav').innerHTML = navLinks(rest);
     const st = S().store;
-    $('#menuService').innerHTML = `<a href="${href('visit')}">${t('visitH')}</a><a href="https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">${t('apptH')}</a>${SHOW() ? '' : `<a href="${href('legal/shipping')}">${t('l_shipping')}</a><a href="${href('legal/withdrawal')}">${t('l_withdrawal')}</a><a href="${href('withdraw')}">${t('withdrawBtn')}</a>`}<a href="mailto:${esc(st.email)}">${esc(st.email)}</a>`;
+    $('#menuService').innerHTML = `<a href="${href('visit')}">${t('visitH')}</a><a href="${href('faq')}">${t('faqH')}</a><a href="https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">${t('apptH')}</a>${SHOW() ? '' : `<a href="${href('legal/shipping')}">${t('l_shipping')}</a><a href="${href('legal/withdrawal')}">${t('l_withdrawal')}</a><a href="${href('withdraw')}">${t('withdrawBtn')}</a>`}<a href="mailto:${esc(st.email)}">${esc(st.email)}</a>`;
     $('#menuPanel').setAttribute('aria-label', t('menu'));
-    $('#flinks').innerHTML = (SHOW() ? ['imprint', 'privacy', 'cookies', 'accessibility'] : ['imprint', 'terms', 'privacy', 'withdrawal', 'shipping', 'accessibility', 'cookies']).map((k) => `<a href="${href('legal/' + k)}">${t('l_' + k)}</a>`).join('');
+    $('#flinks').innerHTML = `<a href="${href('faq')}">${t('faqH')}</a>` + (SHOW() ? ['imprint', 'privacy', 'cookies', 'accessibility'] : ['imprint', 'terms', 'privacy', 'withdrawal', 'shipping', 'accessibility', 'cookies']).map((k) => `<a href="${href('legal/' + k)}">${t('l_' + k)}</a>`).join('') + (S().ga ? `<a href="#" class="ckopen">${t('ckPrefs')}</a>` : '');
     $('#wdLink').href = href('withdraw');
     ['#dClose', '#zClose'].forEach((s) => $(s).setAttribute('aria-label', t('close')));
     { // footer iletişim: üç düğme (WhatsApp, Instagram, e-posta) + ayrı butik bloğu
@@ -214,8 +214,8 @@
   function announce() {
     const z = zone(guessCountry());
     const sale = (S().campaigns || []).map((c) => t('annSale', { title: c.title?.[lang] || t('saleDefault'), pct: c.pct }));
-    const om = occMsg(); $('#announce').classList.toggle('occ', !!om);
-    const msgs = (SHOW() ? [om, t('announce3')] : [om, ...sale, t('announce1'), z.fee ? (z.free ? t('annFree', { amount: money(conv(z.free)) }) : '') : t('annFreeAll'), t('announce2'), t('announce3')]).filter(Boolean);
+    const om0 = occMsg(), om = SHOW() ? '' : om0; $('#announce').classList.toggle('occ', !!om0); // sergide hediye paketi gibi satış mesajı yok, tema rengi kalır
+    const msgs = (SHOW() ? [t('annShow'), t('announce3')] : [om, ...sale, t('announce1'), z.fee ? (z.free ? t('annFree', { amount: money(conv(z.free)) }) : '') : t('annFreeAll'), t('announce2'), t('announce3')]).filter(Boolean);
     const p = $('#annText'); clearInterval(annTimer); annIdx = 0; p.textContent = msgs[0]; p.classList.toggle('om', !!om);
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     annTimer = setInterval(() => {
@@ -262,20 +262,10 @@
   addEventListener('click', () => locClose());
   addEventListener('keydown', (e) => { if (e.key === 'Escape') locClose(true); });
   /* Mod geçişi: yeni mod, düğmeden başlayıp kenarı tüylü bir daire gibi yayılarak ekranı kaplar (View Transitions + kürk maskesi). */
-  function sndBtn() {
-    const on = !!window.VPSound?.on, b = $('#snd'); if (!b) return;
-    b.hidden = !window.VPSound?.supported; b.setAttribute('aria-pressed', on); b.title = t(on ? 'soundOff' : 'soundOn');
-    const ico = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/>${on ? '<path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>' : '<path d="M16 9.5l5 5M21 9.5l-5 5"/>'}</svg>`;
-    b.innerHTML = `${ico}<span class="vh">${t(on ? 'soundOff' : 'soundOn')}</span>`;
-    const m = $('#menuSnd'); if (m) { m.hidden = !window.VPSound?.supported; m.setAttribute('role', 'switch'); m.setAttribute('aria-checked', on); m.removeAttribute('aria-pressed'); m.innerHTML = `${ico}<span class="mst">${t('sound')}</span><i class="sw" aria-hidden="true"></i>`; } // mobilde menüde açma/kapama anahtarı
-  }
+
   // yukarı çık
   const toTop = () => { window.scrollTo({ top: 0, behavior: RM ? 'auto' : 'smooth' }); $('#skipTarget, #view')?.focus?.({ preventScroll: true }); };
   $('#toTop').onclick = toTop;
-  $('#snd').onclick = () => window.VPSound?.toggle();
-  // mobilde ses düğmesi header'da, menü düğmesinin yanında (sağ tarafta yer yok; logo ortada kalır)
-  $('#menuSnd').onclick = () => window.VPSound?.toggle();
-  window.VPSound?.onChange(() => { sndBtn(); dispatchEvent(new Event('vp-sound')); });
   /* Açık/koyu geçişi: düğmenin olduğu yerden ipeksi, yumuşak kenarlı bir daire açılarak yeni mod yayılır; dairenin kenarında
      ince bir altın ışık halkası ilerler ve arkasında altın tozları bırakır. Halka ve tozlar canlı bir canvas'ta çizilir
      (View Transition'da ayrı katman), daire yarıçapı aynı saatle JS'ten verilir: ikisi kusursuz eş gider.
@@ -288,7 +278,7 @@
   };
   function toggleMode(src) {
     const root = document.documentElement, m = root.dataset.mode === 'dark' ? 'light' : 'dark';
-    snd('crystal');
+   
     if (RM || !document.startViewTransition || root.classList.contains('vt-mode')) return setMode(m, true);
     const r = (src && src.offsetParent ? src : $('#mode')).getBoundingClientRect(), mx = r.left + r.width / 2, my = r.top + r.height / 2; // geçiş, basılan düğmeden yayılır
     const R = Math.hypot(Math.max(mx, innerWidth - mx), Math.max(my, innerHeight - my)) + 80, DUR = 1250, FEATHER = 70;
@@ -342,7 +332,7 @@
   const thumb = (p, i) => (p.thumbs || [])[i] || p.images[i];
   // dekupe (arka planı temizlenmiş, adı "-cut" ile biten) görsel askısıyla ortalanır; normal fotoğraf kartı tam doldurur (isCut: art.js)
   const pieceCls = (p) => (!p.images.length ? '' : isCut(p.images[0]) ? ' cut' : ' photo');
-  const priceHtml = (p) => (p.was_eur && !NOPRICE() ? `<s class="was"><span class="vh">${t('wasPrice')}: </span>${price(p.was_eur)}</s> <span class="now">${price(p.price_eur)}</span>` : price(p.price_eur));
+  const priceHtml = (p) => (NOPRICE() ? '' : p.was_eur ? `<s class="was"><span class="vh">${t('wasPrice')}: </span>${price(p.was_eur)}</s> <span class="now">${price(p.price_eur)}</span>` : price(p.price_eur));
   /* Askısız yerlerde dekupe ürünü ortalama: görselin saydam olmayan kısmının kutusu bir kez ölçülür (küçük tuvalde, önbellekli),
      ürün figürün tam ortasına gelecek şekilde kaydırılır ve kısa/geniş parçalar biraz büyütülür (her ürün aynı doluluk).
      Askılı sahneler (dönen vitrin, atölye rayı) hariç: orada ürün askının altında sabit durur. */
@@ -378,8 +368,8 @@
     const media = p.images.length
       ? `${isCut(p.images[0]) ? art(p, 0, name) : `<img class="full" src="/uploads/${esc(thumb(p, 0))}" alt="${esc(name)}" loading="lazy" decoding="async">`}${p.images[1] ? `<img class="alt" src="/uploads/${esc(thumb(p, 1))}" alt="" loading="lazy" decoding="async">` : ''}`
       : drawing(p);
-    const tag = sold ? t('stockNo') : p.sale_pct ? (lang === 'tr' ? `−%${p.sale_pct}` : `−${p.sale_pct}%`) : p.is_new ? t('newTag') : p.custom ? t('customShort') : '';
-    return `<a class="card" href="${href('p/' + p.slug)}"><span class="ca">${media}${tag ? `<span class="tg${p.sale_pct && !sold ? ' sale' : ''}">${tag}</span>` : ''}${sold ? '' : occRibbon(p)}</span><small>${esc(typeName(p.type))}</small><b>${esc(name)}</b><span class="pr">${priceHtml(p)}</span>${(() => { const v = variantsOf(p); return v.length > 1 ? `<span class="cvar" aria-label="${esc(t('nColors', { n: v.length }))}">${v.slice(0, 5).map((x) => `<i style="background:${esc(x.color)}"${x.id === p.id ? ' class="on"' : ''}></i>`).join('')}<small>${esc(t('nColors', { n: v.length }))}</small></span>` : ''; })()}</a>`;
+    const tag = SHOW() ? (p.is_new ? t('newTag') : p.custom ? t('customShort') : '') : sold ? t('stockNo') : p.sale_pct ? (lang === 'tr' ? `−%${p.sale_pct}` : `−${p.sale_pct}%`) : p.is_new ? t('newTag') : p.custom ? t('customShort') : '';
+    return `<a class="card" href="${href('p/' + p.slug)}"><span class="ca">${media}${tag ? `<span class="tg${p.sale_pct && !sold ? ' sale' : ''}">${tag}</span>` : ''}${sold || SHOW() ? '' : occRibbon(p)}</span><small>${esc(typeName(p.type))}</small><b>${esc(name)}</b>${NOPRICE() ? `<span class="pr pmat">${esc(L(p, 'mat'))}</span>` : `<span class="pr">${priceHtml(p)}</span>`}${(() => { const v = variantsOf(p); return v.length > 1 ? `<span class="cvar" aria-label="${esc(t('nColors', { n: v.length }))}">${v.slice(0, 5).map((x) => `<i style="background:${esc(x.color)}"${x.id === p.id ? ' class="on"' : ''}></i>`).join('')}<small>${esc(t('nColors', { n: v.length }))}</small></span>` : ''; })()}</a>`;
   }
 
   /* ---------- home ---------- */
@@ -437,7 +427,6 @@
     const o = occ(); if (!o || RM) return;
     const key = `vp-occw-${o.id}-${new Date().toISOString().slice(0, 10)}`;
     if (store.get(key, false)) return; store.set(key, true);
-    if (!$('#intro')?.hidden) return; // giriş perdesi açıksa o zaten karşılama
     const el = document.createElement('div'); el.className = 'occwel'; el.setAttribute('role', 'presentation');
     el.innerHTML = `<div class="owin"><span class="owico">${ORN[o.id](ORNC[o.id][0])}</span><p class="owh">${t('occHello_' + o.id)}</p><p class="owlogo" lang="tr">VİZYON PELLE</p></div>`;
     document.body.append(el);
@@ -533,7 +522,7 @@
       ['fox', mPick(/tilki|fox/i, 'fur'), href('shop') + '?q=' + encodeURIComponent(t('mat_fox_t'))],
       ['leather', mPick(/kuzu|deri|nappa|süet|leather|suede/i, 'leather'), href('salon/leather')],
     ];
-    const trust = [['trust1t', 'trust1p'], ddp() ? ['trust2t', 'trust2p'] : ['trust2tb', 'trust2pb'], ['trust3t', 'trust3p'], ['trust4t', 'trust4p']];
+    const trust = SHOW() ? [['shT1', 'shP1'], ['shT2', 'shP2'], ['shT3', 'shP3'], ['shT4', 'shP4']] : [['trust1t', 'trust1p'], ddp() ? ['trust2t', 'trust2p'] : ['trust2tb', 'trust2pb'], ['trust3t', 'trust3p'], ['trust4t', 'trust4p']];
     const media = (p) => (p.images[0] ? (isCut(p.images[0]) ? art(p) : `<img class="full" src="/uploads/${esc(thumb(p, 0))}" alt="" loading="lazy" decoding="async">`) : drawing(p));
     const st = S().store;
     // 1. hero: 360° dönen askı vitrini (admin > ürün > "Ana vitrinde"); yetmezse yeni ve diğer parçalarla tamamlanır
@@ -617,15 +606,13 @@
         const sp = document.createElement('span'); sp.className = `in ${d}`; sp.textContent = salonName(id); h2.append(sp);
       }
       const note = $('#atNote'); note.classList.add('fade'); setTimeout(() => { note.textContent = salonNote(id); note.classList.remove('fade'); }, RM ? 0 : 220);
-      rooms[0].show(id); snd('slide');
+      rooms[0].show(id);
     };
     $$('.atelier .atb').forEach((b) => { b.onclick = () => setSalon(atI + Number(b.dataset.d), Number(b.dataset.d)); });
     // iki hero yan yana: sağ/sol tuşlarıyla geçilir (vitrin ↔ tilki)
     {
       const hs = $('#heroes'), tr = $('.htrack', hs), n = $$('.htrack>.hero', hs).length, names = [t('vitrinEb').split('·')[0].trim(), hT];
       let cur = 0;
-      let seen = false;
-      const amb = () => window.VPSound?.ambience(seen && cur === 1 && !h.image); // tilki hero'sunda karlı orman rüzgârı (ses açıksa)
       const show = (i) => {
         cur = (i + n) % n; tr.style.transform = `translateX(${-cur * 100}%)`;
         const pn = names[(cur - 1 + n) % n], nn = names[(cur + 1) % n];
@@ -633,12 +620,12 @@
         $('.hnext', hs).setAttribute('aria-label', t('nextHero', { name: nn })); $('.hnext .hsl', hs).textContent = nn;
         $$('.hdots i', hs).forEach((d, k) => d.classList.toggle('on', k === cur));
         $$('.htabs [data-h]', hs).forEach((d, k) => { d.setAttribute('aria-selected', k === cur); d.textContent = names[k]; }); hs.style.setProperty('--hk', cur);
-        $$('.htrack>.hero', hs).forEach((h, k) => h.toggleAttribute('inert', k !== cur)); hs.dataset.cur = cur; amb();
+        $$('.htrack>.hero', hs).forEach((h, k) => h.toggleAttribute('inert', k !== cur)); hs.dataset.cur = cur;
       };
-      $('.hprev', hs).onclick = () => { show(cur - 1); snd('tick'); }; $('.hnext', hs).onclick = () => { show(cur + 1); snd('tick'); };
+      $('.hprev', hs).onclick = () => { show(cur - 1); }; $('.hnext', hs).onclick = () => { show(cur + 1); };
       // mobil: parmakla sağa/sola kaydırınca hero değişir (askı vitrini kendi sürüklemesini kullanır)
       let sx = 0, sy = 0, st0 = 0;
-      $('.htabs', hs).onclick = (e) => { const b = e.target.closest('[data-h]'); if (b && +b.dataset.h !== cur) { show(+b.dataset.h); snd('slide'); } };
+      $('.htabs', hs).onclick = (e) => { const b = e.target.closest('[data-h]'); if (b && +b.dataset.h !== cur) { show(+b.dataset.h); } };
       // parmağı takip eden kaydırma: iz sürerken vitrin parmakla birlikte kayar, bırakınca hıza ve mesafeye göre yerine oturur
       let lock = 0, lastX = 0, lastT = 0, vx = 0;
       hs.addEventListener('touchstart', (e) => { if (e.target.closest('.ttstage,.vcats,.foxbox,button,a,.htabs')) { st0 = 0; return; } const t0 = e.touches[0]; sx = lastX = t0.clientX; sy = t0.clientY; st0 = lastT = performance.now(); lock = 0; vx = 0; }, { passive: true });
@@ -653,11 +640,8 @@
       hs.addEventListener('touchend', (e) => {
         if (!st0) return; st0 = 0; hs.classList.remove('drag'); hs.style.removeProperty('--hd'); if (lock !== 1) return;
         const dx = e.changedTouches[0].clientX - sx, go = Math.abs(dx) > hs.clientWidth * 0.22 || Math.abs(vx) > 0.45, dir = dx < 0 ? 1 : -1, next = cur + dir;
-        if (go && next >= 0 && next < n) { show(next); snd('slide'); } else show(cur);
+        if (go && next >= 0 && next < n) { show(next); } else show(cur);
       }, { passive: true });
-      const hio = new IntersectionObserver(([en]) => { seen = en.intersectionRatio > 0.5; amb(); }, { threshold: [0, 0.5] }); hio.observe(hs);
-      const onSnd = () => amb(); addEventListener('vp-sound', onSnd);
-      rooms.push({ stop() { hio.disconnect(); removeEventListener('vp-sound', onSnd); window.VPSound?.ambience(false); } });
       show(0);
     }
     rooms.push(turntable(vit));
@@ -684,7 +668,6 @@
     $('.atelier .tabs').onclick = (e) => { const b = e.target.closest('[data-s]'); if (!b) return; const n = SALON_IDS.indexOf(b.dataset.s); setSalon(n, n >= atI ? 1 : -1); };
     const fur = window.VPFur ? VPFur.swatch($('#furc'), 'redfox') : null; // okşanabilir kürk; yalnızca görünürken çalışır
     $('.flb').onclick = (e) => { const b = e.target.closest('[data-f]'); if (!b || !fur) return; $$('.flb button').forEach((x) => x.setAttribute('aria-pressed', x === b)); fur.set(b.dataset.f); };
-    if (!sessionStorage.getItem('vp-intro')) showIntro();
     return () => { rooms.forEach((r) => r?.stop()); fur?.stop(); };
   }
   /* ---------- 360° dönen askı vitrini (gerçek 3B) ----------
@@ -731,7 +714,7 @@
       // avize askının biraz yukarısında asılı durur (ürüne bitişik değil): aradaki boşluk
       const chgap = mob ? 18 : Math.round(chw * 0.32);
       if (mob) { const hd = $('header.top'), hb = hd ? Math.max(0, hd.getBoundingClientRect().bottom - root.getBoundingClientRect().top) : 0; chw = Math.min(chw, 100); hy = Math.max(hy, hb + 14 + chw * 1.08 + chgap); }
-      const chLow = mob ? 10 : Math.round(chw * 0.08); // avize bir tık aşağıda (ürünün konumu değişmez)
+      const chLow = mob ? 2 : Math.round(chw * 0.08); // avize bir tık aşağıda (ürünün konumu değişmez); mobilde biraz daha yukarıda
       root.style.setProperty('--chgap', `${chgap - chLow}px`);
       // en uzun parça (kutunun dibine kadar inen manto) ile "Ürünü incele" asla kesişmesin: kısa ekranlarda (iPhone SE, alçak dizüstü) parçalar küçülür
       iw = Math.max(90, Math.min(iw, (H - hy - 64 - 14 - 44) / 1.32));
@@ -760,7 +743,7 @@
     }
     function paintInfo() {
       const p = list[front];
-      info.innerHTML = `<p class="caps">${esc(typeName(p.type))}${p.is_new ? ` · ${t('newTag')}` : ''}</p><h2>${esc(L(p, 'name'))}</h2><p class="vmat">${esc(L(p, 'mat'))}</p><p class="vprice">${priceHtml(p)}</p>${SHOW() ? `<a class="btn" href="${href('p/' + p.slug)}">${t('inspect')}</a>` : `<button type="button" class="btn" data-qbuy="${esc(p.id)}">${t('buyNow')}</button>`}<a class="vcol" href="${href('shop')}"><span>${t('shopAll')}</span><small>${C.products.length}</small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>`;
+      info.innerHTML = `<p class="caps">${esc(typeName(p.type))}${p.is_new ? ` · ${t('newTag')}` : ''}</p><h2>${esc(L(p, 'name'))}</h2><p class="vmat">${esc(L(p, 'mat'))}</p><p class="vprice">${NOPRICE() ? `<span class="vpm">${esc(L(p, 'mat'))}</span>` : priceHtml(p)}</p>${SHOW() ? `<a class="btn" href="${href('p/' + p.slug)}">${t('inspect')}</a>` : `<button type="button" class="btn" data-qbuy="${esc(p.id)}">${t('buyNow')}</button>`}<a class="vcol" href="${href('shop')}"><span>${t('shopAll')}</span><small>${C.products.length}</small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>`;
       if (look) { look.href = href('p/' + p.slug); look.setAttribute('aria-label', `${t('inspect')}: ${L(p, 'name')}`); }
       info.classList.remove('swap'); void info.offsetWidth; info.classList.add('swap');
       if (!root.classList.contains('spin')) requestAnimationFrame(placeInfo); // dönerken ölçülmez; yeri parça oturunca bir kez hesaplanır
@@ -776,14 +759,13 @@
         if (drag || raf) return;
         placeInfo();
         root.classList.remove('spin'); root.classList.add('ignite');
-        const oc = occ(); if (userMove && oc?.sound) snd('occ_' + oc.id); userMove = false;
+        userMove = false;
         clearTimeout(ignT); ignT = setTimeout(() => root.classList.remove('ignite'), 900);
       }, 60);
     };
     function goTo(target, dur = 1000) {
       cancelAnimationFrame(raf);
       const from = rot, to = from + norm(target - from), t0 = performance.now();
-      if (Math.abs(to - from) > STEP * 0.3 && !quiet) snd('slide'); // askı rayda kayar, oturunca metal "tın"
       if (RM) { rot = to; place(); placeInfo(); return; }
       if (Math.abs(to - from) > 0.01) { spin(true); if (!quiet) userMove = true; }
       const anim = (tm) => { const k = Math.min(1, (tm - t0) / dur); rot = from + (to - from) * ease(k); place(); raf = k < 1 ? requestAnimationFrame(anim) : 0; if (k >= 1) { raf = 0; spin(false); } };
@@ -1069,9 +1051,13 @@
     inp.setAttribute('aria-expanded', 'true'); inp.removeAttribute('aria-activedescendant');
     if (!q) {
       const pop = popularTerms(), rec = recentGet();
-      body.innerHTML = `${pop.length ? `<section class="srsec"><p class="caps srh">${t('srPopular')}</p><ol class="srpop">${pop.map(([x, real], i) => `<li><a href="${href('shop')}?q=${encodeURIComponent(x)}" data-q="${esc(x)}"><span class="srn">${String(i + 1).padStart(2, '0')}</span><span class="srt">${esc(x)}</span>${real && i < 3 ? `<svg class="srtr" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16l5-5 4 4 7-7M15 8h5v5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>` : ''}</a></li>`).join('')}</ol></section>` : ''}
+      const tr = '<svg class="srtr" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16l5-5 4 4 7-7M15 8h5v5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      const rep = (id) => C.products.find((p) => inSalon(p, id) && p.featured) || C.products.find((p) => inSalon(p, id));
+      const picks = [...C.products.filter((p) => p.featured), ...C.products.filter((p) => !p.featured && p.is_new), ...C.products.filter((p) => !p.featured && !p.is_new)].slice(0, 6);
+      body.innerHTML = `${pop.length ? `<section class="srsec"><p class="caps srh">${t('srPopular')}</p><div class="srchips srpop2">${pop.map(([x, real], i) => `<a href="${href('shop')}?q=${encodeURIComponent(x)}" data-q="${esc(x)}">${real && i < 3 ? tr : ''}${esc(x)}</a>`).join('')}</div></section>` : ''}
         ${rec.length ? `<section class="srsec"><div class="srhrow"><p class="caps srh">${t('srRecent')}</p><button type="button" class="lnk srclr" data-clear>${t('srClear')}</button></div><div class="srchips">${rec.map((x) => `<button type="button" data-q="${esc(x)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>${esc(x)}</button>`).join('')}</div></section>` : ''}
-        <section class="srsec"><p class="caps srh">${t('salons')}</p><div class="srsal">${SALON_IDS.map((id, i) => `<a href="${href('salon/' + id)}" data-sr id="sr-s${i}" data-n="1"><span class="srsn">0${i + 1}</span><span>${esc(salonName(id))}</span><small>${C.products.filter((p) => inSalon(p, id)).length}</small></a>`).join('')}</div></section>`;
+        <section class="srsec"><p class="caps srh">${t('salons')}</p><div class="srsal2">${SALON_IDS.map((id, i) => { const r = rep(id); return `<a href="${href('salon/' + id)}" data-sr id="sr-s${i}" data-n="1"><span class="srth">${r ? art(r) : ''}</span><span class="srsx"><b>${esc(salonName(id))}</b><small>${t('srCount', { n: C.products.filter((p) => inSalon(p, id)).length })}</small></span><svg class="srar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>`; }).join('')}</div></section>
+        ${picks.length ? `<section class="srsec"><div class="srhrow"><p class="caps srh">${t('featured')}</p><a class="lnk srclr" href="${href('shop')}" data-sr id="sr-all" data-n="1">${t('viewAll')}</a></div><div class="srpicks">${picks.map((p) => `<a href="${href('p/' + p.slug)}"><span class="srpth">${art(p)}</span><b>${esc(L(p, 'name'))}</b>${NOPRICE() ? '' : `<small>${priceHtml(p)}</small>`}</a>`).join('')}</div></section>` : ''}`;
       srFx?.hits(-1); return;
     }
     const res = searchAll(q), dym = res.length ? '' : didYouMean(q);
@@ -1102,7 +1088,7 @@
     paintSearch();
     requestAnimationFrame(() => { el.classList.add('on'); if (document.activeElement !== inp) inp.focus({ preventScroll: true }); });
     srFx = window.VPFur?.searchDust ? VPFur.searchDust($('.srcv', el), { reduce: RM }) : null;
-    snd('tick');
+   
   }
   function closeSearch() {
     const el = $('#srch'); if (!el || !srOpen) return;
@@ -1125,7 +1111,7 @@
     let f = 'all', q = qs.get('q') || '', sort = 'feat';
     V.innerHTML = `<header class="phead"><p class="caps eb">${t('season')}</p><h1>${t('allPieces')}</h1></header><div class="band" style="padding-top:0"><div class="wrap">
       <div class="toolbar"><div class="chips" role="group" aria-label="${esc(t('salons'))}">${['all', ...SALON_IDS].map((id) => `<button type="button" data-f="${id}" aria-pressed="${id === 'all'}">${id === 'all' ? t('filterAll') : esc(salonName(id))}</button>`).join('')}</div>
-        <div class="tright"><input id="q" type="search" placeholder="${esc(t('searchPh'))}" aria-label="${esc(t('search'))}" value="${esc(q)}"><label class="vh" for="sort">${t('sort')}</label><select id="sort"><option value="feat">${t('sortFeat')}</option><option value="new">${t('sortNew')}</option><option value="low">${t('sortLow')}</option><option value="high">${t('sortHigh')}</option></select></div></div>
+        <div class="tright"><input id="q" type="search" placeholder="${esc(t('searchPh'))}" aria-label="${esc(t('search'))}" value="${esc(q)}"><label class="vh" for="sort">${t('sort')}</label><select id="sort"><option value="feat">${t('sortFeat')}</option><option value="new">${t('sortNew')}</option>${NOPRICE() ? '' : `<option value="low">${t('sortLow')}</option><option value="high">${t('sortHigh')}</option>`}</select></div></div>
       <p class="caps muted" id="count" aria-live="polite"></p><div class="grid" id="grid"></div></div></div>`;
     const draw = () => {
       const k = q.trim();
@@ -1144,46 +1130,7 @@
     return null;
   }
 
-  /* ---------- intro ---------- */
-  function showIntro() {
-    const el = $('#intro'); el.hidden = false; el.classList.remove('gone');
-    // dil seçimi: tek satırlık zarif seçici — bayrak + kısa kod; altında seçili dilin adı ve para birimi; seçim dolgusu kayar
-    const keys = Object.keys(LG), il = $('#ilang');
-    il.innerHTML = `${keys.map((k) => `<button type="button" data-l="${k}" lang="${k}" aria-label="${esc(LG[k].name)}"><span class="ilf" aria-hidden="true">${FLAG[k] || ''}</span><span class="ilc">${k.toUpperCase()}</span></button>`).join('')}<i class="ilbar" aria-hidden="true"></i>`;
-    il.style.setProperty('--ln', keys.length);
-    if (!$('#ilname')) il.insertAdjacentHTML('afterend', '<p class="ilname" id="ilname" aria-live="polite"></p>');
-    const paintLangs = () => { const i = keys.indexOf(lang); il.style.setProperty('--li', i); $$('[data-l]', il).forEach((b) => b.setAttribute('aria-pressed', b.dataset.l === lang)); const sym = (CURS.find(([c]) => c === LG[lang].cur) || [])[1] || ''; $('#ilname').innerHTML = `<span lang="${lang}">${esc(LG[lang].name)}</span><i></i>${esc(sym)} ${esc(LG[lang].cur)}`; };
-    paintLangs();
-    const pick = (k) => { if (!LG[k] || k === lang) return; cur = LG[k].cur; store.set('vp-cur', cur); history.replaceState({}, '', `/${k}/`); lang = k; chrome(''); paintLangs(); snd('tick'); };
-    // dil: dokunarak ya da parmakla/fareyle sağa-sola kaydırarak seçilir (her adımda seçim dolgusu kayar); ok tuşlarıyla da
-    let sx = null, swiped = false;
-    il.style.touchAction = 'pan-y';
-    il.onclick = (e) => { if (swiped) { swiped = false; e.preventDefault(); return; } const b = e.target.closest('[data-l]'); if (b) pick(b.dataset.l); };
-    il.onpointerdown = (e) => { sx = e.clientX; swiped = false; };
-    const onMv = (e) => {
-      if (sx === null) return; const d = e.clientX - sx, stepW = il.clientWidth / keys.length * 0.55;
-      if (Math.abs(d) < stepW) return;
-      const i = Math.max(0, Math.min(keys.length - 1, keys.indexOf(lang) + (d > 0 ? 1 : -1)));
-      sx = e.clientX; swiped = true; pick(keys[i]);
-    };
-    const onUp = () => { sx = null; };
-    addEventListener('pointermove', onMv); addEventListener('pointerup', onUp); addEventListener('pointercancel', onUp);
-    il.onkeydown = (e) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; e.preventDefault(); const k = keys[Math.max(0, Math.min(keys.length - 1, keys.indexOf(lang) + d))]; pick(k); $(`[data-l="${k}"]`, il)?.focus(); };
-    el.onpointermove = (e) => { el.style.setProperty('--x', e.clientX + 'px'); el.style.setProperty('--y', e.clientY + 'px'); };
-    // yükleme ekranı yok: logo, metin, dil ve "Butiğe girin" hemen görünür (logo yazı tipi gelince belirir; en geç 0,9 sn)
-    el.classList.add('ready', 'calm');
-    { let ok = false; const on = () => { if (!ok) { ok = true; el.classList.add('fontok'); } }; (document.fonts?.ready || Promise.resolve()).then(on); setTimeout(on, 900); }
-    $('#enter').focus({ preventScroll: true });
-    // "Butiğe girin": manto tüyleri dökülür, perde açılır, vitrin görünür
-    $('#enter').onclick = () => {
-      sessionStorage.setItem('vp-intro', '1'); el.dataset.done = '1';
-      document.documentElement.classList.remove('vp-intro-on');
-      removeEventListener('pointermove', onMv); removeEventListener('pointerup', onUp); removeEventListener('pointercancel', onUp);
-      el.classList.add('gone');
-      setTimeout(() => { el.hidden = true; el.classList.remove('gone'); }, 1100);
-      render();
-    };
-  }
+
 
 
   /* Tekrarlanabilir (dikişsiz) duman dokusu: 4 oktavlı değer gürültüsü, bir kez üretilip tüm sahnelerde paylaşılır. */
@@ -1379,7 +1326,7 @@
       if (id && TONE[id] && id !== salonId && !opts.hero) { if (bg && W) { prevBg = bg; fadeAt = performance.now(); } salonId = id; markSalon(); }
       const list = opts.list || salonList(id);
       rail.hidden = !list.some((p) => !PED.includes(p.type) || p.images.length);
-      rack.innerHTML = list.length ? list.map((p) => `<a class="piece${pieceCls(p)}" href="${href('p/' + p.slug)}" data-id="${esc(p.id)}"><span class="art">${art(p)}</span><span class="tag"><b>${esc(L(p, 'name'))}</b><small>${stockOf(p) ? price(p.price_eur) : t('stockNo')}</small></span></a>`).join('') : `<p class="empty">${t('emptySalon')}</p>`;
+      rack.innerHTML = list.length ? list.map((p) => `<a class="piece${pieceCls(p)}" href="${href('p/' + p.slug)}" data-id="${esc(p.id)}"><span class="art">${art(p)}</span><span class="tag"><b>${esc(L(p, 'name'))}</b><small>${SHOW() ? (NOPRICE() ? esc(L(p, 'mat')) : price(p.price_eur)) : stockOf(p) ? price(p.price_eur) : t('stockNo')}</small></span></a>`).join('') : `<p class="empty">${t('emptySalon')}</p>`;
       rack.scrollLeft = 0; level.clear(); hov = null; litId = undefined; rack.classList.remove('focus'); requestAnimationFrame(syncArrows);
       // parçalar sırayla askıya asılır; hepsi ekrana sığacak genişlikte
       $$('.piece', rack).forEach((el, i) => el.style.setProperty('--i', i)); rack.classList.remove('enter'); void rack.offsetWidth; rack.classList.add('enter'); sizeRack();
@@ -1405,7 +1352,7 @@
     rack.addEventListener('pointerdown', (e) => { const b = e.target.closest('.piece'); tapTouch = e.pointerType !== 'mouse'; tapLit = !!b && b.dataset.id === litId; }, true);
     rack.addEventListener('click', (e) => {
       const b = e.target.closest('.piece'); if (!b || !tapTouch || opts.ghost) return;
-      if (!tapLit && b.dataset.id !== litId) { e.preventDefault(); setHov(b.dataset.id); snd('tick'); const rr = rack.getBoundingClientRect(), br = b.getBoundingClientRect(); rack.scrollBy({ left: br.left + br.width / 2 - (rr.left + rr.width / 2), behavior: reduce ? 'auto' : 'smooth' }); }
+      if (!tapLit && b.dataset.id !== litId) { e.preventDefault(); setHov(b.dataset.id); const rr = rack.getBoundingClientRect(), br = b.getBoundingClientRect(); rack.scrollBy({ left: br.left + br.width / 2 - (rr.left + rr.width / 2), behavior: reduce ? 'auto' : 'smooth' }); }
     }, true);
     const roomObs = new ResizeObserver(fit); roomObs.observe(cv);
     rack.addEventListener('pointerover', onOver); rack.addEventListener('focusin', onOver);
@@ -1503,7 +1450,7 @@
         $$('.szt tbody tr').forEach((tr) => tr.classList.toggle('rec', tr.dataset.size === r.size));
         $('#szres').innerHTML = `<div class="szcard"><p class="caps">${t('sizeRecFor')}</p><p class="szbig">${esc(r.size)}</p><p>${esc(why)}</p>${!has ? `<p class="warn">${esc(t('sizeNotHere', { size: r.size }))}</p>` : has.stock <= 0 ? `<p class="warn">${esc(t('sizeOut', { size: r.size }))}</p>` : ''}${has ? `<button class="btn" type="button" id="szPick">${t('sizeRecPick', { size: esc(r.size) })}</button>` : ''}</div>`;
         $('#szPick')?.addEventListener('click', () => { closeSheet(); onPick(r.size); });
-        snd('crystal');
+       
       };
       if (rec) res(rec, m);
       $('#szf').onsubmit = (e) => {
@@ -1539,11 +1486,11 @@
         <div class="pinfo">
           <p class="caps meta">${esc(typeName(p.type))}${p.is_new ? ` · ${t('newTag')}` : ''}${p.custom ? ` · ${t('customShort')}` : ''}</p>
           <h1>${esc(name)}</h1>
-          <p class="price">${priceHtml(p)}${p.sale_pct ? ` <span class="spct">${t('salePct', { pct: p.sale_pct })}</span>` : ''}</p>
+          ${NOPRICE() ? '' : `<p class="price">${priceHtml(p)}${p.sale_pct ? ` <span class="spct">${t('salePct', { pct: p.sale_pct })}</span>` : ''}</p>`}
           ${ends ? `<p class="muted saleend">${t('saleEnds', { date: esc(ends) })}</p>` : ''}
           <p style="margin:0">${esc(L(p, 'desc'))}</p>
           ${vars.length > 1 ? `<div class="pvar"><p class="lbl" id="cvl">${t('colorL')}: <b>${esc(colorName(p) || name)}</b></p><div class="pvsw" role="list" aria-labelledby="cvl">${vars.map((x) => `<a role="listitem" href="${href('p/' + x.slug)}" class="${x.id === p.id ? 'on' : ''}" ${x.id === p.id ? 'aria-current="page"' : ''} title="${esc(colorName(x) || L(x, 'name'))}" aria-label="${esc(colorName(x) || L(x, 'name'))}"><span class="sw" style="background:${esc(x.color)}"></span>${x.images[0] ? `<span class="th">${art(x, 0, '')}</span>` : ''}</a>`).join('')}</div></div>` : (colorName(p) ? `<p class="lbl" style="margin:0">${t('colorL')}: <b>${esc(colorName(p))}</b></p>` : '')}
-          <div><div class="szhead"><p class="lbl" id="szl">${t('chooseSize')}</p>${sized ? `<button type="button" class="lnk szopen" id="szOpen">${t('sizeChartH')} · ${t('sizeFind')}</button>` : ''}</div><div class="sizes" role="group" aria-labelledby="szl">${chips()}</div></div>
+          <div><div class="szhead"><p class="lbl" id="szl">${SHOW() ? t('sizesAvail') : t('chooseSize')}</p>${sized ? `<button type="button" class="lnk szopen" id="szOpen">${t('sizeChartH')} · ${t('sizeFind')}</button>` : ''}</div>${SHOW() ? `<p class="szinfo" aria-labelledby="szl">${p.sizes.map((x) => `<span>${esc(sizeL(x.size))}</span>`).join('')}</p>` : `<div class="sizes" role="group" aria-labelledby="szl">${chips()}</div>`}</div>
           ${p.custom ? `<div class="pcustom"><p>${scissors}<b>${t('customH')}</b>${p.lead_days ? `<span>${t('leadDays', { d: p.lead_days })}</span>` : ''}</p><p class="muted">${t('customP')}</p></div>` : ''}
           <div class="buybox"><p id="stk" aria-live="polite"></p><div id="buy"></div>
             ${SHOW() ? '' : `<ul class="perks">${[['ship', 'trust1t'], ['ret', 'trust3t'], ['lock', ddp() ? 'trust2t' : 'trust2tb']].map(([i, k]) => `<li>${PERK_ICO[i]}<span>${t(k)}</span></li>`).join('')}</ul>`}</div>
@@ -1563,7 +1510,7 @@
     // mobil: asıl "Sepete ekle" ekrandan çıkınca altta ince satın alma çubuğu (ad, beden, fiyat, sepete ekle)
     $('.sbuy')?.remove();
     const sb = document.createElement('div'); sb.className = 'sbuy'; sb.setAttribute('aria-hidden', 'true');
-    sb.innerHTML = `<span class="sbth">${art(p)}</span><span class="sbtx"><b>${esc(name)}</b><small><span id="sbSize"></span> · ${priceHtml(p)}</small></span><button type="button" class="btn" id="sbAdd" tabindex="-1">${bagIcon}<span>${t('add')}</span></button>`;
+    sb.innerHTML = `<span class="sbth">${art(p)}</span><span class="sbtx"><b>${esc(name)}</b><small><span id="sbSize"></span>${NOPRICE() ? '' : ` · ${priceHtml(p)}`}</small></span><button type="button" class="btn" id="sbAdd" tabindex="-1">${bagIcon}<span>${t('add')}</span></button>`;
     document.body.append(sb);
     let sbIo = null;
     queueMicrotask(() => {
@@ -1581,10 +1528,12 @@
       else { el.className = 'ok'; el.textContent = t('stockOk', { d: days() }); }
       // tükenen beden: sepete ekle yerine "gelince haber ver"
       let mail = ''; try { mail = JSON.parse(sessionStorage.getItem('vp-co') || '{}').email || store.get('vp-ntf', ''); } catch {}
-      if (SHOW()) { // sergi: sepete ekle yerine WhatsApp'tan bilgi + butik (tükenen bedende de sorulabilir: ölçüye dikilebilir)
-        el.className = out ? 'bad' : ''; el.textContent = out ? t('stockNo') : '';
-        $('#buy').innerHTML = `<div class="buyrow"><a class="btn wide addb" href="${waAsk(name, sel ? sizeL(sel) : '')}" target="_blank" rel="noopener">${waIcon}<span>${t('inquire')}</span></a><a class="btn ghost wide" href="${href('visit')}">${t('seeBoutique')}</a></div><p class="shnote">${t('showNote')}</p>`;
-        if ($('#sbSize')) $('#sbSize').textContent = sel ? `${t('size')}: ${sizeL(sel)}` : '';
+      if (SHOW()) { // sergi: satın alma yok — "Bu parçayı görün" kartı: WhatsApp'tan bilgi, görüntülü prova, butik
+        el.className = ''; el.textContent = '';
+        $('#buy').innerHTML = `<div class="shcard"><p class="caps shk">${t('shSee')}</p>
+          <a class="btn wide addb" href="${waAsk(name)}" target="_blank" rel="noopener">${waIcon}<span>${t('inquire')}</span></a>
+          <div class="shrow"><a class="btn ghost" href="https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}?text=${encodeURIComponent(t('shVideoMsg', { name }))}" target="_blank" rel="noopener">${t('shVideo')}</a><a class="btn ghost" href="${href('visit')}">${t('seeBoutique')}</a></div>
+          <p class="shnote">${t(NOPRICE() ? 'showNoteP' : 'showNote')}</p></div>`;
         return;
       }
       $('#buy').innerHTML = !out ? `<div class="buyrow"><button class="btn wide addb" id="add" type="button">${bagIcon}<span>${t('add')}</span></button><button class="btn ghost wide" id="buyNow" type="button">${t('buyNow')}</button></div>`
@@ -1592,20 +1541,20 @@
         : `<form class="ntf" id="ntf" novalidate><p><b>${t('notifyH')}</b><br><span class="muted">${t('notifyP')}</span></p><div class="ntfrow"><label class="vh" for="ntfE">${t('fEmail')}</label><input id="ntfE" type="email" autocomplete="email" placeholder="${esc(t('fEmail'))}" value="${esc(mail)}" required><button class="btn">${t('notifyBtn')}</button></div><p class="err" id="ntfErr" role="alert"></p></form>`;
       if (!out) {
         $('#add').onclick = (e) => addCart(p.id, sel, e.currentTarget);
-        $('#buyNow').onclick = () => { const s2 = p.sizes.find((x) => x.size === sel); if (!s2 || s2.stock <= 0) return; if (!cart.some((c) => c.id === p.id && c.size === sel)) { cart.push({ id: p.id, size: sel, qty: 1 }); saveCart(); } snd('tick'); go(href('checkout')); }; // doğrudan ödeme
+        $('#buyNow').onclick = () => { const s2 = p.sizes.find((x) => x.size === sel); if (!s2 || s2.stock <= 0) return; if (!cart.some((c) => c.id === p.id && c.size === sel)) { cart.push({ id: p.id, size: sel, qty: 1 }); saveCart(); } go(href('checkout')); }; // doğrudan ödeme
         $('#sbAdd') && ($('#sbAdd').disabled = false);
       } else if ($('#sbAdd')) $('#sbAdd').disabled = true;
       if ($('#sbSize')) $('#sbSize').textContent = sel ? `${t('size')}: ${sizeL(sel)}` : '';
       if (out && $('#ntf')) $('#ntf').onsubmit = async (e) => {
         e.preventDefault(); const em = $('#ntfE').value.trim();
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { $('#ntfErr').textContent = t('notifyBad'); $('#ntfE').focus(); return; }
-        try { await api('/api/stock-alerts', { method: 'POST', body: JSON.stringify({ id: p.id, size: sel, email: em, lang }) }); store.set('vp-ntf', em); ntfDone = sel; snd('tick'); upd(); }
+        try { await api('/api/stock-alerts', { method: 'POST', body: JSON.stringify({ id: p.id, size: sel, email: em, lang }) }); store.set('vp-ntf', em); ntfDone = sel; upd(); }
         catch (ex) { $('#ntfErr').textContent = ex.data?.error === 'rate_limited' ? t('rate_limited') : ex.data?.error === 'in_stock' ? t('errGeneric') : t('errGeneric'); }
       };
     };
     upd();
     const pick = (size) => { if (size) sel = size; const r = recommend(fitGet(), p.type); $$('.sizes .chip').forEach((x) => { x.setAttribute('aria-pressed', x.dataset.s === sel); x.classList.toggle('rec', !!r && x.dataset.s === r.size); const tg = $('.rtag', x); if (r && x.dataset.s === r.size && !tg) x.insertAdjacentHTML('beforeend', `<span class="rtag">${t('sizeRecFor')}</span>`); if (tg && !(r && x.dataset.s === r.size)) tg.remove(); }); upd(); };
-    $('.sizes').onclick = (e) => { const b = e.target.closest('.chip'); if (!b) return; pick(b.dataset.s); };
+    if ($('.sizes')) $('.sizes').onclick = (e) => { const b = e.target.closest('.chip'); if (!b) return; pick(b.dataset.s); };
     ['#szOpen', '#szOpen2'].forEach((id) => { const b = $(id); if (b) b.onclick = () => sizeSheet(p, pick); });
     if (multi) $('#thumbs').onclick = (e) => { const b = e.target.closest('[data-i]'); if (!b) return; idx = +b.dataset.i; $('#gmain').innerHTML = art(p, idx, name, true); $$('#thumbs button').forEach((x) => x.setAttribute('aria-current', x === b)); };
     $('#gmain').onclick = () => openZoom(art(p, idx, name, true));
@@ -1628,7 +1577,7 @@
     B.classList.add('flying'); const wasHidden = B.classList.contains('hdr-hide'); B.classList.remove('hdr-hide');
     if (wasHidden) await new Promise((r) => setTimeout(r, 260));
     const buzz = () => { try { navigator.vibrate?.(14); } catch {} };
-    if (RM || !bagEl || !bagEl.offsetParent) { land?.(); buzz(); snd('bell'); B.classList.remove('flying'); return; }
+    if (RM || !bagEl || !bagEl.offsetParent) { land?.(); buzz(); B.classList.remove('flying'); return; }
     const a = (btn && btn.isConnected ? btn : null)?.getBoundingClientRect() || { left: innerWidth / 2 - 1, top: innerHeight - 120, width: 2, height: 2 };
     const ico = $('.bico', bagEl) || bagEl, b = ico.getBoundingClientRect(), d = 62;
     const sx = a.left + a.width / 2 - d / 2, sy = a.top + a.height / 2 - d / 2, ex = b.left + b.width / 2 - d / 2, ey = b.top + b.height / 2 - d / 2;
@@ -1642,11 +1591,11 @@
       const f = Array.from({ length: 9 }, (_, j) => { const k = j / 8, [x, y] = pt(k); return { transform: `translate(${x + d / 2 + Math.sin(k * 7 + i) * 6}px,${y + d / 2 + Math.cos(k * 5 + i) * 6}px) scale(${1 - k * 0.6})`, opacity: k < 0.08 || k > 0.9 ? 0 : 0.9 }; });
       return e.animate(f, { duration: 760, delay: 50 + i * 34, easing: 'cubic-bezier(.5,0,.35,1)', fill: 'forwards' }).finished.then(() => e.remove());
     });
-    snd('tick');
+   
     await anim.finished; orb.remove();
     const ring = document.createElement('i'); ring.className = 'bagring'; ring.style.left = `${b.left + b.width / 2}px`; ring.style.top = `${b.top + b.height / 2}px`; B.append(ring);
     ring.animate([{ transform: 'translate(-50%,-50%) scale(.3)', opacity: 0.8 }, { transform: 'translate(-50%,-50%) scale(1.9)', opacity: 0 }], { duration: 620, easing: 'cubic-bezier(.2,.7,.2,1)' }).finished.then(() => ring.remove());
-    land?.(); bagEl.classList.remove('bump'); void bagEl.offsetWidth; bagEl.classList.add('bump'); snd('bell'); buzz();
+    land?.(); bagEl.classList.remove('bump'); void bagEl.offsetWidth; bagEl.classList.add('bump'); buzz();
     await Promise.all(dust); B.classList.remove('flying');
   }
   // alttan çıkan onay kartı: küçük görsel, ad, beden ve fiyat; "Sepete git" ve "Alışverişe devam". Aşağı kaydırınca ya da 5 sn sonra kapanır.
@@ -1683,7 +1632,7 @@
       const fr = Array.from({ length: 9 }, (_, j) => { const k = j / 8, [x, y] = pt(k); return { transform: `translate(${x + w / 2 + off * (1 - k)}px,${y + h * 0.7 + Math.sin(k * 6 + i) * 8}px) rotate(${rot + k * 180}deg)`, opacity: k < 0.1 ? 0 : k > 0.85 ? 0 : 0.9 }; });
       return hEl.animate(fr, { duration: 900, delay: 40 + i * 28, easing: 'cubic-bezier(.45,.05,.4,1)', fill: 'forwards' }).finished.then(() => hEl.remove());
     });
-    return anim.finished.then(() => { el.remove(); bagEl.classList.remove('bump'); void bagEl.offsetWidth; bagEl.classList.add('bump'); snd('bell'); return Promise.all(hairs); });
+    return anim.finished.then(() => { el.remove(); bagEl.classList.remove('bump'); void bagEl.offsetWidth; bagEl.classList.add('bump'); return Promise.all(hairs); });
   }
   async function addCart(id, size, btn) {
     const p = byId(id), s = p && p.sizes.find((x) => x.size === size);
@@ -1731,7 +1680,7 @@
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.q) { const c = cart[+b.dataset.i], p = c && byId(c.id), s = p && p.sizes.find((x) => x.size === c.size); if (!c) return; c.qty += +b.dataset.q; if (s && c.qty > s.stock) { c.qty = s.stock; toast(t('noStock')); } if (c.qty <= 0) { cart.splice(+b.dataset.i, 1); c.qty = 1; undoLine = { c, i: +b.dataset.i }; clearTimeout(undoT); undoT = setTimeout(() => { undoLine = null; $('#dBody .undo')?.remove(); }, 6000); } saveCart(); openBag(); }
     else if (b.dataset.rm !== undefined) { const [c] = cart.splice(+b.dataset.rm, 1); undoLine = { c, i: +b.dataset.rm }; clearTimeout(undoT); undoT = setTimeout(() => { undoLine = null; $('#dBody .undo')?.remove(); }, 6000); saveCart(); openBag(); } // geri alınabilir
-    else if (b.dataset.undo !== undefined && undoLine) { cart.splice(Math.min(undoLine.i, cart.length), 0, undoLine.c); undoLine = null; clearTimeout(undoT); saveCart(); snd('tick'); openBag(); }
+    else if (b.dataset.undo !== undefined && undoLine) { cart.splice(Math.min(undoLine.i, cart.length), 0, undoLine.c); undoLine = null; clearTimeout(undoT); saveCart(); openBag(); }
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { if (!$('#sheet').hidden) closeSheet(); else if (!$('#zoom').hidden) closeZoom(); else if (!$('#menuPanel').hidden) closeMenu(); else closeD(); }
@@ -1794,8 +1743,8 @@
       try {
         const q = await api('/api/quote', { method: 'POST', body: JSON.stringify({ items: items(), country: val('country'), currency: cur, coupon: code, email: val('email') }) });
         if (n !== qn) return;
-        if (code && q.couponError) { msg(cErr(q.couponError), false); if (tryCode !== undefined) snd('tick'); coupon = ''; }
-        else if (code && q.coupon) { coupon = q.coupon.code; msg(t('couponOk', { code: q.coupon.code }) + (q.coupon.kind === 'ship' ? ` · ${t('freeShip')}` : ''), true); if (tryCode !== undefined) snd('crystal'); }
+        if (code && q.couponError) { msg(cErr(q.couponError), false); coupon = ''; }
+        else if (code && q.coupon) { coupon = q.coupon.code; msg(t('couponOk', { code: q.coupon.code }) + (q.coupon.kind === 'ship' ? ` · ${t('freeShip')}` : ''), true); }
         else if (!code) msg('', true);
         $('#cpnBtn').textContent = coupon ? t('couponRemove') : t('couponApply');
         last = q; sums(q); save();
@@ -1910,6 +1859,16 @@
     return null;
   }
 
+  /* ---------- SSS ---------- */
+  function faq() {
+    title(t('faqH'));
+    const st = S().store, list = (window.VP_FAQ?.[lang] || window.VP_FAQ?.en || []).filter((x) => !x.shop || !SHOW());
+    const fill = (x) => esc(x).replace('{days}', esc(days()));
+    V.innerHTML = `<div class="band"><div class="page faq" style="max-width:820px"><p class="caps eb">${t('service')}</p><h1>${t('faqH')}</h1><p class="muted faqp">${t('faqP')}</p>
+      <div class="faql">${list.map((x, i) => `<details class="faqi"${i === 0 ? ' open' : ''}><summary><span>${esc(x.q)}</span><i aria-hidden="true"></i></summary><p>${fill(x.a)}</p></details>`).join('')}</div>
+      ${st.whatsapp ? `<p class="faqcta"><a class="btn" href="https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">${t('faqAsk')}</a></p>` : ''}</div></div>`;
+    return null;
+  }
   /* ---------- legal pages ---------- */
   function legal(page) {
     title(t('l_' + page));
@@ -2029,6 +1988,55 @@
     return () => { io.disconnect(); ro.disconnect(); cancelAnimationFrame(raf); raf = 0; P = null; removeEventListener('deviceorientation', tilt); removeEventListener('vp-mode', onMode); document.removeEventListener('visibilitychange', vis); };
   }
 
+  /* ---------- ölçüm ve çerez onayı ----------
+     1) Çerezsiz ziyaret sayacı (her zaman): sayfa yolu ve ilk girişte gelinen site gönderilir; kimlik, çerez, IP saklanmaz.
+     2) Google Analytics 4 (yalnızca admin'de ölçüm kimliği girildiyse VE ziyaretçi "Analiz" iznini verdiyse yüklenir).
+        Onay modu v2: reklam izinleri her zaman kapalı; ret ya da geri çekmede GA çerezleri silinir. */
+  let hitRef = document.referrer;
+  function track() {
+    const pth = location.pathname;
+    try { fetch('/api/hit', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'X-VP': '1' }, body: JSON.stringify({ p: pth, r: hitRef }) }).catch(() => {}); } catch {}
+    hitRef = '';
+    if (window.gtag && consentA()) gtag('event', 'page_view', { page_location: location.href, page_title: document.title, language: lang });
+  }
+  const consent = () => store.get('vp-consent', null);
+  const consentA = () => !!S()?.ga && consent()?.a === true;
+  function gaLoad() {
+    const id = S()?.ga; if (!id || window.__vpga) return; window.__vpga = 1;
+    window.dataLayer = window.dataLayer || []; window.gtag = function () { window.dataLayer.push(arguments); }; // eslint-disable-line prefer-rest-params
+    gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted' });
+    gtag('js', new Date()); gtag('config', id, { send_page_view: false });
+    const sc = document.createElement('script'); sc.async = true; sc.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`; document.head.append(sc);
+    gtag('event', 'page_view', { page_location: location.href, page_title: document.title, language: lang });
+  }
+  function gaDrop() {
+    if (window.gtag) gtag('consent', 'update', { analytics_storage: 'denied' });
+    const host = location.hostname, doms = ['', host, '.' + host, '.' + host.split('.').slice(-2).join('.')];
+    document.cookie.split(';').map((c) => c.split('=')[0].trim()).filter((n) => /^_ga/.test(n)).forEach((n) => doms.forEach((d) => { document.cookie = `${n}=; Max-Age=0; path=/${d ? '; domain=' + d : ''}`; }));
+  }
+  function cookieBar(force = false) {
+    const el = $('#cookie'), ga = S()?.ga;
+    if (!ga) { // analiz aracı yok: yalnızca bilgilendirme
+      if (store.get('vp-cookie-ok', false) && !force) return;
+      el.className = 'cookie'; el.innerHTML = `<p>${t('cookieNote')} <a href="${href('legal/cookies')}">${t('l_cookies')}</a></p><button class="btn" id="cookieOk" type="button">${t('ok')}</button>`;
+      el.hidden = false; document.body.classList.add('cookie-on');
+      $('#cookieOk').onclick = () => { store.set('vp-cookie-ok', true); el.hidden = true; document.body.classList.remove('cookie-on'); };
+      return;
+    }
+    const c = consent();
+    if (c && !force) { if (c.a) gaLoad(); return; }
+    el.className = 'cookie ck2'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-labelledby', 'ckH');
+    el.innerHTML = `<div class="cktx"><p class="ckh" id="ckH">${t('ckH')}</p><p>${t('ckP')} <a href="${href('legal/cookies')}">${t('l_cookies')}</a></p>
+      <div class="ckopts" id="ckOpts" hidden><label class="ckrow"><input type="checkbox" checked disabled><span><b>${t('ckNec')}</b><small>${t('ckNecP')}</small></span></label><label class="ckrow"><input type="checkbox" id="ckA" ${c?.a ? 'checked' : ''}><span><b>${t('ckAna')}</b><small>${t('ckAnaP')}</small></span></label></div></div>
+      <div class="ckbtns"><button class="btn" id="ckNo" type="button">${t('ckReject')}</button><button class="btn" id="ckYes" type="button">${t('ckAccept')}</button><button class="lnk" id="ckSet" type="button">${t('ckPrefs')}</button></div>`;
+    el.hidden = false; document.body.classList.add('cookie-on');
+    const done = (a) => { const was = consent()?.a; store.set('vp-consent', { a, at: new Date().toISOString() }); store.set('vp-cookie-ok', true); el.hidden = true; document.body.classList.remove('cookie-on'); if (a) { gaLoad(); if (window.gtag) gtag('consent', 'update', { analytics_storage: 'granted' }); } else if (was !== false) gaDrop(); };
+    $('#ckNo').onclick = () => done(false);
+    $('#ckYes').onclick = () => done(true);
+    $('#ckSet').onclick = () => { const o = $('#ckOpts'); if (o.hidden) { o.hidden = false; $('#ckSet').textContent = t('ckSave'); } else done($('#ckA').checked); };
+  }
+  document.addEventListener('click', (e) => { if (e.target.closest('.ckopen')) { e.preventDefault(); cookieBar(true); } });
+
   /* ---------- boot ---------- */
   (async () => {
     const r = parse(); lang = r.lang;
@@ -2037,6 +2045,6 @@
     try { const pre = $('#vp-data'); C = pre ? JSON.parse(pre.textContent) : await api('/api/catalog'); } catch { V.innerHTML = '<div class="band page"><h1>Vizyon Pelle</h1><p>Server unavailable.</p></div>'; return; }
     pruneCart();
     render();
-    if (!store.get('vp-cookie-ok', false)) { $('#cookie').hidden = false; document.body.classList.add('cookie-on'); $('#cookieOk').onclick = () => { store.set('vp-cookie-ok', true); $('#cookie').hidden = true; document.body.classList.remove('cookie-on'); }; }
+    cookieBar();
   })();
 })();
