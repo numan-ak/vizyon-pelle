@@ -180,7 +180,11 @@
     $('#flinks').innerHTML = ['imprint', 'terms', 'privacy', 'withdrawal', 'shipping', 'accessibility', 'cookies'].map((k) => `<a href="${href('legal/' + k)}">${t('l_' + k)}</a>`).join('');
     $('#wdLink').href = href('withdraw');
     ['#dClose', '#zClose'].forEach((s) => $(s).setAttribute('aria-label', t('close')));
-    $('#fcontact').innerHTML = `<a href="https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">WhatsApp ${esc(st.phone)}</a>${st.instagram ? `<br><a href="https://instagram.com/${esc(st.instagram)}" target="_blank" rel="noopener">Instagram @${esc(st.instagram)}</a>` : ''}<br><a href="mailto:${esc(st.email)}">${esc(st.email)}</a><br><br><span class="caps" style="color:var(--ivory)">${t('boutique')}</span><br>${esc(st.address)}<br>${t('nearTram')}<br><a class="ulink" href="${mapsUrl(st.address)}" target="_blank" rel="noopener">${t('directions')}</a>`;
+    { // footer iletişim: üç düğme (WhatsApp, Instagram, e-posta) + ayrı butik bloğu
+      const ico = { wa: '<path d="M16 3.5A12.4 12.4 0 0 0 5.4 22.3L3.8 28.2l6.1-1.6A12.4 12.4 0 1 0 16 3.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>', ig: '<rect x="5" y="5" width="22" height="22" rx="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="16" cy="16" r="5.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="22.6" cy="9.6" r="1.3" fill="currentColor"/>', em: '<rect x="4" y="7" width="24" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 9l11 8 11-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>' };
+      const pill = (k, url, lbl, sub, ext) => `<a class="fpill" href="${url}"${ext ? ' target="_blank" rel="noopener"' : ''}><svg viewBox="0 0 32 32" aria-hidden="true">${ico[k]}</svg><span><b>${lbl}</b><small>${sub}</small></span></a>`;
+      $('#fcontact').innerHTML = `<span class="fpills">${pill('wa', `https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}`, 'WhatsApp', esc(st.phone), 1)}${st.instagram ? pill('ig', `https://instagram.com/${esc(st.instagram)}`, 'Instagram', '@' + esc(st.instagram), 1) : ''}${st.email ? pill('em', `mailto:${esc(st.email)}`, t('fEmail'), esc(st.email)) : ''}</span><span class="fbtq"><span class="caps fh">${t('boutique')}</span><span class="fadr">${esc(st.address)}</span><span class="fnear">${t('nearTram')}</span><a class="ulink" href="${mapsUrl(st.address)}" target="_blank" rel="noopener">${t('directions')}</a></span>`;
+    }
     const wa = `https://wa.me/${st.whatsapp.replace(/\D/g, '')}`, ig = `https://instagram.com/${st.instagram}`;
     $('#fWa').href = wa; $('#fWa').setAttribute('aria-label', `${t('fWa')}: ${st.phone}`); $('#fWa .ftip').textContent = t('fWa');
     $('#fIg').href = ig; $('#fIg').setAttribute('aria-label', `${t('fIg')}: @${st.instagram}`); $('#fIg .ftip').textContent = '@' + st.instagram;
@@ -541,6 +545,7 @@
           <p class="tthint" aria-hidden="true"><svg viewBox="0 0 40 14"><path d="M6 7h28M10 3L6 7l4 4M30 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>${t('dragHint')}</p>
           <div class="ttstage"><span class="ttring" aria-hidden="true">${occRing()}</span><span class="ttshade" aria-hidden="true"></span>${vit.map((p, i) => `<a class="tti${pieceCls(p)}" href="${href('p/' + p.slug)}" data-i="${i}" aria-label="${esc(L(p, 'name'))}"><span class="art">${art(p)}</span></a>`).join('')}</div>
         </div>
+        <a class="hall" href="${href('shop')}"><span>${t('shopAll')}</span><small>${C.products.length}</small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
         <nav class="vcats" aria-label="${esc(t('salonsH'))}"><a class="vall" href="${href('shop')}">${t('shopAll')} <small>${C.products.length}</small></a>${SALON_IDS.map((id) => `<a href="${href('salon/' + id)}">${esc(salonName(id))} <small>${counts[id]}</small></a>`).join('')}</nav>
       </section>
       <section class="hero ${h.image ? 'photo' : 'foxhero'}" aria-labelledby="heroT">
@@ -1376,6 +1381,8 @@
       const n = rack.querySelectorAll('.piece').length; if (!n || opts.ghost) return;
       const cs = getComputedStyle(rack), avail = rack.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), gap = parseFloat(cs.columnGap) || 24;
       const minW = rack.querySelector('.piece.photo') && avail > 700 ? 175 : 118; // fotoğraflar küçülmesin: sığmazsa raf kaydırılır
+      // mobil: ürün sayısından bağımsız sabit boy (ekranda iki askı + bir sonrakinin ucu görünür, gerisi kaydırılır) → ürünler küçülmez
+      if (!opts.hero && innerWidth <= 600) { rack.style.setProperty('--pw', `${Math.round(Math.min(230, avail * 0.44))}px`); return; }
       rack.style.setProperty('--pw', `${Math.max(minW, Math.min(opts.hero ? 180 : 270, (avail - gap * (n - 1)) / n))}px`);
     }
     const fit = () => { dpr = Math.min(devicePixelRatio || 1, 1.5); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; bgKey = ''; sizeRack(); once(); syncArrows(); };
