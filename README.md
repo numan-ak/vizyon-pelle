@@ -45,7 +45,7 @@ Luxury fur is bought on feel and light, and a grid of thumbnails shows neither. 
 | **Mobile first** | Designed per screen: bottom sheets with swipe to close, 44 px tap targets, safe-area insets, no iOS zoom on inputs |
 | **Admin panel** | Products with quick edit and bulk actions, colour variants, multi-salon placement, per-salon ordering, orders, customers, campaigns and coupons, withdrawals, stock alerts, mail outbox |
 | **Photo pipeline** | Automatic background removal (Photoroom or remove.bg), normalisation to a fixed 4:5 transparent canvas, built-in image editor |
-| **Translation** | Turkish copy is translated to English, Croatian and Romanian with Claude (fur terminology glossary) or DeepL |
+| **Translation** | Turkish copy is translated to English, Croatian and Romanian with DeepL |
 | **EU consumer law** | Tax-inclusive prices, 14-day withdrawal with a withdrawal button, DDP shipping |
 
 ## How it works
@@ -57,7 +57,7 @@ Luxury fur is bought on feel and light, and a grid of thumbnails shows neither. 
  │ fur.js     Canvas effects │ ◄─────────► │ lib/db.js   node:sqlite (WAL)  │
  │ sound.js   Web Audio      │             │ lib/rates   TCMB + ECB rates   │
  │ admin.js   iOS-style panel│             │ lib/cutout  Photoroom/remove.bg│
- └───────────────────────────┘             │ lib/translate  Claude / DeepL  │
+ └───────────────────────────┘             │ lib/translate  DeepL           │
                                            │ lib/mailer  Resend/Postmark/…  │
                                            └────────────────────────────────┘
 ```
@@ -104,7 +104,7 @@ Copy `.env.example` to `.env` and fill in what you need:
 | Key | Purpose |
 |---|---|
 | `PHOTOROOM_API_KEY` / `REMOVEBG_API_KEY` | Automatic product photo cut-outs |
-| `ANTHROPIC_API_KEY` / `DEEPL_API_KEY` | Automatic translation of product copy |
+| `DEEPL_API_KEY` | Automatic translation of product copy |
 | `MAIL_PROVIDER`, `MAIL_API_KEY`, `MAIL_FROM` | Order and notification e-mail (Resend, Postmark or Brevo) |
 | `SITE_URL` | Canonical URLs, sitemap, HSTS and secure cookies in production |
 

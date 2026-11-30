@@ -120,7 +120,9 @@
   let lastView = null;
   const depthOf = () => (edit || openOrder || campEdit || cpnForm ? 1 : 0);
   function goBack() { edit = null; form = null; openOrder = null; campEdit = null; cpnForm = null; draw(); scrollTo(0, 0); }
+  let navItems = [];
   function iosChrome(items) {
+    navItems = items;
     let bar = $('#tabbar'), nav = $('#iosnav');
     if (!bar) {
       bar = document.createElement('nav'); bar.id = 'tabbar'; bar.className = 'tabbar'; bar.setAttribute('aria-label', 'Ana bölümler'); document.body.append(bar);
@@ -145,10 +147,12 @@
   function switchTab(k) { tab = k; edit = null; form = null; openOrder = null; campEdit = null; cpnForm = null; chartRows = null; blocked = null; history.replaceState(null, '', '#' + tab); closeMore(); draw(); scrollTo(0, 0); }
   function openMore() {
     let sh = $('#moresheet'); if (sh) return closeMore();
-    const items = [['stok', 'Stok bildirimleri'], ['musteriler', 'Müşteriler'], ['cayma', 'Cayma talepleri'], ['vitrin', 'Vitrin düzeni'], ['kargo', 'Kargo ve gümrük'], ['beden', 'Beden tablosu'], ['instagram', 'Instagram'], ['eposta', 'E-posta kutusu'], ['ayarlar', 'Ayarlar']];
+    // masaüstü kenar menüsüyle aynı liste ve sıra (alt sekmedekiler hariç) — yeni bölüm eklenince burada da kendiliğinden görünür
+    const nm = Object.fromEntries(navItems.map(([k, n, c]) => [k, [n, c]]));
+    const items = SIDE.flatMap(([, ks]) => ks).filter((k) => !MAIN.includes(k) && nm[k]).map((k) => [k, nm[k][0], nm[k][1]]);
     sh = document.createElement('div'); sh.id = 'moresheet'; sh.className = 'iossheet'; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-label', 'Diğer bölümler');
     sh.innerHTML = `<div class="isbg"></div><div class="ispanel"><span class="isgrab" aria-hidden="true"></span><p class="ishead">Diğer</p>
-      <div class="isgroup">${items.map(([k, n]) => `<button type="button" data-mt="${k}" ${k === tab ? 'aria-current="page"' : ''}><span>${n}</span><svg viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>`).join('')}</div>
+      <div class="isgroup">${items.map(([k, n, c]) => `<button type="button" data-mt="${k}" ${k === tab ? 'aria-current="page"' : ''}><span>${n}</span>${c ? `<b class="ismb">${c}</b>` : ''}<svg viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>`).join('')}</div>
       <div class="isgroup"><a href="/" target="_blank" rel="noopener"><span>Mağazayı aç</span></a><button type="button" data-ma="mode"><span>${document.documentElement.dataset.mode === 'dark' ? 'Açık mod' : 'Koyu mod'}</span></button><button type="button" data-ma="logout" class="danger"><span>Çıkış yap</span></button></div></div>`;
     document.body.append(sh); requestAnimationFrame(() => sh.classList.add('on'));
     sh.onclick = (e) => {
@@ -534,7 +538,7 @@
       </section>
 
       <section ${pane('ceviri')}>
-        <div class="trtop">${D.translate?.live ? `<button type="button" class="btn ghost" id="txGo">Türkçeden çevir</button><label class="check"><input type="checkbox" id="txAuto" ${store.get('vp-txauto', true) ? 'checked' : ''}> Kaydederken otomatik güncelle</label>` : '<p class="note" style="margin:0">Otomatik çeviri bağlı değil: <code>.env</code> dosyasına <code>ANTHROPIC_API_KEY</code> ya da <code>DEEPL_API_KEY</code> ekleyin. Bağlanınca yalnız Türkçe yazmanız yeterli.</p>'}<small class="muted" id="txSt" aria-live="polite"></small></div>
+        <div class="trtop">${D.translate?.live ? `<button type="button" class="btn ghost" id="txGo">Türkçeden çevir</button><label class="check"><input type="checkbox" id="txAuto" ${store.get('vp-txauto', true) ? 'checked' : ''}> Kaydederken otomatik güncelle</label>` : '<p class="note" style="margin:0">Otomatik çeviri bağlı değil: <code>.env</code> dosyasına <code>DEEPL_API_KEY</code> ekleyin. Bağlanınca yalnız Türkçe yazmanız yeterli.</p>'}<small class="muted" id="txSt" aria-live="polite"></small></div>
         ${['en', 'hr', 'ro'].map((l) => { const x = p.i18n[l] || {}; return `<details class="trl" data-l="${l}" ${txDone(p, l) ? '' : 'open'}><summary>${LNG[l]} ${txDone(p, l) ? `<span class="muted">· ${esc(x.name)}</span>` : '<span class="warn">(eksik)</span>'}</summary><div class="trg"><div class="field"><label for="n_${l}">Ürün adı</label><input id="n_${l}" data-tx="${l}:name" value="${esc(x.name)}"></div><div class="field"><label for="m_${l}">Malzeme</label><input id="m_${l}" data-tx="${l}:mat" value="${esc(x.mat)}"></div><div class="field"><label for="c_${l}">Renk adı</label><input id="c_${l}" data-tx="${l}:color" value="${esc(x.color || '')}"></div><div class="field full"><label for="d_${l}">Açıklama</label><textarea id="d_${l}" data-tx="${l}:desc" rows="3" class="grow">${esc(x.desc)}</textarea></div></div></details>`; }).join('')}
       </section>
     </form>`;
@@ -725,7 +729,7 @@
   }
   const cutPicker = (id) => `<div class="cutpick" role="radiogroup" aria-label="Fotoğraf işleme"><b>Fotoğraf işleme</b>${cutModes().map(([k, l, ok]) => `<label class="check${ok ? '' : ' off'}"><input type="radio" name="${id}" value="${k}" ${k === cutMode() ? 'checked' : ''} ${ok ? '' : 'disabled'}> ${l}${ok ? '' : ' <small>(PHOTOROOM_API_KEY ve PHOTOROOM_MANNEQUIN=1 gerekli)</small>'}</label>`).join('')}<label class="check"><input type="checkbox" data-openafter ${openAfter() ? 'checked' : ''}> Yükledikten sonra düzenleyicide aç</label></div>`;
   const bindPicker = (id) => { $$(`[name="${id}"]`).forEach((r) => { r.onchange = () => store.set('vp-cutmode', r.value); }); $$('[data-openafter]').forEach((c) => { c.onchange = () => store.set('vp-cutedit', c.checked); }); };
-  /* ---------- Otomatik çeviri: Türkçe yazılır, EN/HR/RO sunucudaki servisle (Claude ya da DeepL) çevrilir ---------- */
+  /* ---------- Otomatik çeviri: Türkçe yazılır, EN/HR/RO sunucudaki servisle (DeepL) çevrilir ---------- */
   const txApi = (fields, kind = 'product') => api('/api/admin/translate', { method: 'POST', body: JSON.stringify({ fields, kind }) });
   const trSrc = (x) => ({ name: x.tr_name || '', mat: x.i18n?.tr?.mat || '', desc: x.tr_desc || '', color: x.i18n?.tr?.color || '' });
   let txManual = new Set(); // bu oturumda elle düzeltilen çeviri alanları ("en:desc"): otomatik güncelleme bunlara dokunmaz

@@ -2154,3 +2154,55 @@ html.vp-intro-on #intro:not(.ready) .ilname{animation:ldfail 0s 9s forwards!impo
 .custack span{font-size:14px;line-height:1.5}
 .custack{display:flex!important;gap:12px}
 .custack input{flex:none;margin-top:3px}
+/* v64: mobil atölye rafı — sabit askı genişliği (2 askı + ucu), ürün yazısı hemen altında; sahne yüksekliği ürüne göre (altta boşluk yok) */
+@media(max-width:600px){
+  .atelier .scene,.sfull .scene{height:calc(var(--rt,56px) + var(--pw,170px) * 2 + 74px)!important;min-height:0!important;max-height:none!important;flex:none!important}
+  .atelier .rack,.sfull .rack{bottom:auto;height:calc(var(--pw,170px) * 2 + 70px);gap:14px;padding-left:max(16px,6vw);padding-right:max(64px,16vw);scroll-padding-inline:max(16px,6vw)}
+  .atelier .piece,.sfull .piece{flex:0 0 var(--pw,170px)}
+  .atelier .piece .art,.sfull .piece .art{flex:none;height:calc(var(--pw,170px) * 2)}
+  .atelier .piece .tag,.sfull .piece .tag{padding-top:8px}
+  .atelier .piece .tag b,.sfull .piece .tag b{font-size:15px;line-height:1.3}
+  .atelier{height:auto!important}
+}
+/* v64: footer iletişim — üç düğme + butik bloğu (tüm ekranlar); mobilde düzenli, bölümler ince çizgilerle ayrılır */
+#fcontact{margin:0}
+.fpills{display:grid;gap:8px;margin:2px 0 22px}
+.fpill{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 14px;border:1px solid rgba(246,241,234,.16);border-radius:12px;color:var(--ivory);text-decoration:none;transition:border-color .25s,background .25s}
+.fpill:hover{border-color:rgba(246,241,234,.4);background:rgba(246,241,234,.04)}
+.fpill svg{width:22px;height:22px;flex:none;color:#d9b77a}
+.fpill span{display:grid;gap:2px;min-width:0}
+.fpill b{font-weight:500;font-size:14px}
+.fpill small{font-size:12.5px;color:rgba(246,241,234,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fbtq{display:grid;gap:4px}
+.fbtq .fh{margin:0 0 6px;color:var(--ivory)}
+.fbtq .fadr{color:rgba(246,241,234,.85)}
+.fbtq .fnear{font-size:13.5px;color:rgba(246,241,234,.55)}
+.fbtq .ulink{justify-self:start;margin-top:8px}
+@media(max-width:600px){
+  .foot{grid-template-columns:1fr;gap:0;font-size:14.5px;min-height:0}
+  .foot>.fcol{padding:24px 0;border-top:1px solid rgba(246,241,234,.12)}
+  .foot>.fcol:first-of-type{border-top:0;padding-top:8px}
+  .foot .fh{margin:0 0 14px;font-size:10.5px;letter-spacing:.2em;color:rgba(246,241,234,.55)}
+  .fpills{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:26px}
+  .fpill{flex-direction:column;justify-content:center;gap:6px;min-height:78px;padding:12px 6px;text-align:center}
+  .fpill span{justify-items:center}
+  .fpill small{display:none}
+  .fpill b{font-size:12.5px;letter-spacing:.02em}
+  .foot .flinks{grid-template-columns:1fr 1fr;gap:0 16px}
+  .foot .flinks a{min-height:40px;font-size:14px;color:rgba(246,241,234,.78)}
+  .foot>.fcol:last-of-type{display:grid;gap:10px}
+  .foot>.fcol:last-of-type .fh{display:none}
+  .foot>.fcol:last-of-type p{margin:0;font-size:13.5px;color:rgba(246,241,234,.6)}
+  .foot>.fcol:last-of-type .btn{margin:0;width:100%;min-height:48px;font-size:10.5px}
+  .foot .note{border-top:1px solid rgba(246,241,234,.12);margin-top:0;padding-top:18px;font-size:12.5px}
+}
+/* v64: mobil ilk hero — sol üstte "Tüm koleksiyon" kısayolu (ürünlere tek dokunuş) */
+.hall{display:none}
+@media(max-width:600px){
+  .vitrin .hall{position:absolute;z-index:30;left:16px;top:calc(var(--mh) + 12px);display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px 0 16px;border-radius:999px;background:color-mix(in srgb,var(--bg) 70%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 0 0 1px color-mix(in srgb,currentColor 16%,transparent);color:inherit;text-decoration:none;font:500 10px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase}
+  .vitrin .hall small{font-size:9.5px;opacity:.55;letter-spacing:.05em}
+  .vitrin .hall svg{width:15px;height:15px}
+  .vitrin .hall:active{transform:scale(.97)}
+}
+@media(max-width:600px){.vitrin .hall{left:14px;gap:6px;padding:0 12px 0 14px;letter-spacing:.12em;max-width:calc(50% - 34px)}.vitrin .hall span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vitrin .hall small{display:none}}
+@media(min-width:601px){.foot>.fcol{align-self:start}.fpills{max-width:360px}}
