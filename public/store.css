@@ -2206,3 +2206,98 @@ html.vp-intro-on #intro:not(.ready) .ilname{animation:ldfail 0s 9s forwards!impo
 }
 @media(max-width:600px){.vitrin .hall{left:14px;gap:6px;padding:0 12px 0 14px;letter-spacing:.12em;max-width:calc(50% - 34px)}.vitrin .hall span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vitrin .hall small{display:none}}
 @media(min-width:601px){.foot>.fcol{align-self:start}.fpills{max-width:360px}}
+/* v65: vitrin — "Tüm koleksiyon" her ekranda "Satın al"ın yanında/altında; masaüstünde ikinci düğme, mobilde düğmenin altında belirgin bağlantı */
+.vinfo .vcol{display:inline-flex;align-items:center;gap:10px;color:inherit;text-decoration:none;font:500 11px/1 var(--sans);letter-spacing:.18em;text-transform:uppercase;transition:background-color .3s,color .3s,border-color .3s}
+.vinfo .vcol small{font-size:10px;letter-spacing:.04em;opacity:.55}
+.vinfo .vcol svg{width:16px;height:16px;transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+.vinfo .vcol:hover svg,.vinfo .vcol:focus-visible svg{transform:translateX(4px)}
+@media(min-width:901px){
+  .vinfo .btn{vertical-align:middle}
+  .vinfo .vcol{vertical-align:middle;margin-left:12px;min-height:52px;padding:0 24px;border:1px solid currentColor}
+  .vinfo .vcol:hover{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  :root[data-mode=dark] .vinfo .vcol:hover{background:var(--ivory);color:var(--night);border-color:var(--ivory)}
+}
+@media(min-width:601px) and (max-width:900px){.vinfo .vcol{grid-column:1/-1;margin-top:14px;min-height:40px;border-bottom:1px solid currentColor;justify-self:start}}
+@media(max-width:600px){
+  .vitrin .vinfo .vcol{grid-column:1;margin-top:8px;min-height:40px;min-width:212px;justify-content:center;padding:0 18px;border:1px solid color-mix(in srgb,currentColor 55%,transparent);border-radius:0;font-size:10.5px;letter-spacing:.16em;background:color-mix(in srgb,var(--bg) 55%,transparent)}
+  .vitrin .vinfo .vcol:active{transform:scale(.97)}
+  .vitrin .vinfo .vcol small{opacity:.6}
+  .vitrin .vinfo .btn{min-width:212px}
+  .vitrin .hall{display:none!important}
+}
+/* v66: footer — kanvas yok; sakin yazı logosu + kısa satır. Masaüstünde dört sütun (marka · iletişim · yasal · kargo), tam ekran değil */
+.fbig .logo .lw,.fbig:not(.gfx) .logo .lw{color:var(--ivory)!important;animation:none!important}
+.ftag{margin:12px 0 0!important;font:400 13px/1.5 var(--sans);letter-spacing:.06em;color:rgba(246,241,234,.5)}
+.fbig .logo:hover .lw{color:#e8d3a6!important;transition:color .4s}
+@media(min-width:861px){
+  .foot{grid-template-columns:minmax(0,1.35fr) repeat(3,minmax(0,1fr));grid-template-rows:none;align-content:start;min-height:0;gap:40px clamp(28px,3.4vw,56px);padding-top:clamp(56px,7vw,96px)}
+  .fbig{grid-column:auto;display:block;border:0;text-align:left;padding:0;overflow:visible}
+  .fbig .logo{display:inline-block;width:auto}
+  .fbig .logo .lw{font-size:clamp(24px,2.1vw,32px);letter-spacing:.16em;text-align:left;text-indent:0;line-height:1.1}
+  .foot .fcol{align-self:start}
+  .foot .fh{margin:6px 0 18px!important;font-size:10.5px;letter-spacing:.22em;color:rgba(246,241,234,.55)}
+  .foot .btn{margin-top:16px;min-height:44px;padding:0 20px;font-size:10px}
+  .foot .note{display:flex;justify-content:space-between;gap:24px;margin-top:24px;font-size:12.5px}
+}
+@media(min-width:601px){
+  .fpills{display:grid;gap:0;max-width:none;margin:0 0 22px}
+  .fpill{min-height:0;padding:7px 0;border:0;border-radius:0;background:none!important;gap:12px}
+  .fpill svg{width:17px;height:17px;color:#c9a96e}
+  .fpill span{display:flex;flex-direction:column;gap:1px}
+  .fpill b{font-size:13.5px;color:rgba(246,241,234,.88)}
+  .fpill small{font-size:12.5px;color:rgba(246,241,234,.5)}
+  .fpill:hover b{color:#e8d3a6}
+  .fbtq{padding-top:18px;border-top:1px solid rgba(246,241,234,.1)}
+  .fbtq .fh{font-size:10.5px;letter-spacing:.22em;color:rgba(246,241,234,.55)}
+  .fbtq .fadr{font-size:13.5px;line-height:1.55}
+}
+@media(min-width:601px) and (max-width:860px){
+  .fbig{grid-column:1/-1;text-align:left;border:0;padding:48px 0 8px}
+  .fbig .logo .lw{font-size:30px;letter-spacing:.16em;text-align:left;text-indent:0}
+}
+@media(max-width:600px){
+  .fbig{padding:40px 0 26px}
+  .fbig .logo .lw{font-size:clamp(24px,7.6vw,34px);letter-spacing:.14em}
+  .ftag{text-align:center;font-size:12.5px}
+}
+.fbtq2{display:none!important}
+@media(min-width:861px){.fbtq2{display:grid!important;margin-top:36px;max-width:300px}#fcontact>.fbtq{display:none}.fpills{margin:0}}
+/* v67: özel randevu görseli — kanvas yok, sakin: kemerli niş, üstten tek yumuşak ışık, içinde prova mankeni; yalnız mezura hafifçe sallanır */
+.appt .ap{display:grid;grid-template-columns:100%;place-items:center;padding:clamp(40px,6vw,72px) 24px;background:radial-gradient(ellipse 70% 55% at 50% 38%,rgba(201,169,110,.10),transparent 70%),linear-gradient(#140f0b,#0c0806)}
+.appt .ap .apm{position:relative;left:auto;top:auto;transform:none;clip-path:none;width:clamp(220px,21vw,300px);height:auto;aspect-ratio:3/5;border:1px solid rgba(201,169,110,.42);border-radius:999px 999px 4px 4px;background:radial-gradient(ellipse 80% 55% at 50% 0%,rgba(255,226,180,.16),transparent 75%),linear-gradient(rgba(255,240,215,.03),rgba(0,0,0,.18));box-shadow:inset 0 0 0 7px rgba(12,8,6,.55),inset 0 0 0 8px rgba(201,169,110,.16);display:grid;place-items:end center;padding-bottom:6%;overflow:hidden}
+.appt .ap .apm::after{content:"";position:absolute;left:12%;right:12%;bottom:5%;height:10px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(0,0,0,.55),transparent 70%)}
+.appt .ap .apm .apform{position:relative;z-index:1;height:84%!important;max-height:none!important;width:auto;max-width:86%;filter:drop-shadow(0 14px 14px rgba(0,0,0,.45))}
+.appt .ap .apcv{display:none}
+@media(max-width:860px){.appt .ap{min-height:0;height:auto;padding:56px 24px 48px}.appt .ap .apm{width:min(240px,62vw)}}
+/* v68: giriş — yükleme ekranı yok; logo yazı tipi gelince yumuşakça belirir, metin/dil/düğme ardından yükselir. Dil seçici kaydırılabilir */
+#intro.calm .intro-logo .lw{color:var(--ink)!important;opacity:0;animation:none!important;font-size:clamp(30px,5.2vw,76px);transition:opacity .9s ease,letter-spacing 1.4s cubic-bezier(.2,.7,.2,1);letter-spacing:.2em;text-indent:.14em}
+#intro.calm.fontok .intro-logo .lw{opacity:1;letter-spacing:.14em}
+#intro.calm .intro-logo{margin-bottom:18px}
+#intro.calm .intro-p,#intro.calm .ilang,#intro.calm .ilname,#intro.calm #enter{animation:hrise 1s cubic-bezier(.2,.7,.2,1) both!important}
+#intro.calm .intro-p{animation-delay:.15s!important}#intro.calm .ilang{animation-delay:.25s!important}#intro.calm .ilname{animation-delay:.32s!important}#intro.calm #enter{animation-delay:.4s!important}
+#intro .iprog{display:none!important}
+.ilang{cursor:grab;-webkit-user-select:none;user-select:none}
+.ilang:active{cursor:grabbing}
+@media (prefers-reduced-motion:reduce){#intro.calm .intro-p,#intro.calm .ilang,#intro.calm .ilname,#intro.calm #enter{animation:none!important}}
+/* v69: mobil atölye — ortalı kaydırmalı raf: ortadaki parça spotta ve büyük, komşular iki yanda küçülüp gölgede; altta sıra çizgisi ve "Salonun tümü" */
+.atfoot{display:none}
+@media(max-width:600px){
+  .atelier .rack,.sfull .rack{padding-left:var(--pad,21vw)!important;padding-right:var(--pad,21vw)!important;scroll-padding-inline:0!important;gap:10px;height:calc(var(--pw,220px) * 1.7 + 84px)}
+  .atelier .scene,.sfull .scene{height:calc(var(--rt,56px) + var(--pw,220px) * 1.7 + 66px)!important}
+  .atelier .piece,.sfull .piece{scroll-snap-align:center;scroll-snap-stop:always;transition:transform .5s cubic-bezier(.2,.7,.2,1),opacity .5s}
+  .atelier .piece .art,.sfull .piece .art{height:calc(var(--pw,220px) * 1.7)}
+  .atelier .rack.focus .piece:not(.on),.sfull .rack.focus .piece:not(.on){transform:scale(.84);opacity:.8}
+  .atelier .piece.on,.sfull .piece.on{transform:none}
+  .atelier .piece .tag small,.sfull .piece .tag small{font-size:13px}
+  .atelier .rack.focus .piece:not(.on) .tag{opacity:0}
+  .atfoot{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 84px 22px max(5vw,16px);background:var(--at-bg,var(--bg));border-top:1px solid var(--line)}
+  .atpos{display:flex;align-items:center;gap:10px;margin:0;font:500 11px/1 var(--sans);letter-spacing:.12em;color:var(--mute);flex:1;min-width:0}
+  .atpos b{color:var(--ink);font-weight:500}
+  .atpos i{position:relative;flex:1;max-width:120px;height:1px;background:color-mix(in srgb,currentColor 30%,transparent);overflow:hidden}
+  .atpos s{position:absolute;inset:0;background:var(--ink);transform-origin:left;transform:scaleX(0);transition:transform .45s cubic-bezier(.2,.7,.2,1)}
+  .atall{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border:1px solid color-mix(in srgb,var(--ink) 40%,transparent);color:var(--ink);text-decoration:none;font:500 10.5px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;white-space:nowrap}
+  .atall small{font-size:10px;opacity:.55;letter-spacing:.04em}
+  .atall svg{width:15px;height:15px}
+  .atall:active{transform:scale(.97)}
+}
+@media(max-width:360px){.vitrin .vinfo .btn,.vitrin .vinfo .vcol{min-width:192px;padding:0 14px}.vitrin .vinfo .vcol{letter-spacing:.12em}}

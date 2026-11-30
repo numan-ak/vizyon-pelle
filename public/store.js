@@ -184,6 +184,8 @@
       const ico = { wa: '<path d="M16 3.5A12.4 12.4 0 0 0 5.4 22.3L3.8 28.2l6.1-1.6A12.4 12.4 0 1 0 16 3.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>', ig: '<rect x="5" y="5" width="22" height="22" rx="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="16" cy="16" r="5.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="22.6" cy="9.6" r="1.3" fill="currentColor"/>', em: '<rect x="4" y="7" width="24" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 9l11 8 11-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>' };
       const pill = (k, url, lbl, sub, ext) => `<a class="fpill" href="${url}"${ext ? ' target="_blank" rel="noopener"' : ''}><svg viewBox="0 0 32 32" aria-hidden="true">${ico[k]}</svg><span><b>${lbl}</b><small>${sub}</small></span></a>`;
       $('#fcontact').innerHTML = `<span class="fpills">${pill('wa', `https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}`, 'WhatsApp', esc(st.phone), 1)}${st.instagram ? pill('ig', `https://instagram.com/${esc(st.instagram)}`, 'Instagram', '@' + esc(st.instagram), 1) : ''}${st.email ? pill('em', `mailto:${esc(st.email)}`, t('fEmail'), esc(st.email)) : ''}</span><span class="fbtq"><span class="caps fh">${t('boutique')}</span><span class="fadr">${esc(st.address)}</span><span class="fnear">${t('nearTram')}</span><a class="ulink" href="${mapsUrl(st.address)}" target="_blank" rel="noopener">${t('directions')}</a></span>`;
+      // masaüstü: butik bilgisi marka sütununda (iletişim sütunu kısalır); mobilde iletişimin altında kalır
+      const fb = $('.fbig'); $('.fbtq.fbtq2', fb)?.remove(); fb.insertAdjacentHTML('beforeend', `<div class="fbtq fbtq2">${$('#fcontact .fbtq').innerHTML}</div>`);
     }
     const wa = `https://wa.me/${st.whatsapp.replace(/\D/g, '')}`, ig = `https://instagram.com/${st.instagram}`;
     $('#fWa').href = wa; $('#fWa').setAttribute('aria-label', `${t('fWa')}: ${st.phone}`); $('#fWa .ftip').textContent = t('fWa');
@@ -545,7 +547,7 @@
           <p class="tthint" aria-hidden="true"><svg viewBox="0 0 40 14"><path d="M6 7h28M10 3L6 7l4 4M30 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>${t('dragHint')}</p>
           <div class="ttstage"><span class="ttring" aria-hidden="true">${occRing()}</span><span class="ttshade" aria-hidden="true"></span>${vit.map((p, i) => `<a class="tti${pieceCls(p)}" href="${href('p/' + p.slug)}" data-i="${i}" aria-label="${esc(L(p, 'name'))}"><span class="art">${art(p)}</span></a>`).join('')}</div>
         </div>
-        <a class="hall" href="${href('shop')}"><span>${t('shopAll')}</span><small>${C.products.length}</small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        
         <nav class="vcats" aria-label="${esc(t('salonsH'))}"><a class="vall" href="${href('shop')}">${t('shopAll')} <small>${C.products.length}</small></a>${SALON_IDS.map((id) => `<a href="${href('salon/' + id)}">${esc(salonName(id))} <small>${counts[id]}</small></a>`).join('')}</nav>
       </section>
       <section class="hero ${h.image ? 'photo' : 'foxhero'}" aria-labelledby="heroT">
@@ -567,7 +569,7 @@
         <div class="carousel" id="car">${featured.map(cardHtml).join('')}</div></div></section>
       <section class="atelier" id="atelier" aria-labelledby="atH"><div class="band athead"><div class="wrap athrow"><div class="attl"><p class="caps eb">${t('heroCta2')} <span class="atno" aria-hidden="true"><b id="atNo">01</b> / ${String(SALON_IDS.length).padStart(2, '0')}</span></p><h2 id="atH" class="atname" aria-live="polite"><span>${esc(salonName(SALON_IDS[0]))}</span></h2><p id="atNote">${esc(salonNote(SALON_IDS[0]))}</p></div>
         <div class="atnav"><div class="tabs" role="group" aria-label="${esc(t('salons'))}">${SALON_IDS.map((id, i) => `<button type="button" data-s="${id}" aria-pressed="${i === 0}">${esc(salonName(id))}</button>`).join('')}</div><div class="atarr"><button type="button" class="atb" data-d="-1" aria-label="${esc(t('prev'))}">${arrowSvg('M15 5l-7 7 7 7')}</button><button type="button" class="atb" data-d="1" aria-label="${esc(t('next'))}">${arrowSvg('M9 5l7 7-7 7')}</button></div></div></div></div>
-        ${sceneHtml('ascene')}</section>
+        ${sceneHtml('ascene')}<div class="atfoot"><p class="atpos" aria-hidden="true"><b id="atPos">01</b><i><s id="atBar"></s></i><span id="atTot">01</span></p><a class="atall" id="atAll" href="${href('salon/' + SALON_IDS[0])}"><span>${t('salonAll')}</span><small id="atCnt">${counts[SALON_IDS[0]]}</small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div></section>
       <section class="tale" id="tale" aria-labelledby="taleH"><div class="tstick"><canvas aria-hidden="true"></canvas>
         <div class="ttxt"><p class="caps eb">${t('taleEb')}</p><h2 id="taleH">${t('taleH')}</h2>
           <ol class="tsteps">${[1, 2, 3, 4].map((i) => `<li class="tstep${i === 1 ? ' on' : ''}"><span>0${i}</span><div><h3>${t('tale' + i + 't')}</h3><p>${t('tale' + i + 'p')}</p></div></li>`).join('')}</ol>
@@ -589,7 +591,9 @@
     $('#cNext').onclick = () => car.scrollBy({ left: step(), behavior: 'smooth' });
     // showroom ekrana yaklaşınca kurulur (ilk açılışı yavaşlatmaz)
     // oklar salonun sonuna gelince bir sonraki salona geçer (sekmeler de güncellenir)
-    const rooms = [lazy($('#ascene'), () => startRoom('ascene', { salon: SALON_IDS[0], noArrows: true }))];
+    // mobil atölye altı: kaçıncı parça (çizgi dolar) ve bu salonun tümüne bağlantı
+    const atLit = (i, n, sid) => { if (i < 0) return; const p2 = (x) => String(x).padStart(2, '0'); $('#atPos').textContent = p2(i + 1); $('#atTot').textContent = p2(n); $('#atBar').style.transform = `scaleX(${n > 1 ? (i + 1) / n : 1})`; if (sid) { $('#atAll').href = href('salon/' + sid); $('#atCnt').textContent = counts[sid] ?? n; } };
+    const rooms = [lazy($('#ascene'), () => startRoom('ascene', { salon: SALON_IDS[0], noArrows: true, onLit: atLit }))];
     /* Atölye: oklar ve sekmeler salon değiştirir. Salon adı başlıkta yön duyarlı kayarak değişir; askıdaki parçalar sırayla asılır. */
     let atI = 0;
     const setSalon = (n, dir = 1) => {
@@ -670,7 +674,6 @@
     }
     // "Hikâyeyi geç": uzun kaydırmalı bölümü atlayıp bir sonraki bölüme iner
     $('#tSkip').onclick = () => { const nx = $('#tale').nextElementSibling; if (!nx) return; const mh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--mh')) || 0; scrollTo({ top: nx.getBoundingClientRect().top + scrollY - mh, behavior: RM ? 'auto' : 'smooth' }); };
-    if (window.VPFur && $('.appt .ap')) rooms.push(VPFur.apptScene($('.appt .ap'), { reduce: RM })); // özel randevu: ayna, spot, randevu kadranı
     if (window.VPFur) rooms.push(VPFur.story($('#tale'), (k) => $$('#tale .tstep').forEach((el, i) => el.classList.toggle('on', i === k))));
     $('.atelier .tabs').onclick = (e) => { const b = e.target.closest('[data-s]'); if (!b) return; const n = SALON_IDS.indexOf(b.dataset.s); setSalon(n, n >= atI ? 1 : -1); };
     const fur = window.VPFur ? VPFur.swatch($('#furc'), 'redfox') : null; // okşanabilir kürk; yalnızca görünürken çalışır
@@ -751,7 +754,7 @@
     }
     function paintInfo() {
       const p = list[front];
-      info.innerHTML = `<p class="caps">${esc(typeName(p.type))}${p.is_new ? ` · ${t('newTag')}` : ''}</p><h2>${esc(L(p, 'name'))}</h2><p class="vmat">${esc(L(p, 'mat'))}</p><p class="vprice">${priceHtml(p)}</p><button type="button" class="btn" data-qbuy="${esc(p.id)}">${t('buyNow')}</button>`;
+      info.innerHTML = `<p class="caps">${esc(typeName(p.type))}${p.is_new ? ` · ${t('newTag')}` : ''}</p><h2>${esc(L(p, 'name'))}</h2><p class="vmat">${esc(L(p, 'mat'))}</p><p class="vprice">${priceHtml(p)}</p><button type="button" class="btn" data-qbuy="${esc(p.id)}">${t('buyNow')}</button><a class="vcol" href="${href('shop')}"><span>${t('shopAll')}</span><small>${C.products.length}</small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>`;
       if (look) { look.href = href('p/' + p.slug); look.setAttribute('aria-label', `${t('inspect')}: ${L(p, 'name')}`); }
       info.classList.remove('swap'); void info.offsetWidth; info.classList.add('swap');
       if (!root.classList.contains('spin')) requestAnimationFrame(placeInfo); // dönerken ölçülmez; yeri parça oturunca bir kez hesaplanır
@@ -1145,31 +1148,33 @@
     if (!$('#ilname')) il.insertAdjacentHTML('afterend', '<p class="ilname" id="ilname" aria-live="polite"></p>');
     const paintLangs = () => { const i = keys.indexOf(lang); il.style.setProperty('--li', i); $$('[data-l]', il).forEach((b) => b.setAttribute('aria-pressed', b.dataset.l === lang)); const sym = (CURS.find(([c]) => c === LG[lang].cur) || [])[1] || ''; $('#ilname').innerHTML = `<span lang="${lang}">${esc(LG[lang].name)}</span><i></i>${esc(sym)} ${esc(LG[lang].cur)}`; };
     paintLangs();
-    $('#ilang').onclick = (e) => { const b = e.target.closest('[data-l]'); if (!b) return; cur = LG[b.dataset.l].cur; store.set('vp-cur', cur); history.replaceState({}, '', `/${b.dataset.l}/`); lang = b.dataset.l; chrome(''); paintLangs(); };
+    const pick = (k) => { if (!LG[k] || k === lang) return; cur = LG[k].cur; store.set('vp-cur', cur); history.replaceState({}, '', `/${k}/`); lang = k; chrome(''); paintLangs(); snd('tick'); };
+    // dil: dokunarak ya da parmakla/fareyle sağa-sola kaydırarak seçilir (her adımda seçim dolgusu kayar); ok tuşlarıyla da
+    let sx = null, swiped = false;
+    il.style.touchAction = 'pan-y';
+    il.onclick = (e) => { if (swiped) { swiped = false; e.preventDefault(); return; } const b = e.target.closest('[data-l]'); if (b) pick(b.dataset.l); };
+    il.onpointerdown = (e) => { sx = e.clientX; swiped = false; };
+    const onMv = (e) => {
+      if (sx === null) return; const d = e.clientX - sx, stepW = il.clientWidth / keys.length * 0.55;
+      if (Math.abs(d) < stepW) return;
+      const i = Math.max(0, Math.min(keys.length - 1, keys.indexOf(lang) + (d > 0 ? 1 : -1)));
+      sx = e.clientX; swiped = true; pick(keys[i]);
+    };
+    const onUp = () => { sx = null; };
+    addEventListener('pointermove', onMv); addEventListener('pointerup', onUp); addEventListener('pointercancel', onUp);
+    il.onkeydown = (e) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; e.preventDefault(); const k = keys[Math.max(0, Math.min(keys.length - 1, keys.indexOf(lang) + d))]; pick(k); $(`[data-l="${k}"]`, il)?.focus(); };
     el.onpointermove = (e) => { el.style.setProperty('--x', e.clientX + 'px'); el.style.setProperty('--y', e.clientY + 'px'); };
-    $('#enter').focus();
-    // yükleme ekranı: tilki kuyruğu "VİZYON PELLE"yi kürkten yazar; yazış hızı gerçek yüklemeye bağlı (fur.js introWrite, loading)
-    // altında ince altın çizgi ve yüzde; bitince metin, dil seçimi ve "Butiğe girin" belirir
-    const bar = $('.iprog', el) || (() => { const b = document.createElement('div'); b.className = 'iprog'; b.setAttribute('aria-hidden', 'true'); b.innerHTML = '<i></i><span>0%</span>'; $('.intro-logo', el).after(b); return b; })();
-    const dust = window.VPFur ? VPFur.introWrite(el, { loading: true, onReady: () => el.classList.add('ready') }) : { progress() {}, shown: () => 1, leave() {}, stop() {} };
-    if (!window.VPFur) el.classList.add('ready');
-    const barT = setInterval(() => { const v = dust.shown(); bar.style.setProperty('--p', v); $('span', bar).textContent = `${Math.round(v * 100)}%`; if (el.classList.contains('ready')) clearInterval(barT); }, 80);
-    // ilerleme: yazı tipleri (%25) + o an sayfadaki görseller (%55) + tüm kaynaklar 'load' (%20); en az 1,6 sn, en çok 7 sn
-    {
-      const t0 = performance.now(); let fontsOk = false, loadOk = document.readyState === 'complete', imgs = [...document.images].filter((i) => !i.complete), left = imgs.length;
-      const total = Math.max(1, left), upd = () => { const real = 0.08 + (fontsOk ? 0.25 : 0) + 0.55 * (1 - left / total) + (loadOk ? 0.12 : 0); const el2 = performance.now() - t0; dust.progress(Math.min(real, el2 < 1600 ? 0.25 + (el2 / 1600) * 0.6 : 1)); };
-      imgs.forEach((i) => { const f = () => { left = Math.max(0, left - 1); upd(); }; i.addEventListener('load', f, { once: true }); i.addEventListener('error', f, { once: true }); });
-      (document.fonts?.ready || Promise.resolve()).then(() => { fontsOk = true; upd(); });
-      if (!loadOk) addEventListener('load', () => { loadOk = true; left = 0; upd(); }, { once: true });
-      const tick = setInterval(() => { upd(); if (performance.now() - t0 > 7000) { dust.progress(1); clearInterval(tick); } if (el.classList.contains('ready')) clearInterval(tick); }, 120);
-      upd();
-    }
+    // yükleme ekranı yok: logo, metin, dil ve "Butiğe girin" hemen görünür (logo yazı tipi gelince belirir; en geç 0,9 sn)
+    el.classList.add('ready', 'calm');
+    { let ok = false; const on = () => { if (!ok) { ok = true; el.classList.add('fontok'); } }; (document.fonts?.ready || Promise.resolve()).then(on); setTimeout(on, 900); }
+    $('#enter').focus({ preventScroll: true });
     // "Butiğe girin": manto tüyleri dökülür, perde açılır, vitrin görünür
     $('#enter').onclick = () => {
       sessionStorage.setItem('vp-intro', '1'); el.dataset.done = '1';
       document.documentElement.classList.remove('vp-intro-on');
-      dust.leave(); el.classList.add('gone');
-      setTimeout(() => { el.hidden = true; el.classList.remove('gone'); dust.stop(); }, 1100);
+      removeEventListener('pointermove', onMv); removeEventListener('pointerup', onUp); removeEventListener('pointercancel', onUp);
+      el.classList.add('gone');
+      setTimeout(() => { el.hidden = true; el.classList.remove('gone'); }, 1100);
       render();
     };
   }
@@ -1340,7 +1345,7 @@
       let lit = hov, more = false, lx = null, lw = 0;
       const rects = els.map((el) => el.getBoundingClientRect());
       if (!lit && els.length) { let best = Infinity; els.forEach((el, k) => { const r = rects[k], d = Math.abs(r.left - sr.left + r.width / 2 - W / 2); if (d < best) { best = d; lit = el.dataset.id; } }); }
-      if (lit !== litId) { litId = lit; els.forEach((p) => p.classList.toggle('on', p.dataset.id === lit)); rack.classList.toggle('focus', els.length > 1); }
+      if (lit !== litId) { litId = lit; els.forEach((p) => p.classList.toggle('on', p.dataset.id === lit)); rack.classList.toggle('focus', els.length > 1); opts.onLit?.(els.findIndex((p) => p.dataset.id === lit), els.length, salonId); }
       els.forEach((el, k) => {
         const r = rects[k], x = r.left - sr.left + r.width / 2; if (x < -200 || x > W + 200) return;
         const id = el.dataset.id, target = id === lit ? 1 : 0;
@@ -1382,7 +1387,8 @@
       const cs = getComputedStyle(rack), avail = rack.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), gap = parseFloat(cs.columnGap) || 24;
       const minW = rack.querySelector('.piece.photo') && avail > 700 ? 175 : 118; // fotoğraflar küçülmesin: sığmazsa raf kaydırılır
       // mobil: ürün sayısından bağımsız sabit boy (ekranda iki askı + bir sonrakinin ucu görünür, gerisi kaydırılır) → ürünler küçülmez
-      if (!opts.hero && innerWidth <= 600) { rack.style.setProperty('--pw', `${Math.round(Math.min(230, avail * 0.44))}px`); return; }
+      // mobil: ortalanmış tek askı + iki yanda komşuların ucu; ürün sayısından bağımsız sabit boy, ilk ve son parça da ortaya oturur
+      if (!opts.hero && innerWidth <= 600) { const pw = Math.round(Math.min(230, rack.clientWidth * 0.52)); rack.style.setProperty('--pw', `${pw}px`); rack.style.setProperty('--pad', `${Math.round((rack.clientWidth - pw) / 2)}px`); return; }
       rack.style.setProperty('--pw', `${Math.max(minW, Math.min(opts.hero ? 180 : 270, (avail - gap * (n - 1)) / n))}px`);
     }
     const fit = () => { dpr = Math.min(devicePixelRatio || 1, 1.5); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; bgKey = ''; sizeRack(); once(); syncArrows(); };
@@ -1393,7 +1399,7 @@
     rack.addEventListener('pointerdown', (e) => { const b = e.target.closest('.piece'); tapTouch = e.pointerType !== 'mouse'; tapLit = !!b && b.dataset.id === litId; }, true);
     rack.addEventListener('click', (e) => {
       const b = e.target.closest('.piece'); if (!b || !tapTouch || opts.ghost) return;
-      if (!tapLit && b.dataset.id !== litId) { e.preventDefault(); setHov(b.dataset.id); snd('tick'); }
+      if (!tapLit && b.dataset.id !== litId) { e.preventDefault(); setHov(b.dataset.id); snd('tick'); const rr = rack.getBoundingClientRect(), br = b.getBoundingClientRect(); rack.scrollBy({ left: br.left + br.width / 2 - (rr.left + rr.width / 2), behavior: reduce ? 'auto' : 'smooth' }); }
     }, true);
     const roomObs = new ResizeObserver(fit); roomObs.observe(cv);
     rack.addEventListener('pointerover', onOver); rack.addEventListener('focusin', onOver);
@@ -2017,7 +2023,6 @@
     try { const pre = $('#vp-data'); C = pre ? JSON.parse(pre.textContent) : await api('/api/catalog'); } catch { V.innerHTML = '<div class="band page"><h1>Vizyon Pelle</h1><p>Server unavailable.</p></div>'; return; }
     pruneCart();
     render();
-    window.VPFur?.diamondLogo($('.fbig')); // footer: parlak beyaz, elmas kesimli harfler (canvas)
     if (!store.get('vp-cookie-ok', false)) { $('#cookie').hidden = false; document.body.classList.add('cookie-on'); $('#cookieOk').onclick = () => { store.set('vp-cookie-ok', true); $('#cookie').hidden = true; document.body.classList.remove('cookie-on'); }; }
   })();
 })();

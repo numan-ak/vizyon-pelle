@@ -489,6 +489,7 @@ window.VP_LANGS = { tr: { name: 'Türkçe', locale: 'tr-TR', cur: 'TRY' }, ...wi
   add('soundOff', 'Sesleri kapat', 'Turn sound off', 'Isključi zvuk', 'Oprește sunetul');
   add('toTop', 'Yukarı çık', 'Back to top', 'Na vrh', 'Sus');
   add('sound', 'Ses', 'Sound', 'Zvuk', 'Sunet');
+  add('fTag', 'Kürk ve deri atölyesi · İstanbul', 'Fur & leather atelier · Istanbul', 'Atelje krzna i kože · Istanbul', 'Atelier de blană și piele · Istanbul');
   add('customH', 'Ölçünüze özel dikilir', 'Made to your measurements', 'Šiva se po vašim mjerama', 'Croit pe măsurile dvs.');
   add('customShort', 'Ölçüye özel', 'Made to measure', 'Po mjeri', 'Pe măsură');
   add('leadDays', 'Yaklaşık {d} günde hazırlanır', 'Ready in about {d} days', 'Gotovo za otprilike {d} dana', 'Gata în aproximativ {d} zile');
@@ -498,6 +499,8 @@ window.VP_LANGS = { tr: { name: 'Türkçe', locale: 'tr-TR', cur: 'TRY' }, ...wi
   add('measurePh', 'Boy, göğüs, bel, kalça, kol boyu (cm) — ya da “görüntülü prova istiyorum”', 'Height, chest, waist, hips, sleeve (cm) — or “I would like a video fitting”', 'Visina, prsa, struk, bokovi, rukav (cm) — ili „želim probu putem videa”', 'Înălțime, bust, talie, șolduri, mânecă (cm) — sau „aș dori o probă video”');
   add('customNeed', 'Ölçüye özel parça için onay kutusunu işaretleyin.', 'Please tick the box for the made-to-measure piece.', 'Označite okvir za komad po mjeri.', 'Bifați căsuța pentru piesa pe măsură.');
   add('apptLive', 'Canlı görüntülü prova', 'Live video fitting', 'Proba uživo putem videa', 'Probă live prin video');
+  add('salonAll', 'Salonun tümü', 'The whole salon', 'Cijeli salon', 'Tot salonul');
+  add('langSwipe', 'Kaydırarak dil seçin', 'Swipe to choose a language', 'Povucite za odabir jezika', 'Glisați pentru a alege limba');
   add('undo', 'Geri al', 'Undo', 'Poništi', 'Anulează');
   add('removedX', '{x} sepetten çıkarıldı.', '{x} was removed from your bag.', '{x} uklonjen je iz košarice.', '{x} a fost scos din coș.');
   add('bagSuggest', 'Size önerilerimiz', 'You may like', 'Možda će vam se svidjeti', 'V-ar putea plăcea');
