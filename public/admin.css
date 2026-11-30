@@ -590,3 +590,11 @@ textarea.grow{resize:none;overflow:hidden;min-height:84px}
 .vit .vadd{margin-top:10px;width:100%;min-height:40px;font-size:14px}
 .two>.sec+.sec{margin-top:0}
 .ismb{margin-left:auto;margin-right:8px;min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:#e5483b;color:#fff;font:600 12px/22px var(--sans,system-ui);text-align:center}
+.ochk.oauto{align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:10px}.ochk.oauto input{margin-top:3px}.ochk.oauto small{display:block;margin-top:3px;line-height:1.5}
+.smopts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:14px 0}
+.smopt{display:flex;gap:12px;align-items:flex-start;padding:16px;border:1px solid var(--line);border-radius:12px;cursor:pointer;transition:border-color .2s,background .2s}
+.smopt:has(input:checked){border-color:var(--ink);background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.smopt input{margin-top:3px;flex:none}
+.smopt span{display:grid;gap:4px}
+.smopt small{color:var(--mute);font-size:13px;line-height:1.5}
+.smprice{flex-wrap:wrap}

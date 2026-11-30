@@ -2297,3 +2297,46 @@ html.vp-intro-on #intro:not(.ready) .ilname{animation:ldfail 0s 9s forwards!impo
   .atall:active{transform:scale(.97)}
 }
 @media(max-width:360px){.vitrin .vinfo .btn,.vitrin .vinfo .vcol{min-width:192px;padding:0 14px}.vitrin .vinfo .vcol{letter-spacing:.12em}}
+/* v70: sergi modu — sepet, ödeme ve cayma gizli; ürün sayfasında WhatsApp'tan bilgi + butik */
+.vp-show #bagBtn,.vp-show .foot>.fcol:last-of-type{display:none!important}
+.vp-show .foot{grid-template-columns:minmax(0,1.35fr) repeat(2,minmax(0,1fr))}
+@media(max-width:860px){.vp-show .foot{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.vp-show .foot{grid-template-columns:1fr}}
+.shnote{margin:12px 0 0;font-size:13.5px;line-height:1.55;color:var(--mute)}
+.buybox .buyrow .addb svg{width:20px;height:20px}
+.vp-noprice .vinfo .vprice{font-size:13px;letter-spacing:.14em;text-transform:uppercase;opacity:.7}
+/* v71: özel randevu görseli — en sade hâli: düz koyu zemin üzerinde ince altın çizgiyle çizilmiş prova mankeni; ışık, çerçeve ve parıltı yok */
+.appt .ap{background:transparent}
+.appt .ap .apm{border:0;border-radius:0;box-shadow:none;background:none;aspect-ratio:1/2;width:clamp(150px,13vw,200px);padding:0;place-items:center;overflow:visible}
+.appt .ap .apm::after{display:none}
+.appt .ap .apm .apform.apline{height:100%!important;width:100%;max-width:none;color:#c9a96e;filter:none}
+.appt .ap .apm .aptape{animation:none}
+.appt .ap::before{display:none}
+@media(max-width:860px){.appt .ap .apm{width:130px}}
+/* v72: iOS — menü, arama paneli ve hero ekranın en altına kadar uzanır (Safari'nin alt çubuğunun arkası dahil);
+   içerik görünen alanın içinde kalır (dvh/lvh farkı + güvenli alan kadar alt boşluk). Mobil hero görünen ekrana tam sığar. */
+html{background:var(--bg)}
+.menupanel,.srch{inset:0 0 auto 0;height:100vh;height:100lvh}
+.menupanel{padding-bottom:calc(env(safe-area-inset-bottom) + 100lvh - 100dvh)}
+.srbody{padding-bottom:calc(40px + env(safe-area-inset-bottom) + 100lvh - 100dvh)}
+.srin{height:100dvh}
+@supports not (height:100lvh){.menupanel,.srch,.srin{height:100%}.menupanel{padding-bottom:env(safe-area-inset-bottom)}}
+@media(max-width:600px){
+  .heroes{height:100svh;height:100dvh;min-height:0!important;max-height:none}
+  .htrack{height:100%!important}
+  .htrack>.hero{height:100%!important;min-height:0!important}
+  .htrack>.hero.vitrin{grid-template-rows:minmax(0,1fr) auto;height:100%!important;padding-bottom:calc(56px + env(safe-area-inset-bottom))}
+  .hero.vitrin .tt{min-height:0}
+  .vitrin .vinfo .btn{margin-top:8px;min-height:42px}
+  .vitrin .vinfo .vcol{margin-top:6px;min-height:38px}
+}
+@media(max-width:600px) and (max-height:700px){
+  .vitrin .vinfo h2{font-size:19px}
+  .vitrin .vinfo .vprice{font-size:14.5px}
+  .vitrin .vinfo .btn{min-height:40px}
+  .vitrin .vinfo .vcol{min-height:34px}
+}
+/* mobil footer: logo ve kısa satır alt alta, ortada */
+@media(max-width:860px){.fbig{flex-direction:column;align-items:center;gap:0}.fbig .ftag{text-align:center}}
+@media(min-width:601px) and (max-width:860px){.fbig{align-items:flex-start}}
+@media(max-width:600px){body.foot-in .floats{opacity:0;pointer-events:none;transition:opacity .3s}}

@@ -316,13 +316,17 @@
     },
     ozelgun() {
       const O = D.occasions, n = new Date().toISOString();
-      const st = (id, x) => (O.now === id ? ['Mağazada açık', 'ok'] : x.on ? ['Açık', 'ok'] : x.from && x.from > n ? ['Planlandı', 'wait'] : x.to && x.to <= n ? ['Bitti', 'bad'] : ['Kapalı', '']);
+      // otomatik takvim: bitiş "ertesi gün 00:00" olarak gelir, ekranda son gün gösterilir
+      const span = (r) => (r ? `${dshort(r.from)} – ${dshort(new Date(new Date(r.to).getTime() - 864e5).toISOString())}` : '');
+      const own = (x) => x.from || x.to;
+      const st = (id, x) => (O.now === id ? ['Mağazada açık', 'ok'] : x.on ? ['Açık', 'ok'] : own(x) && x.from && x.from > n ? ['Planlandı', 'wait'] : own(x) && x.to && x.to <= n ? (x.auto ? ['Otomatik', 'wait'] : ['Bitti', 'bad']) : x.auto ? ['Otomatik', 'wait'] : ['Kapalı', '']);
       return `<div class="ahead"><h1 class="ah">Özel günler</h1></div>
-      <p class="muted" style="margin-top:-8px;max-width:80ch">Bir temayı açtığınızda mağaza o güne göre zarifçe süslenir: avizeye küçük süsler asılır, ekranda seyrek kar / kalp / yaprak / altın pul süzülür, header'a ince bir süs ve üst banda temaya özel mesaj gelir. Düğmeyle hemen açabilir ya da tarih verip kendiliğinden açılıp kapanmasını sağlayabilirsiniz. Aynı anda tek tema açık olur; düğmeyle açılan, tarihe göre açılandan önce gelir.</p>
+      <p class="muted" style="margin-top:-8px;max-width:80ch">Bir temayı açtığınızda mağaza o güne göre zarifçe süslenir: avizeye küçük süsler asılır, ekranda seyrek kar / kalp / yaprak / altın pul süzülür, header'a ince bir süs ve üst banda temaya özel mesaj gelir. Temalar her yıl kendi tarihlerinde kendiliğinden açılıp kapanır (yılbaşı 1 Aralık – 1 Ocak, Sevgililer Günü 1–14 Şubat, Anneler Günü ve Efsane Cuma her yıl yeniden hesaplanır); hiçbir şey yapmanız gerekmez. İsterseniz düğmeyle hemen açabilir, kendi tarihlerinizi girebilir ya da bir temanın otomatiğini kapatabilirsiniz. Aynı anda tek tema açık olur; düğmeyle açılan, tarihe göre açılandan önce gelir.</p>
       <form id="ogf" class="occs">${Object.entries(OCC_TR).map(([id, [name, desc, sw]]) => { const x = O.list[id], [sl, sc] = st(id, x); return `<section class="sec occ" data-occ="${id}">
         <div class="ochead"><span class="oswatch" style="background:${sw}"></span><div><h2>${name} <span class="pill ${sc}">${sl}</span></h2><p class="muted">${desc}</p></div>
           <label class="tgl big" title="Şimdi aç / kapat"><input type="checkbox" data-oon="${id}" ${x.on ? 'checked' : ''} aria-label="${name} temasını şimdi aç"><i></i></label></div>
         <div class="form ogrid">
+          <label class="field full ochk oauto"><input type="checkbox" id="o_${id}_auto" ${x.auto ? 'checked' : ''}> <span><b>Her yıl kendiliğinden açılsın</b> <small class="muted">${O.next?.[id] ? `${O.next[id].live ? 'Şu an açık' : 'Sıradaki'}: ${span(O.next[id])}` : ''}${id === 'mother' ? ' · Mayıs\'ın 2. pazarından önceki iki hafta' : id === 'bf' ? ' · Kasım\'ın son cumasının haftası, Siber Pazartesi dahil' : ''}. Aşağıya tarih girerseniz o tarihler geçerli olur.</small></span></label>
           <div class="field"><label for="o_${id}_from">Kendiliğinden başlasın</label><input type="datetime-local" id="o_${id}_from" value="${dloc(x.from)}"></div>
           <div class="field"><label for="o_${id}_to">Kendiliğinden bitsin</label><input type="datetime-local" id="o_${id}_to" value="${dloc(x.to)}"></div>
           <div class="field full"><label for="o_${id}_b_tr">Duyuru bandı (Türkçe)</label><input id="o_${id}_b_tr" maxlength="140" value="${esc(x.banner.tr || '')}"></div>
@@ -373,7 +377,15 @@
     },
     ayarlar() {
       const s = D.settings, fx = D.fx || { auto: false, source: 'mix', markup: 0 }, f = (id, label, val, extra = '') => `<div class="field"><label for="${id}">${label}</label><input id="${id}" value="${esc(val)}" ${extra}></div>`;
+      const sale = { mode: s.sale?.mode === 'showcase' ? 'showcase' : 'store', prices: s.sale?.prices !== false };
       return `<div class="ahead"><h1 class="ah">Ayarlar</h1></div>
+      <section class="sec smode"><h2>Site modu</h2><p class="muted" style="margin-top:-4px">Değiştirdiğiniz anda mağazaya yansır; kaydet düğmesi gerekmez.</p>
+        <div class="smopts" role="radiogroup" aria-label="Site modu">
+          <label class="smopt"><input type="radio" name="smode" value="store" ${sale.mode === 'store' ? 'checked' : ''}><span><b>E-ticaret</b><small>Sepet, ödeme, kargo ve cayma açık. Müşteri siteden satın alır.</small></span></label>
+          <label class="smopt"><input type="radio" name="smode" value="showcase" ${sale.mode === 'showcase' ? 'checked' : ''}><span><b>Sergi</b><small>Ürünler, fotoğraflar, malzeme ve bedenlerle sergilenir. Sepet ve ödeme gizlenir; ürün sayfasında "WhatsApp'tan bilgi alın" ve "Butikte görün" düğmeleri çıkar. Ödeme altyapısı hazır olana kadar önerilir.</small></span></label>
+        </div>
+        <label class="ochk smprice" ${sale.mode === 'showcase' ? '' : 'hidden'}><input type="checkbox" id="smPrices" ${sale.prices ? 'checked' : ''}> Sergide fiyatları göster <small class="muted">(kapalıysa fiyat yerine "Fiyat için sorun" yazar)</small></label>
+      </section>
       <form id="sf" class="form" novalidate>
         <fieldset class="box full"><legend>Mağaza ve iletişim</legend>${f('s_name', 'Mağaza adı', s.store.name)}${f('s_email', 'E-posta', s.store.email, 'type="email"')}${f('s_phone', 'Telefon (görünen)', s.store.phone)}${f('s_wa', 'WhatsApp numarası (ülke koduyla, ör. +90555…)', s.store.whatsapp)}${f('s_ig', 'Instagram kullanıcı adı', s.store.instagram)}<div class="field full"><label for="s_addr">Adres</label><input id="s_addr" value="${esc(s.store.address)}"></div></fieldset>
         <fieldset class="box full"><legend>Ana sayfa kampanya alanı</legend>
@@ -957,7 +969,7 @@
     cayma() { $('#amain').onchange = async (e) => { const s = e.target.closest('[data-w]'); if (!s) return; await api('/api/admin/withdrawals/' + s.dataset.w, { method: 'PUT', body: JSON.stringify({ status: s.value }) }); await load(); draw(); toast('Durum güncellendi.'); }; },
     ozelgun() {
       const f = $('#ogf'), v = (id) => $('#' + id)?.value.trim() || '';
-      const body = () => ({ list: Object.fromEntries(Object.keys(OCC_TR).map((id) => [id, { on: $(`[data-oon="${id}"]`).checked, from: v(`o_${id}_from`), to: v(`o_${id}_to`), banner: Object.fromEntries(['tr', 'en', 'hr', 'ro'].map((l) => [l, v(`o_${id}_b_${l}`)])), heroTitle: Object.fromEntries(['tr', 'en', 'hr', 'ro'].map((l) => [l, v(`o_${id}_ht_${l}`)])), heroText: Object.fromEntries(['tr', 'en', 'hr', 'ro'].map((l) => [l, v(`o_${id}_hp_${l}`)])), picks: $$(`[data-opick="${id}"]:checked`).map((c) => c.value), campaign: v(`o_${id}_camp`), sound: $(`#o_${id}_snd`).checked }])), gift: { enabled: $('#o_gift').checked } });
+      const body = () => ({ list: Object.fromEntries(Object.keys(OCC_TR).map((id) => [id, { on: $(`[data-oon="${id}"]`).checked, from: v(`o_${id}_from`), to: v(`o_${id}_to`), banner: Object.fromEntries(['tr', 'en', 'hr', 'ro'].map((l) => [l, v(`o_${id}_b_${l}`)])), heroTitle: Object.fromEntries(['tr', 'en', 'hr', 'ro'].map((l) => [l, v(`o_${id}_ht_${l}`)])), heroText: Object.fromEntries(['tr', 'en', 'hr', 'ro'].map((l) => [l, v(`o_${id}_hp_${l}`)])), picks: $$(`[data-opick="${id}"]:checked`).map((c) => c.value), campaign: v(`o_${id}_camp`), sound: $(`#o_${id}_snd`).checked, auto: $(`#o_${id}_auto`).checked }])), gift: { enabled: $('#o_gift').checked } });
       const save = async (msg) => {
         $('#oge').textContent = '';
         try { const r = await api('/api/admin/occasions', { method: 'PUT', body: JSON.stringify(body()) }); await load(); draw(); toast(msg || (r.now ? `Kaydedildi. Mağazada şu an: ${OCC_TR[r.now][0]}` : 'Kaydedildi. Şu an açık tema yok.')); }
@@ -1017,6 +1029,13 @@
     eposta() { $('#amain').onclick = (e) => { const r = e.target.closest('[data-mail]'); if (!r) return; openMail = +r.dataset.mail; draw(); }; },
     ayarlar() {
       heroImg = null;
+      const saveSale = async () => {
+        const mode = $('[name="smode"]:checked')?.value || 'store', prices = $('#smPrices').checked;
+        $('.smprice').hidden = mode !== 'showcase';
+        try { await api('/api/admin/sale', { method: 'PUT', body: JSON.stringify({ mode, prices }) }); D.settings.sale = { mode, prices }; toast(mode === 'showcase' ? (prices ? 'Sergi modu açık: fiyatlar görünüyor, sepet ve ödeme gizli.' : 'Sergi modu açık: fiyatlar gizli, sepet ve ödeme gizli.') : 'E-ticaret modu açık: sepet ve ödeme çalışıyor.'); }
+        catch { toast('Kaydedilemedi.'); }
+      };
+      $$('[name="smode"]').forEach((r) => { r.onchange = saveSale; }); $('#smPrices').onchange = saveSale;
       $('#pwf').onsubmit = async (e) => {
         e.preventDefault(); const cur = $('#pw_cur').value, nx = $('#pw_new').value, nx2 = $('#pw_new2').value, b = $('#pw_go');
         if (nx.length < 10) return toast('Yeni şifre en az 10 karakter olmalı.');

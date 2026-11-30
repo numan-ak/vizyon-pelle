@@ -28,7 +28,11 @@
   const conv = (eur, c = cur) => { const st = STEP[c] || 1; return Math.round((eur * rateOf(c)) / st) * st; };
   const NF = new Map(); // biçimlendirici bir kez kurulur (her fiyatta yeniden kurmak pahalı)
   const money = (n, c = cur) => { const k = lang + c; let f = NF.get(k); if (!f) NF.set(k, (f = new Intl.NumberFormat(LG[lang].locale, { style: 'currency', currency: c, maximumFractionDigits: 0 }))); return f.format(n); };
-  const price = (eur) => money(conv(eur));
+  // sergi modu: sepet/ödeme yok, ürünler bilgi ve fiyatla (fiyat isteğe bağlı gizli) sergilenir; satın alma WhatsApp'tan sorulur
+  const SHOW = () => S()?.sale?.mode === 'showcase';
+  const NOPRICE = () => SHOW() && S()?.sale?.prices === false;
+  const waAsk = (name, size) => { const st = S().store; return `https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}?text=${encodeURIComponent(t('inquireMsg', { name: size ? `${name} (${t('size')}: ${size})` : name }))}`; };
+  const price = (eur) => (NOPRICE() ? t('priceAsk') : money(conv(eur)));
   const sizeL = (s) => (s === 'ONE' ? t('oneSize') : s);
   const href = (rest) => `/${lang}/${rest}`;
   const byId = (id) => C.products.find((p) => p.id === id);
@@ -97,7 +101,7 @@
     else if (rest === 'shop') cleanup = shop();
     else if (rest === 'visit') cleanup = visit();
     else if ((m = rest.match(/^p\/([a-z0-9-]+)$/))) cleanup = product(m[1]);
-    else if (rest === 'checkout') cleanup = checkout();
+    else if (rest === 'checkout') cleanup = SHOW() ? shop() : checkout();
     else if ((m = rest.match(/^order\/(VP-\d+)$/))) cleanup = order(m[1], new URLSearchParams(location.search).get('k'));
     else if (rest === 'withdraw') cleanup = withdraw();
     else if ((m = rest.match(/^legal\/([a-z]+)$/)) && window.VP_LEGAL[m[1]]) cleanup = legal(m[1]);
@@ -165,6 +169,8 @@
   }
   function chrome(rest) {
     document.documentElement.lang = lang;
+    document.documentElement.classList.toggle('vp-show', SHOW()); document.documentElement.classList.toggle('vp-noprice', NOPRICE());
+    { const y = $('#fyear'); if (y) y.textContent = new Date().getFullYear(); }
     $$('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
     $$('[data-home]').forEach((a) => { a.href = href(''); });
     locPaint();
@@ -175,9 +181,9 @@
     $('#toTop').setAttribute('aria-label', t('toTop')); $('#toTop .ftip').textContent = t('toTop');
     $('#menuNav').innerHTML = navLinks(rest);
     const st = S().store;
-    $('#menuService').innerHTML = `<a href="${href('visit')}">${t('visitH')}</a><a href="https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">${t('apptH')}</a><a href="${href('legal/shipping')}">${t('l_shipping')}</a><a href="${href('legal/withdrawal')}">${t('l_withdrawal')}</a><a href="${href('withdraw')}">${t('withdrawBtn')}</a><a href="mailto:${esc(st.email)}">${esc(st.email)}</a>`;
+    $('#menuService').innerHTML = `<a href="${href('visit')}">${t('visitH')}</a><a href="https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">${t('apptH')}</a>${SHOW() ? '' : `<a href="${href('legal/shipping')}">${t('l_shipping')}</a><a href="${href('legal/withdrawal')}">${t('l_withdrawal')}</a><a href="${href('withdraw')}">${t('withdrawBtn')}</a>`}<a href="mailto:${esc(st.email)}">${esc(st.email)}</a>`;
     $('#menuPanel').setAttribute('aria-label', t('menu'));
-    $('#flinks').innerHTML = ['imprint', 'terms', 'privacy', 'withdrawal', 'shipping', 'accessibility', 'cookies'].map((k) => `<a href="${href('legal/' + k)}">${t('l_' + k)}</a>`).join('');
+    $('#flinks').innerHTML = (SHOW() ? ['imprint', 'privacy', 'cookies', 'accessibility'] : ['imprint', 'terms', 'privacy', 'withdrawal', 'shipping', 'accessibility', 'cookies']).map((k) => `<a href="${href('legal/' + k)}">${t('l_' + k)}</a>`).join('');
     $('#wdLink').href = href('withdraw');
     ['#dClose', '#zClose'].forEach((s) => $(s).setAttribute('aria-label', t('close')));
     { // footer iletişim: üç düğme (WhatsApp, Instagram, e-posta) + ayrı butik bloğu
@@ -209,7 +215,7 @@
     const z = zone(guessCountry());
     const sale = (S().campaigns || []).map((c) => t('annSale', { title: c.title?.[lang] || t('saleDefault'), pct: c.pct }));
     const om = occMsg(); $('#announce').classList.toggle('occ', !!om);
-    const msgs = [om, ...sale, t('announce1'), z.fee ? (z.free ? t('annFree', { amount: money(conv(z.free)) }) : '') : t('annFreeAll'), t('announce2'), t('announce3')].filter(Boolean);
+    const msgs = (SHOW() ? [om, t('announce3')] : [om, ...sale, t('announce1'), z.fee ? (z.free ? t('annFree', { amount: money(conv(z.free)) }) : '') : t('annFreeAll'), t('announce2'), t('announce3')]).filter(Boolean);
     const p = $('#annText'); clearInterval(annTimer); annIdx = 0; p.textContent = msgs[0]; p.classList.toggle('om', !!om);
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     annTimer = setInterval(() => {
@@ -336,7 +342,7 @@
   const thumb = (p, i) => (p.thumbs || [])[i] || p.images[i];
   // dekupe (arka planı temizlenmiş, adı "-cut" ile biten) görsel askısıyla ortalanır; normal fotoğraf kartı tam doldurur (isCut: art.js)
   const pieceCls = (p) => (!p.images.length ? '' : isCut(p.images[0]) ? ' cut' : ' photo');
-  const priceHtml = (p) => (p.was_eur ? `<s class="was"><span class="vh">${t('wasPrice')}: </span>${price(p.was_eur)}</s> <span class="now">${price(p.price_eur)}</span>` : price(p.price_eur));
+  const priceHtml = (p) => (p.was_eur && !NOPRICE() ? `<s class="was"><span class="vh">${t('wasPrice')}: </span>${price(p.was_eur)}</s> <span class="now">${price(p.price_eur)}</span>` : price(p.price_eur));
   /* Askısız yerlerde dekupe ürünü ortalama: görselin saydam olmayan kısmının kutusu bir kez ölçülür (küçük tuvalde, önbellekli),
      ürün figürün tam ortasına gelecek şekilde kaydırılır ve kısa/geniş parçalar biraz büyütülür (her ürün aynı doluluk).
      Askılı sahneler (dönen vitrin, atölye rayı) hariç: orada ürün askının altında sabit durur. */
@@ -582,7 +588,7 @@
       <section class="band mats" style="padding-top:0"><div class="wrap"><div class="shead"><h2>${t('materialsH')}</h2></div><div class="mats3">${mats.map(([k, p, link]) => `<div class="m3"><a href="${esc(link)}"><span class="mfig">${media(p)}</span><h3>${t('mat_' + k + '_t')}</h3><p>${t('mat_' + k + '_p')}</p><span class="ulink">${t('shopNow')}</span></a></div>`).join('')}</div></div></section>
       ${igHtml()}
       <section class="band story"><div><h2>${t('storyH')}</h2><p>${t('storyP')}</p></div><div class="svc">${[1, 2, 3].map((i) => `<div><b>${t('s' + i + 't')}</b><p>${t('s' + i + 'p')}</p></div>`).join('')}</div></section>
-      <section class="appt"><div class="at"><p class="caps" style="margin:0;opacity:.7">${t('service')}</p><h2>${t('apptH')}</h2><p>${t('apptP')}</p><p>${esc(st.address)}<br>${t('nearTram')}</p><div style="display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center"><a class="btn light" href="https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">${t('apptCta')}</a><a class="ulink" href="${mapsUrl(st.address)}" target="_blank" rel="noopener">${t('directions')}</a></div></div><div class="ap" aria-hidden="true"><span class="apm"><svg class="apform" viewBox="0 0 200 400" aria-hidden="true"><defs><linearGradient id="apfF" x1="0" x2="1"><stop offset="0" stop-color="#7d6a55"/><stop offset=".35" stop-color="#e3d6c2"/><stop offset=".55" stop-color="#cdbda5"/><stop offset="1" stop-color="#6a5845"/></linearGradient><linearGradient id="apfG" x1="0" x2="1"><stop offset="0" stop-color="#8a6630"/><stop offset=".5" stop-color="#f1d79f"/><stop offset="1" stop-color="#8a6630"/></linearGradient><linearGradient id="apfT" x1="0" x2="1"><stop offset="0" stop-color="#c89a52"/><stop offset=".5" stop-color="#f0d08e"/><stop offset="1" stop-color="#b8873f"/></linearGradient></defs><ellipse cx="100" cy="27" rx="11" ry="5" fill="url(#apfG)"/><rect x="93" y="29" width="14" height="25" rx="3" fill="url(#apfF)"/><path d="M100 52C80 52 64 56 58 66C50 80 50 98 54 112C58 128 70 146 72 166C74 184 60 206 58 226C57 240 62 252 70 256Q100 264 130 256C138 252 143 240 142 226C140 206 126 184 128 166C130 146 142 128 146 112C150 98 150 80 142 66C136 56 120 52 100 52Z" fill="url(#apfF)"/><path d="M100 54V259M78 70C84 100 86 130 84 166S80 220 84 258M122 70C116 100 114 130 116 166S120 220 116 258" fill="none" stroke="#5a4a3a" stroke-width=".8" stroke-dasharray="2 2.5" opacity=".55"/><path d="M60 226Q100 238 140 226" fill="none" stroke="#5a4a3a" stroke-width=".7" opacity=".35"/><rect x="96.5" y="258" width="7" height="96" fill="url(#apfG)"/><path d="M100 352L58 392M100 352L142 392M100 352V398" stroke="url(#apfG)" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="352" r="6" fill="url(#apfG)"/><g class="aptape"><path d="M86 56C76 66 72 92 70 130C69 160 66 186 64 212" fill="none" stroke="url(#apfT)" stroke-width="7" stroke-linecap="butt"/><path d="M86 56C76 66 72 92 70 130C69 160 66 186 64 212" fill="none" stroke="#5c4320" stroke-width="7" stroke-dasharray=".7 5.3" opacity=".7"/><path d="M114 56C124 68 128 100 130 140C131 176 133 206 134 240" fill="none" stroke="url(#apfT)" stroke-width="7"/><path d="M114 56C124 68 128 100 130 140C131 176 133 206 134 240" fill="none" stroke="#5c4320" stroke-width="7" stroke-dasharray=".7 5.3" opacity=".7"/><path d="M86 56Q100 47 114 56" fill="none" stroke="url(#apfT)" stroke-width="7"/><rect x="60.5" y="211" width="7" height="6" rx="1" fill="#cfd3d6"/><rect x="130.5" y="239" width="7" height="6" rx="1" fill="#cfd3d6"/></g><g fill="#e9e2d6"><circle cx="66" cy="78" r="2.2"/><circle cx="140" cy="92" r="2.2"/><circle cx="108" cy="122" r="2.2"/></g><path d="M66 78l7 6M140 92l-6 7M108 122l-4 8" stroke="#bfc3c6" stroke-width=".8"/></svg></span><span class="aplive"><i></i>${t('apptLive')}</span></div></section>
+      <section class="appt"><div class="at"><p class="caps" style="margin:0;opacity:.7">${t('service')}</p><h2>${t('apptH')}</h2><p>${t('apptP')}</p><p>${esc(st.address)}<br>${t('nearTram')}</p><div style="display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center"><a class="btn light" href="https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">${t('apptCta')}</a><a class="ulink" href="${mapsUrl(st.address)}" target="_blank" rel="noopener">${t('directions')}</a></div></div><div class="ap" aria-hidden="true"><span class="apm"><svg class="apform apline" viewBox="0 0 200 400" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><path d="M93 30h14M95 30v22h10V30"/><path d="M100 52C80 52 64 56 58 66C50 80 50 98 54 112C58 128 70 146 72 166C74 184 60 206 58 226C57 240 62 252 70 256Q100 264 130 256C138 252 143 240 142 226C140 206 126 184 128 166C130 146 142 128 146 112C150 98 150 80 142 66C136 56 120 52 100 52Z"/><path d="M100 58V256" stroke-dasharray="2 4" opacity=".55"/><path d="M64 222Q100 234 136 222" opacity=".5"/><path d="M100 260V352M100 352L62 390M100 352L138 390M100 352V394"/><path class="aptape" d="M84 58C74 70 70 96 69 130C68 160 66 186 64 210" stroke-width="1.6" stroke-dasharray="1 3" opacity=".8"/></g></svg></span><span class="aplive"><i></i>${t('apptLive')}</span></div></section>
       ${visitHtml()}`;
     fitMap(); bindMap();
     const ocar = $('#ocar'); if (ocar) { const os = () => ocar.clientWidth * 0.8; $('#oPrev').onclick = () => ocar.scrollBy({ left: -os(), behavior: 'smooth' }); $('#oNext').onclick = () => ocar.scrollBy({ left: os(), behavior: 'smooth' }); }
@@ -754,7 +760,7 @@
     }
     function paintInfo() {
       const p = list[front];
-      info.innerHTML = `<p class="caps">${esc(typeName(p.type))}${p.is_new ? ` · ${t('newTag')}` : ''}</p><h2>${esc(L(p, 'name'))}</h2><p class="vmat">${esc(L(p, 'mat'))}</p><p class="vprice">${priceHtml(p)}</p><button type="button" class="btn" data-qbuy="${esc(p.id)}">${t('buyNow')}</button><a class="vcol" href="${href('shop')}"><span>${t('shopAll')}</span><small>${C.products.length}</small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>`;
+      info.innerHTML = `<p class="caps">${esc(typeName(p.type))}${p.is_new ? ` · ${t('newTag')}` : ''}</p><h2>${esc(L(p, 'name'))}</h2><p class="vmat">${esc(L(p, 'mat'))}</p><p class="vprice">${priceHtml(p)}</p>${SHOW() ? `<a class="btn" href="${href('p/' + p.slug)}">${t('inspect')}</a>` : `<button type="button" class="btn" data-qbuy="${esc(p.id)}">${t('buyNow')}</button>`}<a class="vcol" href="${href('shop')}"><span>${t('shopAll')}</span><small>${C.products.length}</small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>`;
       if (look) { look.href = href('p/' + p.slug); look.setAttribute('aria-label', `${t('inspect')}: ${L(p, 'name')}`); }
       info.classList.remove('swap'); void info.offsetWidth; info.classList.add('swap');
       if (!root.classList.contains('spin')) requestAnimationFrame(placeInfo); // dönerken ölçülmez; yeri parça oturunca bir kez hesaplanır
@@ -1540,15 +1546,15 @@
           <div><div class="szhead"><p class="lbl" id="szl">${t('chooseSize')}</p>${sized ? `<button type="button" class="lnk szopen" id="szOpen">${t('sizeChartH')} · ${t('sizeFind')}</button>` : ''}</div><div class="sizes" role="group" aria-labelledby="szl">${chips()}</div></div>
           ${p.custom ? `<div class="pcustom"><p>${scissors}<b>${t('customH')}</b>${p.lead_days ? `<span>${t('leadDays', { d: p.lead_days })}</span>` : ''}</p><p class="muted">${t('customP')}</p></div>` : ''}
           <div class="buybox"><p id="stk" aria-live="polite"></p><div id="buy"></div>
-            <ul class="perks">${[['ship', 'trust1t'], ['ret', 'trust3t'], ['lock', ddp() ? 'trust2t' : 'trust2tb']].map(([i, k]) => `<li>${PERK_ICO[i]}<span>${t(k)}</span></li>`).join('')}</ul></div>
-          ${occ() && S().gift ? `<p class="ghint">${giftIcon}${t('giftHint')}</p>` : ''}
-          ${st.whatsapp ? `<a class="wask" href="https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}?text=${encodeURIComponent(name)}" target="_blank" rel="noopener"><span class="wai">${waIcon}</span><span class="wat"><small>${esc(t('ask').replace(/[:：]\s*$/, ''))}</small><b>${esc(st.phone)}</b></span><svg class="war" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a>` : ''}
+            ${SHOW() ? '' : `<ul class="perks">${[['ship', 'trust1t'], ['ret', 'trust3t'], ['lock', ddp() ? 'trust2t' : 'trust2tb']].map(([i, k]) => `<li>${PERK_ICO[i]}<span>${t(k)}</span></li>`).join('')}</ul>`}</div>
+          ${occ() && S().gift && !SHOW() ? `<p class="ghint">${giftIcon}${t('giftHint')}</p>` : ''}
+          ${st.whatsapp && !SHOW() ? `<a class="wask" href="https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}?text=${encodeURIComponent(name)}" target="_blank" rel="noopener"><span class="wai">${waIcon}</span><span class="wat"><small>${esc(t('ask').replace(/[:：]\s*$/, ''))}</small><b>${esc(st.phone)}</b></span><svg class="war" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a>` : ''}
           <div class="pacc">
             <details><summary>${t('details')}</summary><p>${t('material')}: ${esc(L(p, 'mat'))}<br>${t('origin')}: ${esc(cname('TR'))}</p></details>
             <details><summary>${t('care')}</summary><p>${t(p.texture === 'leather' ? 'careLeather' : 'careFur')}</p></details>
             ${sized ? `<details><summary>${t('sizeGuide')}</summary><p>${t('sizeGuideP')}</p><p><button type="button" class="btn ghost" id="szOpen2">${t('sizeChartH')} · ${t('sizeFind')}</button></p></details>` : ''}
-            <details><summary>${t('shippingT')}</summary><p>${esc(customsText())}</p><table class="sg ztab"><caption class="vh">${t('shipZones')}</caption><tbody>${zt}</tbody></table><p><a href="${href('legal/shipping')}">${t('l_shipping')}</a></p></details>
-            <details><summary>${t('returnsT')}</summary><p>${t('returnsP')} <a href="${href('legal/withdrawal')}">${t('l_withdrawal')}</a></p></details>
+            ${SHOW() ? '' : `<details><summary>${t('shippingT')}</summary><p>${esc(customsText())}</p><table class="sg ztab"><caption class="vh">${t('shipZones')}</caption><tbody>${zt}</tbody></table><p><a href="${href('legal/shipping')}">${t('l_shipping')}</a></p></details>
+            <details><summary>${t('returnsT')}</summary><p>${t('returnsP')} <a href="${href('legal/withdrawal')}">${t('l_withdrawal')}</a></p></details>`}
           </div>
         </div>
       </div>
@@ -1565,7 +1571,8 @@
       sbIo = new IntersectionObserver(([en]) => { const show = !en.isIntersecting && en.boundingClientRect.top < 0; sb.classList.toggle('on', show); document.body.classList.toggle('sbuy-on', show); }, { threshold: 0 });
       sbIo.observe(target);
     });
-    $('#sbAdd', sb).onclick = (e) => { if (!$('#add')) { $('.buybox')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } addCart(p.id, sel, e.currentTarget); };
+    if (SHOW()) { const a = document.createElement('a'); a.className = 'btn'; a.id = 'sbAdd'; a.tabIndex = -1; a.target = '_blank'; a.rel = 'noopener'; a.href = waAsk(name); a.innerHTML = `${waIcon}<span>WhatsApp</span>`; $('#sbAdd', sb).replaceWith(a); }
+    else $('#sbAdd', sb).onclick = (e) => { if (!$('#add')) { $('.buybox')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } addCart(p.id, sel, e.currentTarget); };
     let ntfDone = '';
     const upd = () => {
       pSel = sel; const s = p.sizes.find((x) => x.size === sel), el = $('#stk'), out = !s || s.stock <= 0;
@@ -1574,6 +1581,12 @@
       else { el.className = 'ok'; el.textContent = t('stockOk', { d: days() }); }
       // tükenen beden: sepete ekle yerine "gelince haber ver"
       let mail = ''; try { mail = JSON.parse(sessionStorage.getItem('vp-co') || '{}').email || store.get('vp-ntf', ''); } catch {}
+      if (SHOW()) { // sergi: sepete ekle yerine WhatsApp'tan bilgi + butik (tükenen bedende de sorulabilir: ölçüye dikilebilir)
+        el.className = out ? 'bad' : ''; el.textContent = out ? t('stockNo') : '';
+        $('#buy').innerHTML = `<div class="buyrow"><a class="btn wide addb" href="${waAsk(name, sel ? sizeL(sel) : '')}" target="_blank" rel="noopener">${waIcon}<span>${t('inquire')}</span></a><a class="btn ghost wide" href="${href('visit')}">${t('seeBoutique')}</a></div><p class="shnote">${t('showNote')}</p>`;
+        if ($('#sbSize')) $('#sbSize').textContent = sel ? `${t('size')}: ${sizeL(sel)}` : '';
+        return;
+      }
       $('#buy').innerHTML = !out ? `<div class="buyrow"><button class="btn wide addb" id="add" type="button">${bagIcon}<span>${t('add')}</span></button><button class="btn ghost wide" id="buyNow" type="button">${t('buyNow')}</button></div>`
         : ntfDone === sel ? `<p class="ok ntfok">${esc(t('notifyOk', { size: sizeL(sel), email: store.get('vp-ntf', '') }))}</p>`
         : `<form class="ntf" id="ntf" novalidate><p><b>${t('notifyH')}</b><br><span class="muted">${t('notifyP')}</span></p><div class="ntfrow"><label class="vh" for="ntfE">${t('fEmail')}</label><input id="ntfE" type="email" autocomplete="email" placeholder="${esc(t('fEmail'))}" value="${esc(mail)}" required><button class="btn">${t('notifyBtn')}</button></div><p class="err" id="ntfErr" role="alert"></p></form>`;
@@ -1901,11 +1914,12 @@
   function legal(page) {
     title(t('l_' + page));
     const s = S(), co = s.company || {}, st = s.store || {};
-    const vars = { legal: co.legalName || `${st.name} ${t('companyPending')}`, address: st.address, tax: co.taxNo || '—', mersis: co.mersis || '—', email: st.email, phone: st.phone, days: days(), customs: customsText() };
+    const vars = { legal: co.legalName || st.name, address: st.address, tax: co.taxNo || '', mersis: co.mersis || '', email: st.email, phone: st.phone, days: days(), customs: customsText() };
     const ztab = `<span class="zlist">${['TR', 'EU', 'EUROPE', 'WORLD'].map((z) => { const v = (s.shipping?.zones || {})[z] || {}; return `<span class="zrow"><b>${esc(t('z' + z))}</b><span class="zfee">${v.fee ? esc(money(conv(v.fee))) : esc(t('free'))}${v.fee && v.free ? `<small>${esc(t('shipFreeOver', { amount: money(conv(v.free)) }))}</small>` : ''}</span><small class="zmeta">${v.days ? `${esc(t('shipEta', { d: v.days }))} · ` : ''}${esc(t(z === 'TR' || z === 'EU' ? 'dutyIn' : 'dutyOut'))}</small></span>`; }).join('')}</span>`;
-    const fill = (x) => x.replace(/\{(\w+)\}/g, (_, k) => (k === 'shiptable' ? ztab : esc(vars[k] ?? '')));
+    // boş kalan bilgi satırları (ör. henüz girilmemiş vergi no) hiç gösterilmez
+    const fill = (x) => x.split('<br>').filter((ln) => !/\{(\w+)\}/.test(ln) || ln.replace(/\{(\w+)\}/g, (_, k) => (k === 'shiptable' ? 'x' : vars[k] || '')).replace(/[^:]*:\s*$/, '').trim()).join('<br>').replace(/\{(\w+)\}/g, (_, k) => (k === 'shiptable' ? ztab : esc(vars[k] ?? '')));
     const secs = window.VP_LEGAL[page][lang] || window.VP_LEGAL[page].en;
-    V.innerHTML = `<div class="band"><div class="page legal" style="max-width:820px"><h1>${t('l_' + page)}</h1><p class="draft">Taslak metin: yayından önce avukat kontrolü gerekir. Şirket bilgileri admin panelindeki Ayarlar'dan gelir.</p>${secs.map(([h, p]) => `<h2>${esc(h)}</h2><p>${fill(p)}</p>`).join('')}${page === 'withdrawal' ? `<p style="margin-top:28px"><a class="btn" href="${href('withdraw')}">${t('withdrawBtn')}</a></p>` : ''}</div></div>`;
+    V.innerHTML = `<div class="band"><div class="page legal" style="max-width:820px"><h1>${t('l_' + page)}</h1>${secs.map(([h, p]) => `<h2>${esc(h)}</h2><p>${fill(p)}</p>`).join('')}${page === 'withdrawal' ? `<p style="margin-top:28px"><a class="btn" href="${href('withdraw')}">${t('withdrawBtn')}</a></p>` : ''}</div></div>`;
     return null;
   }
   /* 404: karanlık odada tek spot, boş bir askı ve ışıkta süzülen duman. */

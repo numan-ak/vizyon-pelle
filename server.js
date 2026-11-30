@@ -150,6 +150,9 @@ function limited(req, key, max, ms) {
   if (HITS.size > 5000) for (const [kk, v] of HITS) if (!v.some((x) => t - x < 3_600_000)) HITS.delete(kk);
   return recent.length > max;
 }
+/* Satış modu: "store" = e-ticaret (sepet ve ödeme açık), "showcase" = sergi (ürünler, fiyat ve bilgi; satın alma WhatsApp'tan sorulur).
+   Sergi modunda fiyatlar isteğe bağlı gizlenebilir; sipariş uç noktası kapanır. */
+const saleOf = (s = settings()) => ({ mode: s.sale?.mode === 'showcase' ? 'showcase' : 'store', prices: s.sale?.prices !== false });
 const campaignsRaw = () => db.prepare('SELECT * FROM campaigns').all().map(parseCampaign);
 /* Özel günler (yılbaşı, sevgililer günü, anneler günü, efsane cuma): mağazayı temaya özel süsler.
    Elle açık olan tema önceliklidir; değilse başlangıç–bitiş tarihi içinde olan tema kendiliğinden açılır.
@@ -170,13 +173,34 @@ const OCC_HERO = {
 const fill = (def, cur) => ({ ...def, ...Object.fromEntries(Object.entries(cur || {}).filter(([, v]) => v)) });
 function occasionsOf(s = settings()) {
   const o = s.occasions || {}, list = {};
-  for (const id of OCC_IDS) { const x = (o.list || {})[id] || {}; list[id] = { on: !!x.on, from: x.from || '', to: x.to || '', banner: { ...OCC_BANNER[id], ...Object.fromEntries(Object.entries(x.banner || {}).filter(([, v]) => v)) }, campaign: x.campaign ? String(x.campaign) : '', sound: x.sound !== false, heroTitle: fill(OCC_HERO[id][0], x.heroTitle), heroText: fill(OCC_HERO[id][1], x.heroText), picks: Array.isArray(x.picks) ? x.picks.map(String) : [] }; }
+  for (const id of OCC_IDS) { const x = (o.list || {})[id] || {}; list[id] = { on: !!x.on, auto: x.auto !== false, from: x.from || '', to: x.to || '', banner: { ...OCC_BANNER[id], ...Object.fromEntries(Object.entries(x.banner || {}).filter(([, v]) => v)) }, campaign: x.campaign ? String(x.campaign) : '', sound: x.sound !== false, heroTitle: fill(OCC_HERO[id][0], x.heroTitle), heroText: fill(OCC_HERO[id][1], x.heroText), picks: Array.isArray(x.picks) ? x.picks.map(String) : [] }; }
   return { list, gift: { enabled: o.gift?.enabled !== false } };
+}
+/* Her yıl kendiliğinden: tarih girilmese de özel günler takvime göre açılıp kapanır (İstanbul saati, UTC+3).
+   Yılbaşı 1 Ara – 1 Oca dahil · Sevgililer 1–14 Şub · Anneler Günü Mayıs'ın 2. pazarından 14 gün önce – o gün dahil ·
+   Efsane Cuma: Kasım'ın 4. perşembesinden sonraki cuma; o haftanın pazartesisi – Siber Pazartesi dahil. */
+const TRT = 3 * 3600_000;
+const trDay = (y, m, d) => new Date(Date.UTC(y, m, d) - TRT); // İstanbul'da o günün 00:00'ı
+function occWindow(id, y) {
+  if (id === 'xmas') return [trDay(y, 11, 1), trDay(y + 1, 0, 2)];
+  if (id === 'valentine') return [trDay(y, 1, 1), trDay(y, 1, 15)];
+  if (id === 'mother') { const first = new Date(Date.UTC(y, 4, 1)).getUTCDay(), sun = 1 + ((7 - first) % 7) + 7; return [trDay(y, 4, sun - 14), trDay(y, 4, sun + 1)]; }
+  if (id === 'bf') { const first = new Date(Date.UTC(y, 10, 1)).getUTCDay(), thu = 1 + ((4 - first + 7) % 7) + 21, fri = thu + 1; return [trDay(y, 10, fri - 4), trDay(y, 10, fri + 4)]; }
+  return null;
+}
+// şu an açıksa o pencere; değilse sıradaki (yönetim panelinde "sıradaki: …" gösterilir)
+function occAutoRange(id, at = now()) {
+  const t = new Date(at).getTime(), y = new Date(t + TRT).getUTCFullYear();
+  for (const yy of [y - 1, y, y + 1]) { const w = occWindow(id, yy); if (w && w[1].getTime() > t) return { from: w[0].toISOString(), to: w[1].toISOString(), live: w[0].getTime() <= t }; }
+  return null;
 }
 function occasionNow(s = settings(), at = now()) {
   const { list } = occasionsOf(s);
-  const id = OCC_IDS.find((k) => list[k].on) || OCC_IDS.find((k) => list[k].from && list[k].from <= at && (!list[k].to || list[k].to > at));
-  return id ? { id, ...list[id], manual: list[id].on } : null;
+  // öncelik: elle açık > panelde girilen tarih > her yılki otomatik takvim (kapatılmadıysa)
+  let id = OCC_IDS.find((k) => list[k].on), auto = null;
+  if (!id) id = OCC_IDS.find((k) => list[k].from && list[k].from <= at && (!list[k].to || list[k].to > at));
+  if (!id) id = OCC_IDS.find((k) => { if (!list[k].auto) return false; const own = list[k].from && list[k].to; if (own) return false; const r = occAutoRange(k, at); if (r?.live) { auto = r; return true; } return false; });
+  return id ? { id, ...list[id], ...(auto ? { from: auto.from, to: auto.to } : {}), manual: list[id].on, auto: !!auto } : null;
 }
 const campaigns = () => {
   const occ = occasionNow(), raw = campaignsRaw();
@@ -242,7 +266,7 @@ function catalog(preview = null) {
   const products = db.prepare('SELECT * FROM products WHERE active = 1 ORDER BY sort, created_at').all().map(parseRow).map((p) => publicProduct(p, camps, at));
   const banners = camps.filter((c) => isLive(c, at) && c.banner).map((c) => ({ pct: c.pct, title: c.title, ends: c.ends }));
   const sh = s.shipping || {};
-  return { products, popular: popular(), instagram: IG.feed(8), settings: { store: s.store, company: s.company, rates: s.rates, shipping: { days: sh.days, insured: true, zones: zonesOf(s), blocked: sh.blocked || [] }, geo: { eu: EU, europe: EUROPE, vat: VAT, all: COUNTRIES.filter((c) => !(sh.blocked || []).includes(c)) }, campaigns: banners, sizechart: s.sizechart, hero: s.hero, payment: { provider: s.payment?.provider || 'demo' }, salonOrder: s.salonOrder || {}, occasion: (() => { const o = preview ? { id: preview, ...occasionsOf(s).list[preview] } : occasionNow(s, at); return o ? { id: o.id, banner: o.banner, ends: o.to || '', sound: o.sound, heroTitle: o.heroTitle, heroText: o.heroText, picks: o.picks } : null; })(), gift: occasionsOf(s).gift.enabled } };
+  return { products, popular: popular(), instagram: IG.feed(8), settings: { sale: saleOf(s), store: s.store, company: s.company, rates: s.rates, shipping: { days: sh.days, insured: true, zones: zonesOf(s), blocked: sh.blocked || [] }, geo: { eu: EU, europe: EUROPE, vat: VAT, all: COUNTRIES.filter((c) => !(sh.blocked || []).includes(c)) }, campaigns: banners, sizechart: s.sizechart, hero: s.hero, payment: { provider: s.payment?.provider || 'demo' }, salonOrder: s.salonOrder || {}, occasion: (() => { const o = preview ? { id: preview, ...occasionsOf(s).list[preview] } : occasionNow(s, at); return o ? { id: o.id, banner: o.banner, ends: o.to || '', sound: o.sound, heroTitle: o.heroTitle, heroText: o.heroText, picks: o.picks } : null; })(), gift: occasionsOf(s).gift.enabled } };
 }
 
 /* ---------------- SEO head ---------------- */
@@ -296,9 +320,12 @@ function renderStore(req, res, lang, rest, forceStatus) {
       const offer = { '@type': 'Offer', priceCurrency: 'EUR', price: pp.price_eur, availability: avail, itemCondition: 'https://schema.org/NewCondition', url: `${host}/${lang}/p/${p.slug}`, seller: { '@type': 'Organization', name: 'Vizyon Pelle' }, shippingDetails: shipTo,
         hasMerchantReturnPolicy: { '@type': 'MerchantReturnPolicy', applicableCountry: [...EU, 'TR'], returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow', merchantReturnDays: 14, returnMethod: 'https://schema.org/ReturnByMail', returnFees: 'https://schema.org/ReturnFeesCustomerResponsibility' } };
       if (pp.sale_ends) offer.priceValidUntil = pp.sale_ends.slice(0, 10);
-      extra += ld({ '@context': 'https://schema.org', '@type': 'Product', name: t.name, description: t.desc, sku: p.id, brand: { '@type': 'Brand', name: 'Vizyon Pelle' }, material: t.mat, countryOfOrigin: 'TR', image: p.images.map((f) => `${host}/uploads/${f}`), offers: offer });
+      const sale = saleOf(), sellable = sale.mode === 'store';
+      if (!sellable) { delete offer.shippingDetails; delete offer.hasMerchantReturnPolicy; }
+      const showPrice = sellable || sale.prices;
+      extra += ld({ '@context': 'https://schema.org', '@type': 'Product', name: t.name, description: t.desc, sku: p.id, brand: { '@type': 'Brand', name: 'Vizyon Pelle' }, material: t.mat, countryOfOrigin: 'TR', image: p.images.map((f) => `${host}/uploads/${f}`), ...(showPrice ? { offers: offer } : {}) });
       crumbs.push([(I18N.VP_SALONS?.[p.salon]?.[lang] || [''])[0], `${host}/${lang}/salon/${p.salon}`], [t.name, `${host}/${lang}/${rest}`]);
-      extra += `<meta property="product:price:amount" content="${pp.price_eur}"><meta property="product:price:currency" content="EUR">`;
+      if (showPrice) extra += `<meta property="product:price:amount" content="${pp.price_eur}"><meta property="product:price:currency" content="EUR">`;
       if (p.images[0]) ogImage = `${host}/uploads/${p.images[0]}`;
     }
   }
@@ -508,6 +535,7 @@ async function api(req, res, url) {
   // public
   if (p === '/api/catalog' && m === 'GET') return json(res, 200, catalog());
   if (p === '/api/orders' && m === 'POST') {
+    if (saleOf().mode === 'showcase') return fail(res, 403, 'showcase');
     if (limited(req, 'order', 12, 3_600_000)) return fail(res, 429, 'rate_limited');
     const r = createOrder(await readBody(req, 100_000));
     return r.error ? json(res, 400, r) : json(res, 201, r);
@@ -647,7 +675,7 @@ async function api(req, res, url) {
       withdrawals: db.prepare('SELECT * FROM withdrawals ORDER BY created_at DESC').all(),
       outbox: db.prepare('SELECT * FROM outbox ORDER BY id DESC LIMIT 200').all(),
       campaigns: (() => { const o = occasionNow(); return campaignsRaw().map((c) => ({ ...c, occ: o?.campaign === String(c.id) ? o.id : '' })); })(),
-      occasions: { ...occasionsOf(), now: occasionNow()?.id || '' },
+      occasions: { ...occasionsOf(), now: occasionNow()?.id || '', next: Object.fromEntries(OCC_IDS.map((k) => [k, occAutoRange(k)])) },
       salonOrder: settings().salonOrder || {},
       coupons: db.prepare('SELECT * FROM coupons ORDER BY created_at DESC').all().map(parseCoupon),
       alerts: db.prepare('SELECT * FROM stock_alerts ORDER BY created_at DESC').all(),
@@ -865,13 +893,19 @@ async function api(req, res, url) {
       if (from && to && to <= from) return fail(res, 400, 'Bitiş tarihi başlangıçtan sonra olmalı.');
       const txl = (o, max) => Object.fromEntries(LANGS.map((l) => [l, str((o || {})[l], max)]));
       const pids = new Set(db.prepare('SELECT id FROM products').all().map((r) => String(r.id)));
-      list[id] = { on: !!x.on, from, to, banner: tx, campaign: ids.has(String(x.campaign || '')) ? String(x.campaign) : '', sound: x.sound !== false, heroTitle: txl(x.heroTitle, 60), heroText: txl(x.heroText, 220), picks: (Array.isArray(x.picks) ? x.picks : []).map(String).filter((k) => pids.has(k)).slice(0, 24) };
+      list[id] = { on: !!x.on, auto: x.auto !== false, from, to, banner: tx, campaign: ids.has(String(x.campaign || '')) ? String(x.campaign) : '', sound: x.sound !== false, heroTitle: txl(x.heroTitle, 60), heroText: txl(x.heroText, 220), picks: (Array.isArray(x.picks) ? x.picks : []).map(String).filter((k) => pids.has(k)).slice(0, 24) };
     }
     // aynı anda tek tema elle açık olabilir: yeni açılan kalır
     const onIds = OCC_IDS.filter((k) => list[k].on);
     if (onIds.length > 1) { const keep = onIds.find((k) => !cur.list[k].on) || onIds[0]; onIds.forEach((k) => { if (k !== keep) list[k].on = false; }); }
     saveSetting('occasions', { list, gift: { enabled: b.gift ? b.gift.enabled !== false : cur.gift.enabled } });
     return json(res, 200, { ok: true, now: occasionNow()?.id || '' });
+  }
+  if (p === '/api/admin/sale' && m === 'PUT') {
+    const b = await readBody(req, 2_000);
+    const next = { mode: b.mode === 'showcase' ? 'showcase' : 'store', prices: b.prices !== false };
+    db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run('sale', JSON.stringify(next));
+    return json(res, 200, { ok: true, sale: next });
   }
   if (p === '/api/admin/settings' && m === 'PUT') {
     const b = await readBody(req, 50_000), cur = settings();
