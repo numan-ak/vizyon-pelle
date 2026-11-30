@@ -10,7 +10,7 @@
 
 The site is built for an Istanbul atelier that hand-makes full-pelt fox, mink and sable pieces and ships them insured worldwide. It has no framework and no npm packages: a Node.js server with the built-in SQLite, a hand-written single-page storefront, and Canvas 2D for every visual effect. It runs in four languages and four currencies, and comes with a full admin panel the owner runs from a phone.
 
-▶ **Live:** vizyonpelle.com *(coming soon)* · 📷 [@vizyonpellefur](https://www.instagram.com/vizyonpellefur/) · 💬 [WhatsApp](https://wa.me/905458853472)
+▶ **Preview:** [vizyon-pelle-production.up.railway.app](https://vizyon-pelle-production.up.railway.app/) · vizyonpelle.com *(coming soon)* · 📷 [@vizyonpellefur](https://www.instagram.com/vizyonpellefur/) · 💬 [WhatsApp](https://wa.me/905458853472)
 
 <img src="docs/media/kapak.jpg" alt="Storefront in light and dark mode" width="100%">
 
