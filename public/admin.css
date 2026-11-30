@@ -598,3 +598,26 @@ textarea.grow{resize:none;overflow:hidden;min-height:84px}
 .smopt span{display:grid;gap:4px}
 .smopt small{color:var(--mute);font-size:13px;line-height:1.5}
 .smprice{flex-wrap:wrap}
+/* site modu: masaüstünde sağ üstte segmentli seçici, mobilde başlığın sağında küçük düğme → seçim sayfası */
+.smchip{display:none}
+.smseg{display:inline-flex;align-items:center;gap:2px;height:40px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--card);margin-right:6px}
+.smseg button{height:32px;padding:0 12px;border:0;border-radius:7px;background:none;color:var(--mute);font:500 13.5px/1 var(--sans);cursor:pointer;white-space:nowrap;transition:background .2s,color .2s}
+.smseg button[aria-checked=true]{background:var(--ink);color:var(--bg)}
+.smseg button[data-sm=showcase][aria-checked=true]{background:var(--acc);color:#fff}
+.smseg .smpr{margin-left:4px;border-left:1px solid var(--line);border-radius:0 7px 7px 0;color:var(--ink)}
+.smseg .smpr[aria-pressed=false]{color:var(--mute)}
+@media(max-width:760px){
+  .smchip{display:inline-flex;align-items:center;gap:6px;position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 9px);height:30px;padding:0 11px;border:0;border-radius:999px;background:var(--ios-fill);color:inherit;font:600 12.5px/1 -apple-system,system-ui,sans-serif;cursor:pointer}
+  .smchip::before{content:"";width:7px;height:7px;border-radius:50%;background:#34c759}
+  .smchip[data-m=showcase]::before{background:var(--acc)}
+  .isgroup .istx{display:grid;gap:3px;text-align:left}
+  .isgroup .istx b{font-weight:400}
+  .isgroup .istx small{font-size:13px;color:var(--ios-label2)}
+  .isgroup [data-sm]{min-height:62px}
+  .isgroup .isck{width:16px;height:12px;color:var(--ios-tint)}
+  .isgroup .isval{margin-left:auto;margin-right:10px;font-weight:400;color:var(--ios-label2)}
+  .issw{position:relative;width:51px;height:31px;border-radius:999px;background:rgba(120,120,128,.32);transition:background .25s;flex:none}
+  .issw::after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);transition:transform .25s}
+  [aria-checked=true]>.issw{background:#34c759}
+  [aria-checked=true]>.issw::after{transform:translateX(20px)}
+}

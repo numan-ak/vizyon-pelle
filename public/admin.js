@@ -43,6 +43,38 @@
   const modeLbl = () => { const d = document.documentElement.dataset.mode === 'dark'; $('#modeT').textContent = d ? 'Açık mod' : 'Koyu mod'; $('#modeIco').setAttribute('d', d ? SUN : MOON); $('#mode').title = d ? 'Açık moda geç' : 'Koyu moda geç'; };
   $('#mode').onclick = () => { const m = document.documentElement.dataset.mode === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.mode = m; store.set('vp-mode', m); modeLbl(); };
   modeLbl();
+  /* Site modu (sağ üst): E-ticaret ↔ Sergi; sergide fiyatlar açık/gizli. Değişiklik anında mağazaya yansır.
+     Mobilde başlıktaki küçük düğme bir seçim sayfası açar; "Diğer" sayfasından da ulaşılır. */
+  const SALE = () => ({ mode: D?.settings?.sale?.mode === 'showcase' ? 'showcase' : 'store', prices: D?.settings?.sale?.prices !== false });
+  function paintSale() {
+    const s = SALE(), seg = $('#smSeg'), chip = $('#smChip'); if (!seg) return;
+    seg.innerHTML = `<button type="button" role="radio" data-sm="store" aria-checked="${s.mode === 'store'}">E-ticaret</button><button type="button" role="radio" data-sm="showcase" aria-checked="${s.mode === 'showcase'}">Sergi</button>${s.mode === 'showcase' ? `<button type="button" class="smpr" data-sp aria-pressed="${s.prices}" title="Sergide fiyatları göster / gizle">Fiyat: ${s.prices ? 'açık' : 'gizli'}</button>` : ''}`;
+    chip.textContent = s.mode === 'showcase' ? 'Sergi' : 'E-ticaret'; chip.dataset.m = s.mode; chip.setAttribute('aria-label', `Site modu: ${chip.textContent}. Değiştir`);
+  }
+  async function setSale(mode, prices) {
+    try {
+      await api('/api/admin/sale', { method: 'PUT', body: JSON.stringify({ mode, prices }) });
+      D.settings.sale = { mode, prices }; paintSale();
+      toast(mode === 'showcase' ? `Sergi modu: sepet ve ödeme gizli, fiyatlar ${prices ? 'görünüyor' : 'gizli'}.` : 'E-ticaret modu: sepet ve ödeme açık.');
+    } catch { toast('Site modu kaydedilemedi.'); }
+  }
+  $('#smSeg').onclick = (e) => { const b = e.target.closest('[data-sm]'); if (b) { if (b.dataset.sm !== SALE().mode) setSale(b.dataset.sm, SALE().prices); return; } if (e.target.closest('[data-sp]')) setSale('showcase', !SALE().prices); };
+  function openSale() {
+    closeMore(); $('#salesheet')?.remove();
+    const s = SALE(), ck = '<svg class="isck" viewBox="0 0 16 12" aria-hidden="true"><path d="M1 6l5 5L15 1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const sh = document.createElement('div'); sh.id = 'salesheet'; sh.className = 'iossheet'; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-label', 'Site modu');
+    sh.innerHTML = `<div class="isbg"></div><div class="ispanel"><span class="isgrab" aria-hidden="true"></span><p class="ishead">Site modu</p>
+      <div class="isgroup"><button type="button" data-sm="store" ${s.mode === 'store' ? 'aria-current="true"' : ''}><span class="istx"><b>E-ticaret</b><small>Sepet, ödeme ve kargo açık</small></span>${s.mode === 'store' ? ck : ''}</button><button type="button" data-sm="showcase" ${s.mode === 'showcase' ? 'aria-current="true"' : ''}><span class="istx"><b>Sergi</b><small>Ürün, fiyat ve bilgi; satın alma WhatsApp'tan</small></span>${s.mode === 'showcase' ? ck : ''}</button></div>
+      ${s.mode === 'showcase' ? `<div class="isgroup"><button type="button" data-sp role="switch" aria-checked="${s.prices}"><span>Sergide fiyatları göster</span><i class="issw" aria-hidden="true"></i></button></div>` : ''}</div>`;
+    document.body.append(sh); requestAnimationFrame(() => sh.classList.add('on'));
+    const close = () => { sh.classList.remove('on'); setTimeout(() => sh.remove(), 320); };
+    sh.onclick = async (e) => {
+      if (e.target.classList.contains('isbg')) return close();
+      const b = e.target.closest('[data-sm]'); if (b) { if (b.dataset.sm !== SALE().mode) await setSale(b.dataset.sm, SALE().prices); return close(); }
+      if (e.target.closest('[data-sp]')) { await setSale('showcase', !SALE().prices); close(); }
+    };
+  }
+  $('#smChip').onclick = openSale;
 
   /* ---------- gate ---------- */
   async function boot() {
@@ -86,6 +118,7 @@
     ayarlar: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
   };
   function draw() {
+    paintSale();
     const newW = D.withdrawals.filter((w) => w.status === 'Yeni').length, waiting = D.orders.filter((o) => o.status === 'Hazırlanıyor').length;
     const pend = D.alerts.filter((a) => !a.notified_at).length;
     const items = [['ozet', 'Özet'], ['siparisler', 'Siparişler', waiting], ['urunler', 'Ürünler'], ['kampanya', 'İndirim ve kampanyalar'], ['ozelgun', 'Özel günler'], ['stok', 'Stok bildirimleri', pend], ['musteriler', 'Müşteriler'], ['cayma', 'Cayma talepleri', newW], ['vitrin', 'Vitrin düzeni'], ['kargo', 'Kargo ve gümrük'], ['beden', 'Beden tablosu'], ['instagram', 'Instagram', IG?.posts?.filter((x) => x.product && !x.product.active).length], ['eposta', 'E-posta kutusu'], ['ayarlar', 'Ayarlar']];
@@ -153,12 +186,14 @@
     sh = document.createElement('div'); sh.id = 'moresheet'; sh.className = 'iossheet'; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-label', 'Diğer bölümler');
     sh.innerHTML = `<div class="isbg"></div><div class="ispanel"><span class="isgrab" aria-hidden="true"></span><p class="ishead">Diğer</p>
       <div class="isgroup">${items.map(([k, n, c]) => `<button type="button" data-mt="${k}" ${k === tab ? 'aria-current="page"' : ''}><span>${n}</span>${c ? `<b class="ismb">${c}</b>` : ''}<svg viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>`).join('')}</div>
+      <div class="isgroup"><button type="button" data-ma="sale"><span>Site modu</span><b class="isval">${SALE().mode === 'showcase' ? 'Sergi' : 'E-ticaret'}</b><svg viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
       <div class="isgroup"><a href="/" target="_blank" rel="noopener"><span>Mağazayı aç</span></a><button type="button" data-ma="mode"><span>${document.documentElement.dataset.mode === 'dark' ? 'Açık mod' : 'Koyu mod'}</span></button><button type="button" data-ma="logout" class="danger"><span>Çıkış yap</span></button></div></div>`;
     document.body.append(sh); requestAnimationFrame(() => sh.classList.add('on'));
     sh.onclick = (e) => {
       if (e.target.classList.contains('isbg')) return closeMore();
       const t = e.target.closest('[data-mt]'); if (t) return switchTab(t.dataset.mt);
       const a = e.target.closest('[data-ma]'); if (!a) return;
+      if (a.dataset.ma === 'sale') return openSale();
       if (a.dataset.ma === 'mode') { $('#mode').click(); closeMore(); } else $('#logout').click();
     };
     // aşağı çekerek kapatma
@@ -377,15 +412,7 @@
     },
     ayarlar() {
       const s = D.settings, fx = D.fx || { auto: false, source: 'mix', markup: 0 }, f = (id, label, val, extra = '') => `<div class="field"><label for="${id}">${label}</label><input id="${id}" value="${esc(val)}" ${extra}></div>`;
-      const sale = { mode: s.sale?.mode === 'showcase' ? 'showcase' : 'store', prices: s.sale?.prices !== false };
       return `<div class="ahead"><h1 class="ah">Ayarlar</h1></div>
-      <section class="sec smode"><h2>Site modu</h2><p class="muted" style="margin-top:-4px">Değiştirdiğiniz anda mağazaya yansır; kaydet düğmesi gerekmez.</p>
-        <div class="smopts" role="radiogroup" aria-label="Site modu">
-          <label class="smopt"><input type="radio" name="smode" value="store" ${sale.mode === 'store' ? 'checked' : ''}><span><b>E-ticaret</b><small>Sepet, ödeme, kargo ve cayma açık. Müşteri siteden satın alır.</small></span></label>
-          <label class="smopt"><input type="radio" name="smode" value="showcase" ${sale.mode === 'showcase' ? 'checked' : ''}><span><b>Sergi</b><small>Ürünler, fotoğraflar, malzeme ve bedenlerle sergilenir. Sepet ve ödeme gizlenir; ürün sayfasında "WhatsApp'tan bilgi alın" ve "Butikte görün" düğmeleri çıkar. Ödeme altyapısı hazır olana kadar önerilir.</small></span></label>
-        </div>
-        <label class="ochk smprice" ${sale.mode === 'showcase' ? '' : 'hidden'}><input type="checkbox" id="smPrices" ${sale.prices ? 'checked' : ''}> Sergide fiyatları göster <small class="muted">(kapalıysa fiyat yerine "Fiyat için sorun" yazar)</small></label>
-      </section>
       <form id="sf" class="form" novalidate>
         <fieldset class="box full"><legend>Mağaza ve iletişim</legend>${f('s_name', 'Mağaza adı', s.store.name)}${f('s_email', 'E-posta', s.store.email, 'type="email"')}${f('s_phone', 'Telefon (görünen)', s.store.phone)}${f('s_wa', 'WhatsApp numarası (ülke koduyla, ör. +90555…)', s.store.whatsapp)}${f('s_ig', 'Instagram kullanıcı adı', s.store.instagram)}<div class="field full"><label for="s_addr">Adres</label><input id="s_addr" value="${esc(s.store.address)}"></div></fieldset>
         <fieldset class="box full"><legend>Ana sayfa kampanya alanı</legend>
@@ -1029,13 +1056,7 @@
     eposta() { $('#amain').onclick = (e) => { const r = e.target.closest('[data-mail]'); if (!r) return; openMail = +r.dataset.mail; draw(); }; },
     ayarlar() {
       heroImg = null;
-      const saveSale = async () => {
-        const mode = $('[name="smode"]:checked')?.value || 'store', prices = $('#smPrices').checked;
-        $('.smprice').hidden = mode !== 'showcase';
-        try { await api('/api/admin/sale', { method: 'PUT', body: JSON.stringify({ mode, prices }) }); D.settings.sale = { mode, prices }; toast(mode === 'showcase' ? (prices ? 'Sergi modu açık: fiyatlar görünüyor, sepet ve ödeme gizli.' : 'Sergi modu açık: fiyatlar gizli, sepet ve ödeme gizli.') : 'E-ticaret modu açık: sepet ve ödeme çalışıyor.'); }
-        catch { toast('Kaydedilemedi.'); }
-      };
-      $$('[name="smode"]').forEach((r) => { r.onchange = saveSale; }); $('#smPrices').onchange = saveSale;
+
       $('#pwf').onsubmit = async (e) => {
         e.preventDefault(); const cur = $('#pw_cur').value, nx = $('#pw_new').value, nx2 = $('#pw_new2').value, b = $('#pw_go');
         if (nx.length < 10) return toast('Yeni şifre en az 10 karakter olmalı.');
