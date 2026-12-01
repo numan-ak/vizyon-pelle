@@ -127,7 +127,7 @@
     // önce tüm konumlar okunur, sonra sınıflar yazılır (okuma-yazma sırayla karışırsa tarayıcı her seferinde yerleşimi yeniden hesaplar)
     const list = [];
     const mark = (el, cls, i = 0) => list.push([el, cls, i]);
-    $$('.shead, .phead, .quote, .story > div, .svc > div, .vtxt, .vstxt, .appt .at, .nftxt', V).forEach((el) => mark(el, 'rv'));
+    $$('.shead, .phead, .quote, .story > div, .svc > div, .vtxt, .vstxt, .a2txt, .a2card, .nftxt', V).forEach((el) => mark(el, 'rv'));
     $$('.tiles', V).forEach((el) => mark(el, 'reveal')); // salon kutuları: sırayla perde açılışı (CSS .tiles.reveal)
     [['.carousel', '.card'], ['.grid', '.card'], ['.mats3', '.m3'], ['.igrid', 'a'], ['.trust', ':scope > div']].forEach(([wrap, item]) =>
       $$(wrap, V).forEach((w) => $$(item, w).forEach((el, i) => mark(el, item === '.card' || item === '.tile' || item === '.m3' || item === 'a' ? 'rvc' : 'rv', i))));
@@ -578,7 +578,13 @@
       <section class="band mats" style="padding-top:0"><div class="wrap"><div class="shead"><h2>${t('materialsH')}</h2></div><div class="mats3">${mats.map(([k, p, link]) => `<div class="m3"><a href="${esc(link)}"><span class="mfig">${media(p)}</span><h3>${t('mat_' + k + '_t')}</h3><p>${t('mat_' + k + '_p')}</p><span class="ulink">${t('shopNow')}</span></a></div>`).join('')}</div></div></section>
       ${igHtml()}
       <section class="band story"><div><h2>${t('storyH')}</h2><p>${t('storyP')}</p></div><div class="svc">${[1, 2, 3].map((i) => `<div><b>${t('s' + i + 't')}</b><p>${t('s' + i + 'p')}</p></div>`).join('')}</div></section>
-      <section class="appt"><div class="at"><p class="caps" style="margin:0;opacity:.7">${t('service')}</p><h2>${t('apptH')}</h2><p>${t('apptP')}</p><p>${esc(st.address)}<br>${t('nearTram')}</p><div style="display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center"><a class="btn light" href="https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">${t('apptCta')}</a><a class="ulink" href="${mapsUrl(st.address)}" target="_blank" rel="noopener">${t('directions')}</a></div></div><div class="ap" aria-hidden="true"><span class="apm"><svg class="apform apline" viewBox="0 0 200 400" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><path d="M93 30h14M95 30v22h10V30"/><path d="M100 52C80 52 64 56 58 66C50 80 50 98 54 112C58 128 70 146 72 166C74 184 60 206 58 226C57 240 62 252 70 256Q100 264 130 256C138 252 143 240 142 226C140 206 126 184 128 166C130 146 142 128 146 112C150 98 150 80 142 66C136 56 120 52 100 52Z"/><path d="M100 58V256" stroke-dasharray="2 4" opacity=".55"/><path d="M64 222Q100 234 136 222" opacity=".5"/><path d="M100 260V352M100 352L62 390M100 352L138 390M100 352V394"/><path class="aptape" d="M84 58C74 70 70 96 69 130C68 160 66 186 64 210" stroke-width="1.6" stroke-dasharray="1 3" opacity=".8"/></g></svg></span><span class="aplive"><i></i>${t('apptLive')}</span></div></section>
+      <section class="appt2"><div class="a2in">
+        <div class="a2txt"><p class="caps a2eb">${t('service')}</p><h2>${t('apptH')}</h2><p class="a2p">${t('apptP')}</p>
+          <ol class="a2steps">${[1, 2, 3].map((i) => `<li><b>0${i}</b><span><strong>${t('a2s' + i + 't')}</strong>${t('a2s' + i + 'p')}</span></li>`).join('')}</ol>
+          <div class="a2cta"><a class="btn light" href="https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">${waIcon}<span>${t('apptCta')}</span></a><a class="ulink" href="${mapsUrl(st.address)}" target="_blank" rel="noopener">${t('directions')}</a></div></div>
+        <aside class="a2card"><span class="a2live"><i aria-hidden="true"></i>${t('apptLive')}</span><span class="a2fig" aria-hidden="true"><svg class="apform apline" viewBox="0 0 200 400" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><path d="M93 30h14M95 30v22h10V30"/><path d="M100 52C80 52 64 56 58 66C50 80 50 98 54 112C58 128 70 146 72 166C74 184 60 206 58 226C57 240 62 252 70 256Q100 264 130 256C138 252 143 240 142 226C140 206 126 184 128 166C130 146 142 128 146 112C150 98 150 80 142 66C136 56 120 52 100 52Z"/><path d="M100 58V256" stroke-dasharray="2 4" opacity=".55"/><path d="M64 222Q100 234 136 222" opacity=".5"/><path d="M100 260V352M100 352L62 390M100 352L138 390M100 352V394"/><path class="aptape" d="M84 58C74 70 70 96 69 130C68 160 66 186 64 210" stroke-width="1.6" stroke-dasharray="1 3" opacity=".8"/></g></svg></span>
+          <div class="a2addr"><p class="caps">${t('visitH')}</p><p>${esc(st.address)}</p><p class="a2near">${t('nearTram')}</p></div></aside>
+      </div></section>
       ${visitHtml()}`;
     fitMap(); bindMap();
     const ocar = $('#ocar'); if (ocar) { const os = () => ocar.clientWidth * 0.8; $('#oPrev').onclick = () => ocar.scrollBy({ left: -os(), behavior: 'smooth' }); $('#oNext').onclick = () => ocar.scrollBy({ left: os(), behavior: 'smooth' }); }
@@ -1476,13 +1482,14 @@
     const multi = p.images.length > 1, sized = p.sizes.some((s) => s.size !== 'ONE');
     const rec = sized ? recommend(fitGet(), p.type) : null;
     const recIn = rec && p.sizes.find((s) => s.size === rec.size && s.stock > 0);
-    let sel = recIn ? rec.size : (p.sizes.find((s) => s.stock > 0) || p.sizes[0] || {}).size || null;
+    let sel = recIn ? rec.size : (p.sizes.find((s) => s.stock > 0) || {}).size || null;
     if (varSwitch?.size && p.sizes.some((s) => s.size === varSwitch.size && s.stock > 0)) sel = varSwitch.size; // renk değişince beden korunur
     const st = S().store;
     const vars = variantsOf(p), related = C.products.filter((x) => x.id !== p.id && !(p.vgroup && x.vgroup === p.vgroup) && (inSalon(x, p.salon) || (p.also || []).some((a) => inSalon(x, a)))).slice(0, 4);
     const zt = ['TR', 'EU', 'EUROPE', 'WORLD'].map((z) => { const v = (S().shipping?.zones || {})[z] || {}; return `<tr><th scope="row">${t('z' + z)}</th><td>${v.fee ? money(conv(v.fee)) : t('free')}${v.fee && v.free ? `<br><small>${t('shipFreeOver', { amount: money(conv(v.free)) })}</small>` : ''}</td><td>${t(z === 'TR' || z === 'EU' ? 'dutyIn' : 'dutyOut')}</td></tr>`; }).join('');
     const ends = p.sale_ends ? new Date(p.sale_ends).toLocaleDateString(loc(), { day: 'numeric', month: 'long' }) : '';
-    const chips = () => p.sizes.map((s) => `<button type="button" class="chip${s.stock <= 0 ? ' out' : ''}${rec && rec.size === s.size ? ' rec' : ''}" data-s="${esc(s.size)}" aria-pressed="${s.size === sel}" aria-label="${esc(sizeL(s.size))}${s.stock <= 0 ? ', ' + t('soldOutSize') : ''}${rec && rec.size === s.size ? ', ' + t('sizeRecFor') : ''}">${esc(sizeL(s.size))}${rec && rec.size === s.size ? `<span class="rtag">${t('sizeRecFor')}</span>` : ''}</button>`).join('');
+    const allOut = !p.sizes.some((s) => s.stock > 0); // tükenen bedenler seçilemez; parça tamamen tükendiyse beden seçimi kapalı
+    const chips = () => p.sizes.map((s) => `<button type="button" class="chip${s.stock <= 0 ? ' out' : ''}${rec && rec.size === s.size ? ' rec' : ''}" data-s="${esc(s.size)}" aria-pressed="${s.size === sel}" ${s.stock <= 0 ? 'disabled' : ''} aria-label="${esc(sizeL(s.size))}${s.stock <= 0 ? ', ' + t('soldOutSize') : ''}${rec && rec.size === s.size ? ', ' + t('sizeRecFor') : ''}">${esc(sizeL(s.size))}${rec && rec.size === s.size ? `<span class="rtag">${t('sizeRecFor')}</span>` : ''}</button>`).join('');
     V.innerHTML = `<div class="band" style="padding-top:clamp(24px,3vw,40px)"><div class="wrap">
       <nav class="crumbs" aria-label="Breadcrumb"><a href="${href('shop')}">${t('shopAll')}</a><span aria-hidden="true">/</span><a href="${href('salon/' + p.salon)}">${esc(salonName(p.salon))}</a><span aria-hidden="true">/</span><span aria-current="page">${esc(name)}</span></nav>
       <div class="pp">
@@ -1495,7 +1502,7 @@
           ${ends ? `<p class="muted saleend">${t('saleEnds', { date: esc(ends) })}</p>` : ''}
           <p style="margin:0">${esc(L(p, 'desc'))}</p>
           ${vars.length > 1 ? `<div class="pvar"><p class="lbl" id="cvl">${t('colorL')}: <b>${esc(colorName(p) || name)}</b></p><div class="pvsw" role="list" aria-labelledby="cvl">${vars.map((x) => `<a role="listitem" href="${href('p/' + x.slug)}" class="${x.id === p.id ? 'on' : ''}" ${x.id === p.id ? 'aria-current="page"' : ''} title="${esc(colorName(x) || L(x, 'name'))}" aria-label="${esc(colorName(x) || L(x, 'name'))}"><span class="sw" style="background:${esc(x.color)}"></span>${x.images[0] ? `<span class="th">${art(x, 0, '')}</span>` : ''}</a>`).join('')}</div></div>` : (colorName(p) ? `<p class="lbl" style="margin:0">${t('colorL')}: <b>${esc(colorName(p))}</b></p>` : '')}
-          <div><div class="szhead"><p class="lbl" id="szl">${SHOW() ? t('sizesAvail') : t('chooseSize')}</p>${sized ? `<button type="button" class="lnk szopen" id="szOpen">${t('sizeChartH')} · ${t('sizeFind')}</button>` : ''}</div>${SHOW() ? `<p class="szinfo" aria-labelledby="szl">${p.sizes.map((x) => `<span>${esc(sizeL(x.size))}</span>`).join('')}</p>` : `<div class="sizes" role="group" aria-labelledby="szl">${chips()}</div>`}</div>
+          <div><div class="szhead"><p class="lbl" id="szl">${SHOW() ? t('sizesAvail') : allOut ? t('sizesAvail') : t('chooseSize')}</p>${sized ? `<button type="button" class="lnk szopen" id="szOpen">${t('sizeChartH')} · ${t('sizeFind')}</button>` : ''}</div>${SHOW() ? `<p class="szinfo" aria-labelledby="szl">${p.sizes.map((x) => `<span>${esc(sizeL(x.size))}</span>`).join('')}</p>` : `<div class="sizes" role="group" aria-labelledby="szl">${chips()}</div>`}</div>
           ${p.custom ? `<div class="pcustom"><p>${scissors}<b>${t('customH')}</b>${p.lead_days ? `<span>${t('leadDays', { d: p.lead_days })}</span>` : ''}</p><p class="muted">${t('customP')}</p></div>` : ''}
           <div class="buybox"><p id="stk" aria-live="polite"></p><div id="buy"></div>
             ${SHOW() ? '' : `<ul class="perks">${[['ship', 'trust1t'], ['ret', 'trust3t'], ['lock', ddp() ? 'trust2t' : 'trust2tb']].map(([i, k]) => `<li>${PERK_ICO[i]}<span>${t(k)}</span></li>`).join('')}</ul>`}</div>
@@ -1527,7 +1534,7 @@
     else $('#sbAdd', sb).onclick = (e) => { if (!$('#add')) { $('.buybox')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } addCart(p.id, sel, e.currentTarget); };
     let ntfDone = '';
     const upd = () => {
-      pSel = sel; const s = p.sizes.find((x) => x.size === sel), el = $('#stk'), out = !s || s.stock <= 0;
+      pSel = sel; const s = p.sizes.find((x) => x.size === sel), el = $('#stk'), out = allOut || !s || s.stock <= 0;
       if (out) { el.className = 'bad'; el.textContent = ''; }
       else if (s.stock <= 2) { el.className = 'warn'; el.textContent = t('stockLow', { n: s.stock }); }
       else { el.className = 'ok'; el.textContent = t('stockOk', { d: days() }); }
@@ -1542,8 +1549,8 @@
         return;
       }
       $('#buy').innerHTML = !out ? `<div class="buyrow"><button class="btn wide addb" id="add" type="button">${bagIcon}<span>${t('add')}</span></button><button class="btn ghost wide" id="buyNow" type="button">${t('buyNow')}</button></div>`
-        : ntfDone === sel ? `<p class="ok ntfok">${esc(t('notifyOk', { size: sizeL(sel), email: store.get('vp-ntf', '') }))}</p>`
-        : `<form class="ntf" id="ntf" novalidate><p><b>${t('notifyH')}</b><br><span class="muted">${t('notifyP')}</span></p><div class="ntfrow"><label class="vh" for="ntfE">${t('fEmail')}</label><input id="ntfE" type="email" autocomplete="email" placeholder="${esc(t('fEmail'))}" value="${esc(mail)}" required><button class="btn">${t('notifyBtn')}</button></div><p class="err" id="ntfErr" role="alert"></p></form>`;
+        : ntfDone === (allOut ? '*' : sel) ? `<p class="ok ntfok">${esc(allOut ? t('notifyOkAll', { email: store.get('vp-ntf', '') }) : t('notifyOk', { size: sizeL(sel), email: store.get('vp-ntf', '') }))}</p>`
+        : `<form class="ntf" id="ntf" novalidate><p><b>${t(allOut ? 'notifyHAll' : 'notifyH')}</b><br><span class="muted">${t('notifyP')}</span></p><div class="ntfrow"><label class="vh" for="ntfE">${t('fEmail')}</label><input id="ntfE" type="email" autocomplete="email" placeholder="${esc(t('fEmail'))}" value="${esc(mail)}" required><button class="btn">${t('notifyBtn')}</button></div><p class="err" id="ntfErr" role="alert"></p></form>`;
       if (!out) {
         $('#add').onclick = (e) => addCart(p.id, sel, e.currentTarget);
         $('#buyNow').onclick = () => { const s2 = p.sizes.find((x) => x.size === sel); if (!s2 || s2.stock <= 0) return; if (!cart.some((c) => c.id === p.id && c.size === sel)) { cart.push({ id: p.id, size: sel, qty: 1 }); saveCart(); } go(href('checkout')); }; // doğrudan ödeme
@@ -1553,12 +1560,16 @@
       if (out && $('#ntf')) $('#ntf').onsubmit = async (e) => {
         e.preventDefault(); const em = $('#ntfE').value.trim();
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { $('#ntfErr').textContent = t('notifyBad'); $('#ntfE').focus(); return; }
-        try { await api('/api/stock-alerts', { method: 'POST', body: JSON.stringify({ id: p.id, size: sel, email: em, lang }) }); store.set('vp-ntf', em); ntfDone = sel; upd(); }
+        try {
+          // tamamen tükenen parçada her beden için ayrı haber verme talebi (hangisi önce gelirse e-posta gider)
+          for (const sz of allOut ? p.sizes.map((x) => x.size) : [sel]) await api('/api/stock-alerts', { method: 'POST', body: JSON.stringify({ id: p.id, size: sz, email: em, lang }) });
+          store.set('vp-ntf', em); ntfDone = allOut ? '*' : sel; upd();
+        }
         catch (ex) { $('#ntfErr').textContent = ex.data?.error === 'rate_limited' ? t('rate_limited') : ex.data?.error === 'in_stock' ? t('errGeneric') : t('errGeneric'); }
       };
     };
     upd();
-    const pick = (size) => { if (size) sel = size; const r = recommend(fitGet(), p.type); $$('.sizes .chip').forEach((x) => { x.setAttribute('aria-pressed', x.dataset.s === sel); x.classList.toggle('rec', !!r && x.dataset.s === r.size); const tg = $('.rtag', x); if (r && x.dataset.s === r.size && !tg) x.insertAdjacentHTML('beforeend', `<span class="rtag">${t('sizeRecFor')}</span>`); if (tg && !(r && x.dataset.s === r.size)) tg.remove(); }); upd(); };
+    const pick = (size) => { if (size && p.sizes.some((x) => x.size === size && x.stock > 0)) sel = size; const r = recommend(fitGet(), p.type); $$('.sizes .chip').forEach((x) => { x.setAttribute('aria-pressed', x.dataset.s === sel); x.classList.toggle('rec', !!r && x.dataset.s === r.size); const tg = $('.rtag', x); if (r && x.dataset.s === r.size && !tg) x.insertAdjacentHTML('beforeend', `<span class="rtag">${t('sizeRecFor')}</span>`); if (tg && !(r && x.dataset.s === r.size)) tg.remove(); }); upd(); };
     if ($('.sizes')) $('.sizes').onclick = (e) => { const b = e.target.closest('.chip'); if (!b) return; pick(b.dataset.s); };
     ['#szOpen', '#szOpen2'].forEach((id) => { const b = $(id); if (b) b.onclick = () => sizeSheet(p, pick); });
     if (multi) $('#thumbs').onclick = (e) => { const b = e.target.closest('[data-i]'); if (!b) return; idx = +b.dataset.i; $('#gmain').innerHTML = art(p, idx, name, true); $$('#thumbs button').forEach((x) => x.setAttribute('aria-current', x === b)); };

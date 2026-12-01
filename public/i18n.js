@@ -525,6 +525,14 @@ window.VP_LANGS = { tr: { name: 'Türkçe', locale: 'tr-TR', cur: 'TRY' }, ...wi
   add('faqShort', 'SSS', 'FAQ', 'Pitanja', 'Întrebări');
   add('faqP', 'Aradığınız cevap burada yoksa WhatsApp’tan yazın; genellikle aynı gün dönüyoruz.', 'If your answer is not here, write to us on WhatsApp; we usually reply the same day.', 'Ako ovdje nema odgovora, pišite nam na WhatsApp; obično odgovaramo istog dana.', 'Dacă nu găsiți răspunsul aici, scrieți-ne pe WhatsApp; de obicei răspundem în aceeași zi.');
   add('faqAsk', 'WhatsApp’tan sorun', 'Ask on WhatsApp', 'Pitajte na WhatsAppu', 'Întrebați pe WhatsApp');
+  add('notifyHAll', 'Bu parça şu an tükendi', 'This piece is currently sold out', 'Ovaj je komad trenutno rasprodan', 'Această piesă este momentan epuizată');
+  add('notifyOkAll', 'Teşekkürler! Parça stoğa gelince {email} adresine yazacağız.', 'Thank you! We will write to {email} when the piece is back in stock.', 'Hvala! Pisat ćemo na {email} kad komad ponovno bude dostupan.', 'Mulțumim! Vă scriem la {email} când piesa revine în stoc.');
+  add('a2s1t', 'Randevunuzu alın', 'Book your appointment', 'Dogovorite termin', 'Faceți o programare');
+  add('a2s1p', 'WhatsApp’tan size uygun gün ve saati yazın.', 'Write to us on WhatsApp with a day and time that suit you.', 'Napišite nam na WhatsApp dan i vrijeme koji vam odgovaraju.', 'Scrieți-ne pe WhatsApp ziua și ora potrivite.');
+  add('a2s2t', 'Butikte ya da görüntülü prova', 'In the boutique or on video', 'U butiku ili na videu', 'În boutique sau video');
+  add('a2s2p', 'Parçaları İstanbul’da deneyin ya da canlı görüntülü görüşmede görün.', 'Try the pieces in Istanbul or see them live on a video call.', 'Isprobajte komade u Istanbulu ili ih pogledajte uživo na video pozivu.', 'Probați piesele la Istanbul sau vedeți-le live într-un apel video.');
+  add('a2s3t', 'Ölçünüze göre hazırlansın', 'Made to your measure', 'Izrađeno po vašoj mjeri', 'Realizată pe măsura dvs.');
+  add('a2s3p', 'Beden ve kalıbı birlikte belirleyelim, teslimatı biz planlayalım.', 'We settle size and fit together, and we plan the delivery.', 'Zajedno odredimo veličinu i kroj, a dostavu planiramo mi.', 'Stabilim împreună mărimea și croiul, iar noi planificăm livrarea.');
   add('customH', 'Ölçünüze özel dikilir', 'Made to your measurements', 'Šiva se po vašim mjerama', 'Croit pe măsurile dvs.');
   add('customShort', 'Ölçüye özel', 'Made to measure', 'Po mjeri', 'Pe măsură');
   add('leadDays', 'Yaklaşık {d} günde hazırlanır', 'Ready in about {d} days', 'Gotovo za otprilike {d} dana', 'Gata în aproximativ {d} zile');

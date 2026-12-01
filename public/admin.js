@@ -258,7 +258,7 @@
       })()}
       <div class="two"><section class="sec"><h2>Ülkelere göre ciro</h2>${cs.length ? `<div class="bars">${cs.map(([k, v]) => `<span>${esc(ctry(k))}</span><i style="width:${Math.max(4, (v / top) * 100)}%"></i><span>${eur(v)}</span>`).join('')}</div>` : '<p class="muted">Henüz tahsil edilmiş sipariş yok.</p>'}</section>
       <section class="sec"><h2>Stok uyarıları</h2>${low.length ? `<table class="tbl"><tbody>${low.map((p) => { const w = pend.filter((a) => a.product_id === p.id).length; return `<tr class="click" data-edit="${esc(p.id)}"><td>${esc(p.tr_name)}${w ? ` <span class="pill wait">${w} kişi bekliyor</span>` : ''}</td><td class="num ${stockOf(p) ? 'warn' : 'bad'}">${stockOf(p)} adet</td></tr>`; }).join('')}</tbody></table>` : '<p class="muted">Tüm ürünlerde yeterli stok var.</p>'}</section></div>
-      <div class="two"><section class="sec"><h2>Son siparişler</h2><div class="scroll"><table class="tbl stack"><thead><tr><th>No</th><th>Müşteri</th><th class="num">Tutar</th><th>Durum</th></tr></thead><tbody>${D.orders.slice(0, 6).map((o) => `<tr class="click" data-order="${esc(o.no)}"><td>${esc(o.no)}</td><td>${esc(o.customer.name)}, ${esc(ctry(o.customer.country))}</td><td class="num">${eur(o.total_eur)}</td><td>${pill(o.status)}</td></tr>`).join('')}</tbody></table></div></section>
+      <div class="two"><section class="sec"><h2>Son siparişler</h2><div class="scroll"><table class="tbl stack olist"><thead><tr><th class="osum"></th><th>No</th><th>Müşteri</th><th class="num">Tutar</th><th>Durum</th></tr></thead><tbody>${D.orders.slice(0, 6).map((o) => `<tr class="click" data-order="${esc(o.no)}"><td class="osum"><span><b>${esc(o.no)} · ${eur(o.total_eur)}</b><small>${esc(o.customer.name)}, ${esc(ctry(o.customer.country))}</small></span>${pill(o.status)}</td><td>${esc(o.no)}</td><td>${esc(o.customer.name)}, ${esc(ctry(o.customer.country))}</td><td class="num">${eur(o.total_eur)}</td><td>${pill(o.status)}</td></tr>`).join('')}</tbody></table></div></section>
       <section class="sec"><h2>Canlıya geçiş listesi</h2><ul class="checks" style="list-style:none;padding:0;margin:0">${checks.map(([ok, h, d]) => `<li class="${ok ? 'done' : ''}"><span class="mk">${ok ? '✓' : ''}</span><span><b style="font-weight:500">${esc(h)}</b>${d ? `<br><small class="muted">${esc(d)}</small>` : ''}</span></li>`).join('')}</ul></section></div>
       ${(() => { const S = D.searches || [], top = S.filter((x) => x.hits > 0).slice(0, 15), none = S.filter((x) => x.zero > 0 && !x.hits).slice(0, 15), LG = { tr: 'TR', en: 'EN', hr: 'HR', ro: 'RO' };
         const row = (x) => `<tr><td><b style="font-weight:500">${esc(x.term)}</b> <span class="muted">${LG[x.lang] || x.lang}</span>${x.hidden ? ' <span class="pill">gizli</span>' : ''}</td><td class="num">${x.n}</td><td class="num"><button type="button" class="lnk" data-sterm="${esc(x.term)}" data-slang="${esc(x.lang)}" data-shide="${x.hidden ? 0 : 1}">${x.hidden ? 'Göster' : 'Gizle'}</button> · <button type="button" class="lnk danger" data-sterm="${esc(x.term)}" data-slang="${esc(x.lang)}" data-sdel="1">Sil</button></td></tr>`;
@@ -331,8 +331,8 @@
       const m = {}; D.orders.forEach((o) => { const e = o.customer.email; const x = (m[e] ||= { email: e, name: o.customer.name, country: o.customer.country, n: 0, paid: 0, last: '' }); if (o.status !== 'İptal') x.n++; if (o.paid_at && o.status !== 'İptal') x.paid += o.total_eur; if (o.created_at > x.last) { x.last = o.created_at; x.name = o.customer.name; x.country = o.customer.country; } });
       const list = Object.values(m).sort((a, b) => b.paid - a.paid);
       return `<div class="ahead"><h1 class="ah">Müşteriler</h1></div><p class="muted" style="margin-top:-8px">Siparişlerden derlenir. Bir müşteriye kişiye özel kupon tanımlayıp e-postayla gönderebilirsiniz.</p>
-      <div class="scroll"><table class="tbl stack"><thead><tr><th>Müşteri</th><th>Ülke</th><th class="num">Sipariş</th><th class="num">Harcama</th><th>Son sipariş</th><th></th></tr></thead><tbody>
-      ${list.map((c) => `<tr><td>${esc(c.name)}<br><small class="muted">${esc(c.email)}</small></td><td>${esc(ctry(c.country))}</td><td class="num">${c.n}</td><td class="num">${eur(c.paid)}</td><td>${dshort(c.last)}</td><td class="num"><button class="btn ghost sm" type="button" data-cust="${esc(c.email)}">Kupon tanımla</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">Henüz müşteri yok.</td></tr>'}</tbody></table></div>`;
+      <div class="scroll"><table class="tbl stack olist"><thead><tr><th class="osum"></th><th>Müşteri</th><th>Ülke</th><th class="num">Sipariş</th><th class="num">Harcama</th><th>Son sipariş</th><th></th></tr></thead><tbody>
+      ${list.map((c) => `<tr data-custrow="${esc(c.email)}"><td class="osum"><span><b>${esc(c.name)}</b><small>${esc(ctry(c.country))} · ${c.n} sipariş · ${eur(c.paid)}</small></span></td><td>${esc(c.name)}<br><small class="muted">${esc(c.email)}</small></td><td>${esc(ctry(c.country))}</td><td class="num">${c.n}</td><td class="num">${eur(c.paid)}</td><td>${dshort(c.last)}</td><td class="num"><button class="btn ghost sm" type="button" data-cust="${esc(c.email)}">Kupon tanımla</button></td></tr>`).join('') || '<tr><td colspan="7" class="muted">Henüz müşteri yok.</td></tr>'}</tbody></table></div>`;
     },
     kargo() {
       const sh = D.settings.shipping || {}, z = sh.zones || {};
@@ -420,9 +420,9 @@
     },
     eposta() {
       const m = openMail && D.outbox.find((x) => x.id === openMail);
-      return `<div class="ahead"><h1 class="ah">E-posta kutusu</h1></div><p class="muted" style="margin-top:-8px">Yerel sürümde e-postalar gönderilmez; müşteriye gidecek her e-posta burada görünür. Canlıda bir e-posta servisi bağlanacak.</p>
+      return `<div class="ahead"><h1 class="ah">E-posta kutusu</h1></div><p class="muted" style="margin-top:-8px">${D.mail.provider ? `E-postalar ${esc(D.mail.provider)} ile gönderiliyor; her birinin kopyası burada durur.` : 'E-posta servisi henüz bağlı değil: müşteriye gidecek her e-posta yalnızca burada görünür. Bağlamak için Ayarlar > E-posta gönderimi.'}</p>
       ${m ? `<div class="mail"><dl class="det"><dt>Kime</dt><dd>${esc(m.to_addr)}</dd><dt>Konu</dt><dd>${esc(m.subject)}</dd><dt>Tarih</dt><dd>${dt(m.created_at)}</dd></dl><hr style="border:0;border-top:1px solid var(--line);margin:12px 0"><div>${m.body}</div></div>` : ''}
-      <div class="scroll"><table class="tbl stack"><thead><tr><th>Tarih</th><th>Kime</th><th>Konu</th></tr></thead><tbody>${D.outbox.map((x) => `<tr class="click" data-mail="${x.id}"><td>${dt(x.created_at)}</td><td>${esc(x.to_addr)}</td><td>${esc(x.subject)}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">Henüz e-posta yok. Mağazadan bir sipariş verin.</td></tr>'}</tbody></table></div>`;
+      <div class="scroll"><table class="tbl stack olist"><thead><tr><th class="osum"></th><th>Tarih</th><th>Kime</th><th>Konu</th></tr></thead><tbody>${D.outbox.map((x) => `<tr class="click" data-mail="${x.id}"><td class="osum"><span><b>${esc(x.subject)}</b><small>${esc(x.to_addr)} · ${dshort(x.created_at)}</small></span></td><td>${dt(x.created_at)}</td><td>${esc(x.to_addr)}</td><td>${esc(x.subject)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Henüz e-posta yok.</td></tr>'}</tbody></table></div>`;
     },
     ayarlar() {
       const s = D.settings, fx = D.fx || { auto: false, source: 'mix', markup: 0 }, f = (id, label, val, extra = '') => `<div class="field"><label for="${id}">${label}</label><input id="${id}" value="${esc(val)}" ${extra}></div>`;
@@ -1121,6 +1121,7 @@
       return [{ k: 'act', t: p.active ? 'Gizle' : 'Yayına al', c: 'gray' }, { k: 'star', t: p.featured ? 'Vitrinden çıkar' : 'Vitrine al', c: 'gold' }, { k: 'del', t: 'Sil', c: 'red', danger: true }]; }
     if (tr.dataset.order) { const o = D.orders.find((x) => x.no === tr.dataset.order); if (!o) return []; const i = STATUS.indexOf(o.status), nx = i >= 0 && i < 3 ? STATUS[i + 1] : null;
       return [...(nx ? [{ k: 'next', t: nx, c: 'blue' }] : []), ...(!o.paid_at && o.status !== 'İptal' ? [{ k: 'paid', t: 'Ödendi', c: 'green' }] : [])]; }
+    if (tr.dataset.custrow) return [{ k: 'cust', t: 'Kupon tanımla', c: 'gold' }];
     const del = tr.querySelector('[data-adel],[data-kdel]'); if (del) return [{ k: 'rowdel', t: 'Sil', c: 'red', danger: true }];
     return [];
   }
@@ -1138,9 +1139,12 @@
         await api('/api/admin/orders/' + o.no, { method: 'PUT', body: JSON.stringify({ status, tracking: o.tracking || '', notes: o.notes || '', markPaid: k === 'paid' || !!o.paid_at }) });
         await load(); draw(); toast(k === 'paid' ? `${o.no}: ödeme alındı.` : `${o.no}: ${status}.`); return;
       }
+      if (k === 'cust') { tr.querySelector('[data-cust]')?.click(); return; }
       if (k === 'rowdel') { const b = tr.querySelector('[data-adel],[data-kdel]'); b.dataset.armed = '1'; b.click(); }
     } catch (ex) { toast(ex.data?.error || ex.message || 'Yapılamadı.'); }
   }
+  // mobil: sayfa başındaki uzun açıklamalar iki satıra kısalır, dokununca açılır
+  document.addEventListener('click', (e) => { const pp = e.target.closest('.ahead + p.muted, .ahead + p.note'); if (pp && SW_MQ.matches) pp.classList.toggle('open'); });
   let swOpen = null;
   const swClose = (tr = swOpen) => { if (!tr) return; tr.style.transform = ''; tr.classList.remove('sw-open'); tr.querySelector('.swacts')?.remove(); if (swOpen === tr) swOpen = null; };
   document.addEventListener('touchstart', (e) => {
