@@ -272,10 +272,11 @@
       <p class="note" style="margin:-6px 0 18px">Birden fazla fotoğraf seçin: her fotoğraf, mağazada gizli bir taslak ürün olur. Sonra her birini açıp ad, fiyat, beden ve çevirileri girip "Mağazada yayında" işaretleyin.</p>
       ${edit ? productForm() : ''}
       <div class="bulkbar" id="bulkbar" ${sel.size ? '' : 'hidden'}><b>${sel.size} ürün seçili</b><button type="button" class="btn ghost" data-bulk="on">Yayına al</button><button type="button" class="btn ghost" data-bulk="off">Gizle</button><button type="button" class="btn ghost danger" data-bulk="del">${bulkArm ? 'Silmeyi onayla' : 'Sil'}</button><button type="button" class="lnk" data-bulk="none">Seçimi kaldır</button></div>
+      <p class="swhint">İpucu: satırı sola kaydırarak gizleyin, vitrine alın ya da silin.</p>
       <div class="scroll"><table class="tbl stack plist"><thead><tr><th class="cb"><input type="checkbox" id="selAll" aria-label="Tümünü seç" ${list.length && list.every((p) => sel.has(p.id)) ? 'checked' : ''}></th><th>Ürün</th><th>Fiyat (EUR)</th><th>Stok</th><th>Yayında</th><th>Vitrin</th><th>Çeviri</th><th class="num"></th></tr></thead><tbody>
       ${list.map((p) => `<tr class="click" data-edit="${esc(p.id)}">
         <td class="cb"><input type="checkbox" data-sel="${esc(p.id)}" aria-label="${esc(p.tr_name)} seç" ${sel.has(p.id) ? 'checked' : ''}></td>
-        <td class="pname"><span class="mini">${art(p)}</span><span><b>${esc(p.tr_name)}</b><small class="muted">${[p.salon, ...(p.also || [])].map((k) => SALON_TR[k]).join(' + ')} · ${TYPE_TR[p.type] || ''}${p.vgroup ? ` · <i class="dot" style="background:${esc(p.color)}"></i>${D.products.filter((x) => x.vgroup === p.vgroup).length} renk` : ''}</small></span></td>
+        <td class="pname"><span class="mini">${art(p)}</span><span><b>${esc(p.tr_name)}</b><small class="muted">${[p.salon, ...(p.also || [])].map((k) => SALON_TR[k]).join(' + ')} · ${TYPE_TR[p.type] || ''}${p.vgroup ? ` · <i class="dot" style="background:${esc(p.color)}"></i>${D.products.filter((x) => x.vgroup === p.vgroup).length} renk` : ''}</small><small class="msum">${eur(p.price_eur)} · ${(() => { const n = p.sizes.reduce((a, x) => a + (+x.stock || 0), 0); return n ? `${n} stok` : '<em>stok yok</em>'; })()}${p.active ? '' : ' · <em>gizli</em>'}${p.featured ? ' · ★ vitrin' : ''}</small></span></td>
         <td><span class="qp"><input type="number" inputmode="decimal" min="0" step="10" data-qp="${esc(p.id)}" value="${esc(p.price_eur)}" aria-label="${esc(p.tr_name)} fiyatı (EUR)"></span></td>
         <td><span class="qs">${p.sizes.map((x, i) => `<label class="${x.stock ? '' : 'zero'}"><span>${x.size === 'ONE' ? 'Tek' : esc(x.size)}</span><input type="number" inputmode="numeric" min="0" data-qs="${esc(p.id)}" data-qz="${i}" value="${x.stock}" aria-label="${esc(x.size)} stok"></label>`).join('')}</span></td>
         <td><label class="tgl" title="${p.active ? 'Mağazada görünüyor' : 'Gizli taslak'}"><input type="checkbox" data-qa="${esc(p.id)}" ${p.active ? 'checked' : ''} aria-label="Yayında"><i></i></label></td>
@@ -289,8 +290,9 @@
       const k = oq.toLocaleLowerCase('tr');
       const list = D.orders.filter((x) => (!ofilter || x.status === ofilter) && (!k || `${x.no} ${x.customer.name} ${x.customer.email} ${x.customer.city}`.toLocaleLowerCase('tr').includes(k)));
       return `<div class="ahead"><h1 class="ah">Siparişler</h1><div class="row"><input id="oq" type="search" placeholder="No, ad, e-posta, şehir" aria-label="Sipariş ara" value="${esc(oq)}"><select id="ofl" aria-label="Durum"><option value="">Tüm durumlar</option>${STATUS.map((x) => `<option ${x === ofilter ? 'selected' : ''}>${x}</option>`).join('')}</select><a class="btn ghost" href="/api/admin/orders.csv" download>Excel'e aktar (CSV)</a></div></div>${o ? orderDetail(o) : ''}
-      <div class="scroll"><table class="tbl stack"><thead><tr><th>No</th><th>Tarih</th><th>Müşteri</th><th>Dil / para</th><th class="num">Tutar</th><th>Ödeme</th><th>Durum</th></tr></thead><tbody>
-      ${list.map((x) => `<tr class="click" data-order="${esc(x.no)}"><td>${esc(x.no)}${x.coupon ? ` <span class="pill" title="Kupon">${esc(x.coupon)}</span>` : ''}</td><td>${dt(x.created_at)}</td><td>${esc(x.customer.name)}, ${esc(x.customer.city)} (${esc(ctry(x.customer.country))})</td><td>${esc(x.lang.toUpperCase())} / ${esc(x.currency)}</td><td class="num">${eur(x.total_eur)}</td><td>${x.paid_at ? '<span class="ok">Ödendi</span>' : '<span class="muted">Bekliyor</span>'}</td><td>${pill(x.status)}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">Sipariş bulunamadı.</td></tr>'}
+      <p class="swhint">İpucu: siparişi sola kaydırarak bir sonraki duruma geçirin ya da ödendi işaretleyin.</p>
+      <div class="scroll"><table class="tbl stack olist"><thead><tr><th class="osum"></th><th>No</th><th>Tarih</th><th>Müşteri</th><th>Dil / para</th><th class="num">Tutar</th><th>Ödeme</th><th>Durum</th></tr></thead><tbody>
+      ${list.map((x) => `<tr class="click" data-order="${esc(x.no)}"><td class="osum"><span><b>${esc(x.no)} · ${eur(x.total_eur)}</b><small>${esc(x.customer.name)}, ${esc(x.customer.city)} · ${dshort(x.created_at)}</small></span>${pill(x.status)}${x.paid_at ? '' : '<i class="unpaid" title="Ödeme bekleniyor"></i>'}</td><td>${esc(x.no)}${x.coupon ? ` <span class="pill" title="Kupon">${esc(x.coupon)}</span>` : ''}</td><td>${dt(x.created_at)}</td><td>${esc(x.customer.name)}, ${esc(x.customer.city)} (${esc(ctry(x.customer.country))})</td><td>${esc(x.lang.toUpperCase())} / ${esc(x.currency)}</td><td class="num">${eur(x.total_eur)}</td><td>${x.paid_at ? '<span class="ok">Ödendi</span>' : '<span class="muted">Bekliyor</span>'}</td><td>${pill(x.status)}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">Sipariş bulunamadı.</td></tr>'}
       </tbody></table></div><p class="note">İptal edilen siparişlerin ürünleri stoğa, kullanılan kupon hakkı da kupona geri eklenir. "Kargoda" seçilince müşteriye kendi dilinde e-posta gider. Ödeme alınınca (Ayarlar'da açıksa) müşteriye kişiye özel teşekkür kuponu gider.</p>`;
     },
     kampanya() {
@@ -1109,5 +1111,74 @@
     if (b.id === 'txCamp') txInputs(b, [['title', (l) => 'c_t_' + l]], 'short announcement bar text for a sale');
     else txInputs(b, [['title', (l) => 'h_t_' + l], ['text', (l) => 'h_p_' + l]], 'homepage hero headline and subtitle');
   });
+  /* ---------- iOS tarzı kaydırma eylemleri (mobil) ----------
+     Satırı sola kaydırınca sağdan eylem düğmeleri çıkar (iPhone Posta/Mesajlar gibi); sonuna kadar kaydırmak ilk eylemi yapar.
+     Sağa kaydırmak ya da başka yere dokunmak kapatır. Silme gibi geri alınamaz eylemler ikinci dokunuşta onaylanır.
+     Ürünler: Gizle/Yayına al · Vitrin · Sil   Siparişler: sonraki durum · Ödendi   Stok talepleri: Sil   Kampanya/kupon: Sil */
+  const SW_MQ = matchMedia('(max-width:760px) and (pointer:coarse)');
+  function swipeActs(tr) {
+    if (tr.dataset.edit) { const p = D.products.find((x) => x.id === tr.dataset.edit); if (!p) return [];
+      return [{ k: 'act', t: p.active ? 'Gizle' : 'Yayına al', c: 'gray' }, { k: 'star', t: p.featured ? 'Vitrinden çıkar' : 'Vitrine al', c: 'gold' }, { k: 'del', t: 'Sil', c: 'red', danger: true }]; }
+    if (tr.dataset.order) { const o = D.orders.find((x) => x.no === tr.dataset.order); if (!o) return []; const i = STATUS.indexOf(o.status), nx = i >= 0 && i < 3 ? STATUS[i + 1] : null;
+      return [...(nx ? [{ k: 'next', t: nx, c: 'blue' }] : []), ...(!o.paid_at && o.status !== 'İptal' ? [{ k: 'paid', t: 'Ödendi', c: 'green' }] : [])]; }
+    const del = tr.querySelector('[data-adel],[data-kdel]'); if (del) return [{ k: 'rowdel', t: 'Sil', c: 'red', danger: true }];
+    return [];
+  }
+  async function swipeDo(tr, k) {
+    try {
+      if (tr.dataset.edit) {
+        const id = tr.dataset.edit, p = D.products.find((x) => x.id === id);
+        if (k === 'act') { tr.querySelector('[data-qa]')?.click(); return; }
+        if (k === 'star') { tr.querySelector('[data-qf]')?.click(); return; }
+        if (k === 'del') { await api('/api/admin/products/' + id, { method: 'DELETE' }); await load(); draw(); toast(`${p?.tr_name || 'Ürün'} silindi.`); return; }
+      }
+      if (tr.dataset.order) {
+        const o = D.orders.find((x) => x.no === tr.dataset.order); if (!o) return;
+        const i = STATUS.indexOf(o.status), status = k === 'next' ? STATUS[i + 1] : o.status;
+        await api('/api/admin/orders/' + o.no, { method: 'PUT', body: JSON.stringify({ status, tracking: o.tracking || '', notes: o.notes || '', markPaid: k === 'paid' || !!o.paid_at }) });
+        await load(); draw(); toast(k === 'paid' ? `${o.no}: ödeme alındı.` : `${o.no}: ${status}.`); return;
+      }
+      if (k === 'rowdel') { const b = tr.querySelector('[data-adel],[data-kdel]'); b.dataset.armed = '1'; b.click(); }
+    } catch (ex) { toast(ex.data?.error || ex.message || 'Yapılamadı.'); }
+  }
+  let swOpen = null;
+  const swClose = (tr = swOpen) => { if (!tr) return; tr.style.transform = ''; tr.classList.remove('sw-open'); tr.querySelector('.swacts')?.remove(); if (swOpen === tr) swOpen = null; };
+  document.addEventListener('touchstart', (e) => {
+    if (!SW_MQ.matches) return;
+    if (swOpen && !e.target.closest('.swacts') && !swOpen.contains(e.target)) swClose();
+    const tr = e.target.closest('#amain table.stack tbody tr'); if (!tr || e.target.closest('input,select,textarea,.swacts')) return;
+    const acts = swipeActs(tr); if (!acts.length) return;
+    const t0 = e.touches[0], sx = t0.clientX, sy = t0.clientY; let dx = 0, lock = null, bar = null, W = 0;
+    const base = tr === swOpen ? -(tr.querySelector('.swacts')?.offsetWidth || 0) : 0;
+    const mv = (ev) => {
+      const t = ev.touches[0]; const ddx = t.clientX - sx, ddy = t.clientY - sy;
+      if (!lock) { if (Math.abs(ddx) < 8 && Math.abs(ddy) < 8) return; lock = Math.abs(ddx) > Math.abs(ddy) ? 'x' : 'y'; }
+      if (lock !== 'x') return; ev.preventDefault();
+      if (!bar) { if (swOpen && swOpen !== tr) swClose(); bar = tr.querySelector('.swacts') || mkBar(tr, acts); W = bar.offsetWidth; tr.classList.add('sw-drag'); }
+      dx = Math.min(0, base + ddx); const over = Math.max(0, -dx - W); tr.style.transform = `translateX(${dx > -W ? dx : -W - over * 0.35}px)`;
+      bar.classList.toggle('full', -dx > W + 70);
+    };
+    const up = () => {
+      removeEventListener('touchmove', mv); removeEventListener('touchend', up); removeEventListener('touchcancel', up);
+      if (!bar) return; tr.classList.remove('sw-drag');
+      if (bar.classList.contains('full') && !acts[0].danger) { swClose(tr); swipeDo(tr, acts[0].k); return; }
+      if (-dx > W * 0.4) { tr.style.transform = `translateX(${-W}px)`; tr.classList.add('sw-open'); swOpen = tr; } else swClose(tr);
+    };
+    addEventListener('touchmove', mv, { passive: false }); addEventListener('touchend', up); addEventListener('touchcancel', up);
+  }, { passive: true });
+  function mkBar(tr, acts) {
+    const td = tr.lastElementChild, bar = document.createElement('div'); bar.className = 'swacts';
+    bar.innerHTML = acts.map((a) => `<button type="button" class="sw-${a.c}" data-swk="${a.k}">${esc(a.t)}</button>`).join('');
+    bar.style.top = '0'; tr.append(bar);
+    bar.addEventListener('click', (e) => {
+      e.stopPropagation(); const b = e.target.closest('[data-swk]'); if (!b) return; const a = acts.find((x) => x.k === b.dataset.swk);
+      if (a.danger && !b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Emin misiniz?'; b.classList.add('arm'); return; }
+      swClose(tr); swipeDo(tr, a.k);
+    });
+    return bar;
+  }
+  // satır kaydırılırken ya da açıkken satıra dokunmak düzenleyiciyi açmasın
+  document.addEventListener('click', (e) => { const tr = e.target.closest('tr.sw-open'); if (tr && !e.target.closest('.swacts')) { e.stopPropagation(); e.preventDefault(); swClose(tr); } }, true);
+
   boot().catch(() => { document.body.insertAdjacentHTML('beforeend', '<p class="band">Sunucuya ulaşılamadı. Terminalde "npm start" çalışıyor mu?</p>'); });
 })();

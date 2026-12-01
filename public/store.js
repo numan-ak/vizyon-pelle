@@ -177,6 +177,7 @@
     locPaint();
     modeBtn();
     if ($('#menuPanel').hidden) $('#burger').setAttribute('aria-label', t('menu')); // yazı gizli, ekran okuyucu için ad
+    $('#menuSrch span').textContent = t('srPh');
     $('#srchBtn').setAttribute('aria-label', t('search')); $('#srchBtn').title = `${t('search')} (/)`;
     $('#toTop').setAttribute('aria-label', t('toTop')); $('#toTop .ftip').textContent = t('toTop');
     $('#menuNav').innerHTML = navLinks(rest);
@@ -324,8 +325,8 @@
     if (RM || !document.startViewTransition) setMode(m, false); else document.startViewTransition(() => setMode(m, false));
   });
   // menü: header'daki düğme açar ve kapatır; iki çizgi çarpıya, "Menü" yazısı "Kapat"a döner (header menünün üstünde kalır)
-  function openMenu() { lastFocus = document.activeElement; $('#menuPanel').hidden = false; document.body.classList.add('menu-open'); $('#burger').setAttribute('aria-expanded', 'true'); $('#burger').setAttribute('aria-label', t('close')); updateMast(); locClose(); }
-  function closeMenu() { if ($('#menuPanel').hidden) return; $('#menuPanel').hidden = true; document.body.classList.remove('menu-open'); $('#burger').setAttribute('aria-expanded', 'false'); $('#burger').setAttribute('aria-label', t('menu')); updateMast(); lastFocus?.focus?.({ preventScroll: true }); }
+  function openMenu() { lastFocus = document.activeElement; $('#menuPanel').hidden = false; document.body.classList.add('menu-open'); underlay(true); $('#burger').setAttribute('aria-expanded', 'true'); $('#burger').setAttribute('aria-label', t('close')); updateMast(); locClose(); }
+  function closeMenu() { if ($('#menuPanel').hidden) return; $('#menuPanel').hidden = true; document.body.classList.remove('menu-open'); underlay(document.body.classList.contains('sr-open')); $('#burger').setAttribute('aria-expanded', 'false'); $('#burger').setAttribute('aria-label', t('menu')); updateMast(); lastFocus?.focus?.({ preventScroll: true }); }
   $('#burger').onclick = () => ($('#menuPanel').hidden ? openMenu() : closeMenu()); $('#menuClose').onclick = closeMenu;
 
   /* ---------- product card ---------- */
@@ -588,6 +589,8 @@
     // oklar salonun sonuna gelince bir sonraki salona geçer (sekmeler de güncellenir)
     // mobil atölye altı: kaçıncı parça (çizgi dolar) ve bu salonun tümüne bağlantı
     const atLit = (i, n, sid) => { if (i < 0) return; const p2 = (x) => String(x).padStart(2, '0'); $('#atPos').textContent = p2(i + 1); $('#atTot').textContent = p2(n); $('#atBar').style.transform = `scaleX(${n > 1 ? (i + 1) / n : 1})`; if (sid) { $('#atAll').href = href('salon/' + sid); $('#atCnt').textContent = counts[sid] ?? n; } };
+    let heroIO = null;
+    { const hz = $('.heroes'); if (hz) { const io = new IntersectionObserver(([en]) => document.body.classList.toggle('hero-in', en.intersectionRatio > 0.45), { threshold: [0, 0.45, 1] }); io.observe(hz); heroIO = io; } }
     const rooms = [lazy($('#ascene'), () => startRoom('ascene', { salon: SALON_IDS[0], noArrows: true, onLit: atLit }))];
     /* Atölye: oklar ve sekmeler salon değiştirir. Salon adı başlıkta yön duyarlı kayarak değişir; askıdaki parçalar sırayla asılır. */
     let atI = 0;
@@ -668,7 +671,7 @@
     $('.atelier .tabs').onclick = (e) => { const b = e.target.closest('[data-s]'); if (!b) return; const n = SALON_IDS.indexOf(b.dataset.s); setSalon(n, n >= atI ? 1 : -1); };
     const fur = window.VPFur ? VPFur.swatch($('#furc'), 'redfox') : null; // okşanabilir kürk; yalnızca görünürken çalışır
     $('.flb').onclick = (e) => { const b = e.target.closest('[data-f]'); if (!b || !fur) return; $$('.flb button').forEach((x) => x.setAttribute('aria-pressed', x === b)); fur.set(b.dataset.f); };
-    return () => { rooms.forEach((r) => r?.stop()); fur?.stop(); };
+    return () => { rooms.forEach((r) => r?.stop()); fur?.stop(); heroIO?.disconnect(); document.body.classList.remove('hero-in'); };
   }
   /* ---------- 360° dönen askı vitrini (gerçek 3B) ----------
      Askılar yuvarlak bir rayın etrafında asılı; her parça rayın teğetine göre döner: öndeki bize bakar, yandakiler yana,
@@ -707,17 +710,17 @@
     let rot = 0, W = 0, H = 0, R = 0, cx = 0, hy = 0, raf = 0, auto = 0, hover = false, visible = true, front = -1, drag = null, moved = false;
     function fit() {
       W = root.clientWidth; H = root.clientHeight; const mob = W < 640;
-      let iw = Math.min(W * (mob ? 0.5 : 0.27), H * 0.56);
+      let iw = Math.min(W * (mob ? 0.58 : 0.27), H * 0.56);
       cx = W / 2; hy = H * (W < 640 ? 0.2 : 0.22);
       let chw = Math.max(110, Math.min(230, iw * 0.66));
       // mobil: avize tamamen header'ın altında kalır (logoyla kesişmez): avize biraz küçülür, gerekirse askı halkası birkaç piksel iner
       // avize askının biraz yukarısında asılı durur (ürüne bitişik değil): aradaki boşluk
       const chgap = mob ? 18 : Math.round(chw * 0.32);
-      if (mob) { const hd = $('header.top'), hb = hd ? Math.max(0, hd.getBoundingClientRect().bottom - root.getBoundingClientRect().top) : 0; chw = Math.min(chw, 100); hy = Math.max(hy, hb + 14 + chw * 1.08 + chgap); }
+      if (mob) { const hd = $('header.top'), hb = hd ? Math.max(0, hd.getBoundingClientRect().bottom - root.getBoundingClientRect().top) : 0; chw = Math.max(92, Math.min(126, H * 0.22, iw * 0.66)); hy = Math.max(hy, hb + 8 + chw * 1.08 + chgap); }
       const chLow = mob ? 2 : Math.round(chw * 0.08); // avize bir tık aşağıda (ürünün konumu değişmez); mobilde biraz daha yukarıda
       root.style.setProperty('--chgap', `${chgap - chLow}px`);
       // en uzun parça (kutunun dibine kadar inen manto) ile "Ürünü incele" asla kesişmesin: kısa ekranlarda (iPhone SE, alçak dizüstü) parçalar küçülür
-      iw = Math.max(90, Math.min(iw, (H - hy - 64 - 14 - 44) / 1.32));
+      iw = Math.max(90, Math.min(iw, (H - hy - (mob ? 54 : 122)) / 1.32)); // mobilde "Ürünü incele" yok: altta yalnız kısa ipucu
       R = Math.max(iw * 1.05, Math.min(W * 0.3, iw * (N > 6 ? 1.75 : 1.45)));
       requestAnimationFrame(() => placeInfo?.()); setTimeout(() => { if (!root.classList.contains('spin')) placeInfo?.(); }, 900); // "sürükleyerek çevirin": öndeki parçanın hemen altında
       root.style.setProperty('--itemw', `${iw}px`); root.style.setProperty('--hy', `${hy}px`); root.style.setProperty('--chw', `${chw}px`);
@@ -743,7 +746,7 @@
     }
     function paintInfo() {
       const p = list[front];
-      info.innerHTML = `<p class="caps">${esc(typeName(p.type))}${p.is_new ? ` · ${t('newTag')}` : ''}</p><h2>${esc(L(p, 'name'))}</h2><p class="vmat">${esc(L(p, 'mat'))}</p><p class="vprice">${NOPRICE() ? `<span class="vpm">${esc(L(p, 'mat'))}</span>` : priceHtml(p)}</p>${SHOW() ? `<a class="btn" href="${href('p/' + p.slug)}">${t('inspect')}</a>` : `<button type="button" class="btn" data-qbuy="${esc(p.id)}">${t('buyNow')}</button>`}<a class="vcol" href="${href('shop')}"><span>${t('shopAll')}</span><small>${C.products.length}</small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>`;
+      info.innerHTML = `<p class="caps">${esc(typeName(p.type))}${p.is_new ? ` · ${t('newTag')}` : ''}</p><h2>${esc(L(p, 'name'))}</h2><p class="vmat">${esc(L(p, 'mat'))}</p><p class="vprice">${NOPRICE() ? `<span class="vpm">${esc(L(p, 'mat'))}</span>` : priceHtml(p)}</p>${SHOW() || !stockOf(p) ? `<a class="btn" href="${href('p/' + p.slug)}">${t('inspect')}</a>` : `<button type="button" class="btn" data-qbuy="${esc(p.id)}">${t('buyNow')}</button>`}<a class="vcol" href="${href('shop')}"><span>${t('shopAll')}</span><small>${C.products.length}</small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>`;
       if (look) { look.href = href('p/' + p.slug); look.setAttribute('aria-label', `${t('inspect')}: ${L(p, 'name')}`); }
       info.classList.remove('swap'); void info.offsetWidth; info.classList.add('swap');
       if (!root.classList.contains('spin')) requestAnimationFrame(placeInfo); // dönerken ölçülmez; yeri parça oturunca bir kez hesaplanır
@@ -1082,7 +1085,7 @@
     el.setAttribute('aria-label', t('search')); inp.placeholder = t('srPh'); $('label[for=srq]', el).textContent = t('search');
     $('#srClose', el).setAttribute('aria-label', t('close'));
     if (typeof pre === 'string') inp.value = pre;
-    el.hidden = false; document.body.classList.add('sr-open');
+    el.hidden = false; document.body.classList.add('sr-open'); underlay(true);
     // iPhone/Android: klavye yalnız dokunuşun içinde (senkron) odaklanırsa açılır; bu yüzden odak hemen, görünme animasyonundan önce
     inp.focus({ preventScroll: true });
     paintSearch();
@@ -1092,12 +1095,14 @@
   }
   function closeSearch() {
     const el = $('#srch'); if (!el || !srOpen) return;
-    srOpen = false; el.classList.remove('on'); document.body.classList.remove('sr-open');
+    srOpen = false; el.classList.remove('on'); document.body.classList.remove('sr-open'); underlay(document.body.classList.contains('menu-open'));
     srFx?.stop(); srFx = null;
     setTimeout(() => { if (!srOpen) el.hidden = true; }, 320);
     lastFocus?.focus?.({ preventScroll: true });
   }
   $('#srchBtn')?.addEventListener('click', () => openSearch());
+  // mobilde arama menünün en üstünde (header'da yalnız menü, logo ve sepet)
+  $('#menuSrch')?.addEventListener('click', () => { closeMenu(); openSearch(); });
   addEventListener('keydown', (e) => {
     const tg = e.target, typing = tg && (tg.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName));
     if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)) { e.preventDefault(); srOpen ? closeSearch() : openSearch(); }
@@ -1414,7 +1419,7 @@
     if (!p) return;
     const name = L(p, 'name'), live = p.sizes.filter((x) => x.stock > 0);
     let pick = live.length === 1 ? live[0].size : null;
-    const html = `<div class="qb"><div class="qbimg">${art(p, 0, name, true)}</div><div class="qbtx"><p class="caps" style="margin:0">${esc(typeName(p.type))}</p><h2 id="shH">${esc(name)}</h2><p class="price">${priceHtml(p)}</p>
+    const html = `<div class="qb"><div class="qbimg">${art(p, 0, name, true)}</div><div class="qbti"><p class="caps" style="margin:0">${esc(typeName(p.type))}</p><h2 id="shH">${esc(name)}</h2><p class="price">${priceHtml(p)}</p></div><div class="qbtx">
       ${live.length ? `<p class="lbl">${t('chooseSize')}</p><div class="sizes" role="group">${p.sizes.map((x) => `<button type="button" class="chip${x.stock <= 0 ? ' out' : ''}" data-qs="${esc(x.size)}" aria-pressed="${x.size === pick}" ${x.stock <= 0 ? 'disabled' : ''}>${esc(sizeL(x.size))}</button>`).join('')}</div>
       <button type="button" class="btn wide" id="qbAdd" ${pick ? '' : 'disabled'}>${t('add')}</button>` : `<p class="muted">${t('stockNo')}</p>`}
       <a class="ulink" href="${href('p/' + p.slug)}">${t('fullDetails')}</a></div></div>`;
@@ -1987,6 +1992,17 @@
     (document.fonts?.ready || Promise.resolve()).then(build);
     return () => { io.disconnect(); ro.disconnect(); cancelAnimationFrame(raf); raf = 0; P = null; removeEventListener('deviceorientation', tilt); removeEventListener('vp-mode', onMode); document.removeEventListener('visibilitychange', vis); };
   }
+
+  /* ---------- iOS Safari alt çubuğu ----------
+     iOS 26 Safari sabit (fixed) öğeleri alttaki yüzen çubuğun arkasına çizmez; sayfa akışındaki içerik ise çizilir.
+     Bu yüzden: hero, görünen alan + çubuk yüksekliği kadar uzatılır (içerik görünen alanda kalır), menü/arama açıkken
+     sayfa akışına panel renginde bir zemin konur. Çubuk yüksekliği ilk açılışta bir kez ölçülür (kaydırınca zıplamasın). */
+  const IOS = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (IOS) {
+    const x = Math.max(0, Math.min(150, Math.round((screen.height || 0) - innerHeight - 47)));
+    document.documentElement.style.setProperty('--iosx', `${x}px`); document.documentElement.classList.add('ios');
+  }
+  const underlay = (on) => { if (!IOS) return; document.body.style.setProperty('--sy', `${scrollY}px`); document.body.classList.toggle('ul-on', on); };
 
   /* ---------- ölçüm ve çerez onayı ----------
      1) Çerezsiz ziyaret sayacı (her zaman): sayfa yolu ve ilk girişte gelinen site gönderilir; kimlik, çerez, IP saklanmaz.

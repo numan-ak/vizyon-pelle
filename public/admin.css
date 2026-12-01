@@ -639,3 +639,46 @@ textarea.grow{resize:none;overflow:hidden;min-height:84px}
 .vslists li{display:flex;justify-content:space-between;gap:12px;font-size:14px}
 .vslists li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:600px){.vsk b{font-size:24px}}
+/* iOS kaydırma eylemleri (mobil): satır sola kayar, sağdan renkli düğmeler çıkar */
+@media(max-width:760px){
+  .stack tbody tr{position:relative;background:var(--ios-card);transition:transform .28s cubic-bezier(.2,.8,.2,1);touch-action:pan-y}
+  .stack tbody tr.sw-drag{transition:none}
+  .swacts{position:absolute;top:0;bottom:0;left:100%;display:flex;align-items:stretch}
+  .swacts button{min-width:78px;padding:0 12px;border:0;color:#fff;font:600 13.5px/1.15 -apple-system,system-ui,sans-serif;text-align:center;cursor:pointer;transition:min-width .2s}
+  .swacts .sw-red{background:#ff3b30}.swacts .sw-gray{background:#8e8e93}.swacts .sw-gold{background:#c9a96e}.swacts .sw-blue{background:#007aff}.swacts .sw-green{background:#34c759}
+  .swacts button.arm{min-width:112px}
+  .swacts.full button:first-child{min-width:calc(100vw - 40px)}
+  .stack tr.sw-open::after,.stack tr.sw-drag::after{opacity:0}
+  .swhint{display:block;margin:6px 4px 10px;font-size:12.5px;color:var(--ios-label2)}
+}
+@media(min-width:761px){.swhint{display:none}}
+/* mobil ürün listesi: iOS satırı — görsel, ad, tek satır özet (fiyat · stok · durum); düzenleme dokununca, hızlı eylemler kaydırınca */
+.msum{display:none}
+@media(max-width:760px){
+  .plist tr{display:flex!important;align-items:center;gap:0;padding:10px 34px 10px 12px!important}
+  .plist td{display:none!important}
+  .plist td.pname{display:flex!important;align-items:center;gap:12px;flex:1;min-width:0;padding:0!important}
+  .plist td.pname .mini{flex:none;width:44px;height:54px;border-radius:8px;overflow:hidden;background:var(--ios-fill)}
+  .plist td.pname>span:last-child{display:grid;gap:2px;min-width:0}
+  .plist td.pname b{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .plist td.pname small{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .plist .msum{display:block;color:var(--ios-label2)}
+  .plist .msum em{font-style:normal;color:#ff3b30}
+  .ahead details>summary{font-size:13px!important;letter-spacing:.02em!important;text-transform:none!important;line-height:1.35}
+}
+#amain .plist tr>td:not(.pname){display:none!important}
+@media(min-width:761px){#amain .plist tr>td:not(.pname){display:table-cell!important}}
+/* sipariş listesi: masaüstünde tablo, mobilde tek satır özet (no · tutar / müşteri · tarih / durum) */
+.olist .osum{display:none}
+@media(max-width:760px){
+  .olist tr{display:block!important;padding:12px 34px 12px 16px!important}
+  .olist tr>td{display:none!important}
+  .olist tr>td.osum{display:flex!important;align-items:center;gap:10px;padding:0!important;justify-content:flex-start}
+  .olist td.osum>span{display:grid;gap:2px;flex:1;min-width:0;text-align:left}
+  .olist td.osum b{font-size:15.5px;font-weight:600}
+  .olist td.osum small{font-size:13px;color:var(--ios-label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .olist td.osum .pill{flex:none;font-size:12px}
+  .olist .unpaid{flex:none;width:8px;height:8px;border-radius:50%;background:#ff9500}
+  .olist tr>td.osum::before{display:none!important}
+  .cutdet>summary{font-size:13px!important;letter-spacing:.02em!important;text-transform:none!important;line-height:1.4!important}
+}
