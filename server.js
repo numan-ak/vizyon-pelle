@@ -24,7 +24,8 @@ const DATA = path.resolve(ROOT, process.env.DATA_DIR || 'data');
 const UPLOADS = path.resolve(ROOT, process.env.UPLOAD_DIR || 'uploads');
 const PUB = path.join(ROOT, 'public');
 // Canlıda alan adını verin (ör. SITE_URL=https://vizyonpelle.com): canonical, hreflang ve sitemap bunu kullanır.
-const SITE_URL = (process.env.SITE_URL || '').replace(/\/$/, '');
+const SITE_URL = (() => { const v = (process.env.SITE_URL || '').trim().replace(/\/+$/, ''); return v && !/^https?:\/\//.test(v) ? `https://${v}` : v; })(); // "vizyonpelle.com" yazılsa da https:// eklenir
+const SITE_HOST = (() => { try { return SITE_URL ? new URL(SITE_URL).host : ''; } catch { return ''; } })();
 const HTTPS = SITE_URL.startsWith('https://');
 // Site bir ara sunucunun (Railway, Render, nginx, Cloudflare) arkasındaysa TRUST_PROXY=1: ziyaretçinin gerçek IP'si başlıktan okunur.
 // Aksi halde herkes aynı IP'den geliyormuş gibi görünür; giriş denemesi ve hız sınırları tüm ziyaretçileri birlikte kilitler.
@@ -1039,6 +1040,11 @@ const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
     const p = decodeURIComponent(url.pathname);
+    // tek adres: www.alanadi ve *.up.railway.app istekleri kalıcı olarak asıl alan adına yönlendirilir (Google aynı sayfayı iki kez görmesin)
+    const host = String(req.headers.host || '').toLowerCase();
+    if (SITE_HOST && host && host !== SITE_HOST && (host === 'www.' + SITE_HOST || host.endsWith('.up.railway.app')) && (req.method === 'GET' || req.method === 'HEAD')) {
+      res.writeHead(301, { Location: SITE_URL + req.url, 'Cache-Control': 'public, max-age=3600' }); return res.end();
+    }
     if (p.startsWith('/api/')) return await api(req, res, url);
     if (p.startsWith('/assets/')) { const f = safeJoin(PUB, p.slice(8)); return f ? serveFile(res, f, url.searchParams.has('v') ? 'public, max-age=31536000, immutable' : 'no-cache', req) : notFoundPage(req, res); }
     if (p.startsWith('/uploads/src/')) return notFoundPage(req, res); // özgün fotoğraflar yayınlanmaz
