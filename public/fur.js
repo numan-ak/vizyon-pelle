@@ -690,16 +690,16 @@ window.VPFur = (() => {
       const dpr = Math.min(devicePixelRatio || 1, 1.25), F = FP[mode()];
       for (const c of [c1, c2, c3]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); }
       sd = 41;
-      const mob = W < 860, g1 = c1.getContext('2d'), g2 = c2.getContext('2d'), g3 = c3.getContext('2d'), gy = H * (mob ? 0.8 : 0.86);
+      const mob = W < 860, rb = W < 600 ? 0.58 : 0.5, g1 = c1.getContext('2d'), g2 = c2.getContext('2d'), g3 = c3.getContext('2d'), gy = H * (mob ? 0.8 : 0.86);
       // uzak dağlar (ay ışığında mavi-gri)
       for (const c of [g1, g2, g3]) c.clearRect(0, 0, W, H);
       let grd = g1.createLinearGradient(0, H * 0.4, 0, gy); grd.addColorStop(0, F.m0); grd.addColorStop(1, F.m1);
       g1.fillStyle = grd; g1.beginPath(); g1.moveTo(0, gy);
-      for (let x = 0; x <= W + 20; x += 20) { const y = H * 0.5 - Math.sin(x / 210) * H * 0.05 - Math.sin(x / 83 + 1) * H * 0.025 - Math.sin(x / 520 + 2) * H * 0.07; g1.lineTo(x, y); }
+      for (let x = 0; x <= W + 20; x += 20) { const y = H * rb - Math.sin(x / 210) * H * 0.05 - Math.sin(x / 83 + 1) * H * 0.025 - Math.sin(x / 520 + 2) * H * 0.07; g1.lineTo(x, y); }
       g1.lineTo(W, gy); g1.closePath(); g1.fill();
       if (F.farSnow) { // sabah: dağ sırtlarında kar
         g1.strokeStyle = F.farSnow; g1.lineWidth = 3; g1.beginPath();
-        for (let x = 0; x <= W + 20; x += 20) { const y = H * 0.5 - Math.sin(x / 210) * H * 0.05 - Math.sin(x / 83 + 1) * H * 0.025 - Math.sin(x / 520 + 2) * H * 0.07; x ? g1.lineTo(x, y + 2) : g1.moveTo(x, y + 2); }
+        for (let x = 0; x <= W + 20; x += 20) { const y = H * rb - Math.sin(x / 210) * H * 0.05 - Math.sin(x / 83 + 1) * H * 0.025 - Math.sin(x / 520 + 2) * H * 0.07; x ? g1.lineTo(x, y + 2) : g1.moveTo(x, y + 2); }
         g1.stroke();
       }
       for (let x = -10; x < W + 10; x += 9 + r() * 10) pine(g1, x, gy - H * 0.06 + r() * H * 0.03, H * (0.06 + r() * 0.05), H * 0.04, F.far, F.farSnow);

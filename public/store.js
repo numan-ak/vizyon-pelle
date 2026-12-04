@@ -659,7 +659,7 @@
     if (!h.image && window.VPFur) {
       const fh = $('.foxhero');
       rooms.push(lazy(fh, () => {
-        const parts = [VPFur.heroScene(fh)], fox = VPFur.foxPortrait($('#foxbox'), { hold: !RM }); parts.push(fox);
+        const parts = [VPFur.heroScene(fh, { density: MOB.matches ? 0.45 : 1 })], fox = VPFur.foxPortrait($('#foxbox'), { hold: !RM }); parts.push(fox);
         // düğmelerin üzerine gelince tilki gülümser
         $$('.btn, .ulink', fh).forEach((b) => { b.addEventListener('pointerenter', () => fox.happy(true)); b.addEventListener('pointerleave', () => fox.happy(false)); b.addEventListener('focus', () => fox.happy(true)); b.addEventListener('blur', () => fox.happy(false)); });
         if (!RM) {
