@@ -8,25 +8,13 @@
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="manifest" href="/assets/site.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400..700&family=Inter:wght@300..600&display=swap" rel="stylesheet">
+<link rel="preload" href="/assets/fonts/inter-regular.woff?v=1" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="/assets/fonts/cardo-regular.woff?v=1" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="/assets/store.css">
 <script src="/assets/theme.js"></script>
 </head>
 <body>
 <a class="skip" href="#view" data-i18n="skip">Skip to content</a>
-
-<div id="intro" hidden>
-  <span class="ibg" aria-hidden="true"></span>
-  <div>
-    <p class="logo intro-logo" lang="tr" aria-label="Vizyon Pelle"><span class="lw">VİZYON PELLE</span></p>
-    <div class="iprog" aria-hidden="true"><i></i><span>0%</span></div>
-    <p class="intro-p" data-i18n="introP"></p>
-    <div class="ilang" id="ilang" role="group"></div>
-    <button class="btn" id="enter" data-i18n="enter"></button>
-  </div>
-</div>
 
 <div class="masthead" id="masthead">
   <div class="announce" id="announce"><p id="annText"></p></div>
@@ -44,7 +32,6 @@
         <div class="locpanel lp2" id="locPanel" role="dialog" hidden></div>
       </div>
       <button class="iconbtn srbtn" id="srchBtn" type="button" aria-haspopup="dialog" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M15.2 15.2 20 20" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
-      <button class="iconbtn" id="snd" type="button" aria-pressed="false"></button>
       <button class="iconbtn" id="mode" type="button"></button>
       <button class="bagbtn" id="bagBtn" type="button" aria-haspopup="dialog"><span class="bico" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="bb" d="M5.5 8.5h13l-1 11.5h-11z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M9 10V7a3 3 0 0 1 6 0v3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg><span id="badge" class="bcount zero" aria-live="polite">0</span></span><span class="bl" data-i18n="bag"></span></button>
     </div>
@@ -54,12 +41,12 @@
 <div class="menupanel" id="menuPanel" role="dialog" aria-modal="true" aria-label="Menu" hidden>
   <div class="mtop"><button class="menubtn" id="menuClose" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="1.3" fill="none"/></svg><span data-i18n="close"></span></button><span class="logo" lang="tr"><span class="lw">VİZYON PELLE</span></span><span></span></div>
   <div class="mbody">
+    <button class="msrch" id="menuSrch" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M15.5 15.5L20 20" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span></span></button>
     <nav id="menuNav" class="mnav"></nav>
     <div class="mside">
       <p class="caps" data-i18n="service"></p>
       <div id="menuService"></div>
       <div class="menuloc" id="menuLoc"></div>
-      <button class="msnd" id="menuSnd" type="button" aria-pressed="false"></button>
       <button class="msnd mmode" id="menuMode" type="button" role="switch" aria-checked="false"></button>
     </div>
   </div>
@@ -69,11 +56,11 @@
 <noscript><p class="nojs">Vizyon Pelle mağazasını görüntülemek için tarayıcınızda JavaScript'i açın.<br>Please enable JavaScript to view the Vizyon Pelle store.</p></noscript>
 
 <footer class="foot">
-  <div class="fbig"><a class="logo" href="/" data-home lang="tr" aria-label="Vizyon Pelle"><span class="lw">VİZYON PELLE</span></a></div>
+  <div class="fbig"><a class="logo" href="/" data-home lang="tr" aria-label="Vizyon Pelle"><span class="lw">VİZYON PELLE</span></a><p class="ftag" data-i18n="fTag"></p></div>
   <div class="fcol"><p class="caps fh" data-i18n="service"></p><p id="fcontact"></p></div>
   <div class="fcol"><p class="caps fh" data-i18n="legalH"></p><nav class="flinks" id="flinks"></nav></div>
   <div class="fcol"><p class="caps fh" data-i18n="shippingT"></p><p data-i18n="shipLine"></p><a class="btn ghost inv" id="wdLink" href="#" data-i18n="withdrawBtn"></a></div>
-  <p class="note">Yerel önizleme. Ürünler, fiyatlar ve siparişler örnektir; yasal metinler taslaktır ve yayından önce avukat kontrolü gerekir.</p>
+  <p class="note">© <span id="fyear">2026</span> Vizyon Pelle · <span data-i18n="fRights"></span></p>
 </footer>
 
 <div class="veil" id="veil"></div>
@@ -94,7 +81,6 @@
 <script src="/assets/i18n.js" defer></script>
 <script src="/assets/art.js" defer></script>
 <script src="/assets/fur.js" defer></script>
-<script src="/assets/sound.js" defer></script>
 <script src="/assets/store.js" defer></script>
 </body>
 </html>

@@ -89,7 +89,8 @@
   function render() {
     const r = parse();
     if (r.lang !== lang) { lang = r.lang; store.set('vp-lang', lang); }
-    chrome(r.rest);
+    // üst menü/alt bilgi güncellemesi bir öğe eksik diye hata verirse sayfa içeriği yine çizilsin (boş sayfa kalmasın)
+    try { chrome(r.rest); } catch (e) { console.error(e); }
     document.documentElement.classList.remove('snap'); // içerik değişirken oturma kapalı (eski noktaya kilitlenmesin)
     $('.addcard')?.remove(); document.body.classList.remove('ac-on');
     document.body.classList.toggle('no-floats', /^(checkout|order\/|withdraw)/.test(parse().rest)); // mobilde form sayfalarında sabit düğmeler alanları kapatmasın
