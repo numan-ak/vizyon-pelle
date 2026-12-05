@@ -54,12 +54,13 @@ window.VP = (() => {
   }
   // Fotoğraf varsa ilkini, yoksa çizimi döndürür.
   // big=false: kartlar ve askı için küçük sürüm (…-s.webp, ~640 px) varsa o kullanılır; ekran yoğunluğu yüksekse büyük sürüme geçilir.
-  function art(p, i = 0, alt = '', big = false) {
+  function art(p, i = 0, alt = '', big = false, eager = false) {
+    const ld = eager ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'; // sayfanın ilk görünen ana görseli beklemeden yüklenir
     const f = (p.images || [])[i];
     if (!f) return drawing(p);
     const s = (p.thumbs || [])[i];
-    const img = big || !s || s === f ? `<img src="/uploads/${esc(f)}" alt="${esc(alt)}" loading="lazy" decoding="async">`
-      : `<img src="/uploads/${esc(s)}" srcset="/uploads/${esc(s)} 640w, /uploads/${esc(f)} 1600w" sizes="(max-width: 700px) 50vw, 26vw" alt="${esc(alt)}" loading="lazy" decoding="async">`;
+    const img = big || !s || s === f ? `<img src="/uploads/${esc(f)}" alt="${esc(alt)}" ${ld} decoding="async">`
+      : `<img src="/uploads/${esc(s)}" srcset="/uploads/${esc(s)} 640w, /uploads/${esc(f)} 1600w" sizes="(max-width: 700px) 50vw, 26vw" alt="${esc(alt)}" ${ld} decoding="async">`;
     // sheen: ürünün kendi şekliyle maskelenmiş ipek parıltısı (salon kutularında üzerine gelince süzülür); maske küçük sürümden
     const mk = esc(s && !big ? s : f);
     return isCut(f) ? `<span class="cutfig" style="--m:url('/uploads/${mk}')">${CUT_HOOK}${img}<span class="sheen" aria-hidden="true"></span></span>` : img;
