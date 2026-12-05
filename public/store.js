@@ -544,7 +544,7 @@
           <span class="ttpool" aria-hidden="true"></span>
           <a class="ttlook" id="ttLook" href="#"><span>${t('inspect')}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
           <p class="tthint" aria-hidden="true"><svg viewBox="0 0 40 14"><path d="M6 7h28M10 3L6 7l4 4M30 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>${t('dragHint')}</p>
-          <div class="ttstage"><span class="ttring" aria-hidden="true">${occRing()}</span><span class="ttshade" aria-hidden="true"></span>${vit.map((p, i) => `<a class="tti${pieceCls(p)}" href="${href('p/' + p.slug)}" data-i="${i}" aria-label="${esc(L(p, 'name'))}"><span class="art">${art(p, 0, '', false, i === 0)}</span></a>`).join('')}</div>
+          <div class="ttstage"><span class="ttring" aria-hidden="true">${occRing()}</span><span class="ttshade" aria-hidden="true"></span>${vit.map((p, i) => `<a class="tti${pieceCls(p)}" href="${href('p/' + p.slug)}" data-i="${i}" aria-label="${esc(L(p, 'name'))}"><span class="art">${art(p, 0, L(p, 'name'), false, i === 0)}</span></a>`).join('')}</div>
         </div>
         
         <nav class="vcats" aria-label="${esc(t('salonsH'))}"><a class="vall" href="${href('shop')}">${t('shopAll')} <small>${C.products.length}</small></a>${SALON_IDS.map((id) => `<a href="${href('salon/' + id)}">${esc(salonName(id))} <small>${counts[id]}</small></a>`).join('')}</nav>

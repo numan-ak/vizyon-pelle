@@ -331,10 +331,11 @@ function catalog(preview = null) {
 /* ---------------- SEO head ---------------- */
 const indexTpl = () => fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
 const SEO = {
-  tr: ['Vizyon Pelle — Kürk ve deri atölyesi', 'Vizyon Pelle atölyesinden vizon mantolar, kürk etoller ve deri ceketler. Beyazıt, İstanbul; Türkiye ve Avrupa\'ya sigortalı kargo.'],
-  en: ['Vizyon Pelle — Fur and leather atelier', 'Mink coats, fur stoles and leather jackets from the Vizyon Pelle atelier. Insured shipping to Croatia, Romania and across Europe.'],
-  hr: ['Vizyon Pelle — atelijer krzna i kože', 'Bunde od nerca, krznene etole i kožne jakne iz atelijera Vizyon Pelle. Osigurana dostava u Hrvatsku, Rumunjsku i Europu.'],
-  ro: ['Vizyon Pelle — atelier de blănuri și piele', 'Paltoane din nurcă, etole de blană și jachete din piele din atelierul Vizyon Pelle. Livrare asigurată în România, Croația și Europa.'],
+  // ana sayfa: marka + aranan kelimeler (kürk, tilki, vizon, İstanbul); başlık ~60, açıklama ~155 karakter
+  tr: ['Vizyon Pelle | İstanbul Kürk Mağazası — Tilki ve Vizon Kürk', 'Beyazıt, İstanbul\'daki Vizyon Pelle\'de tilki kürkü, vizon kürk mont ve ceketler, deri modeller. Butikte deneyin ya da Türkiye ve Avrupa\'ya sigortalı kargo.'],
+  en: ['Vizyon Pelle | Fur Coats in Istanbul — Fox & Mink Fur', 'Fox fur and mink coats, fur jackets and leather from Vizyon Pelle in Istanbul, by the Grand Bazaar. Visit the boutique or order with insured shipping to Europe.'],
+  hr: ['Vizyon Pelle | Krznene bunde iz Istanbula — lisica i nerc', 'Bunde i jakne od krzna lisice i nerca te kožni modeli iz butika Vizyon Pelle u Istanbulu, uz Veliki bazar. Osigurana dostava u Hrvatsku i Europu.'],
+  ro: ['Vizyon Pelle | Haine de blană din Istanbul — vulpe și nurcă', 'Haine și jachete din blană de vulpe și nurcă și modele din piele de la Vizyon Pelle, Istanbul, lângă Marele Bazar. Livrare asigurată în România și Europa.'],
 };
 const LEGAL_PAGES = ['imprint', 'terms', 'privacy', 'withdrawal', 'shipping', 'accessibility', 'cookies'];
 // İstemcideki yönlendirmenin aynısı: bilinmeyen adres gerçek 404 durum kodu alır (arama motoru "soft 404" görmez).
