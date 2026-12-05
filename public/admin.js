@@ -83,7 +83,7 @@
     const g = $('#gate'); g.hidden = false; $('#app').hidden = true;
     g.innerHTML = s.setup
       ? `<form id="gf" class="panel"><h1>İlk kurulum</h1><p class="muted">Yönetim paneli için bir şifre belirleyin. En az 10 karakter; bunu bir yere not edin.</p><div class="field"><label for="p1">Şifre</label><input id="p1" type="password" autocomplete="new-password" minlength="10" required></div><div class="field"><label for="p2">Şifre tekrar</label><input id="p2" type="password" autocomplete="new-password" required></div><p class="err" id="ge" role="alert"></p><button class="btn">Şifreyi kaydet ve gir</button></form>`
-      : `<form id="gf" class="panel"><h1>Yönetim girişi</h1><div class="field"><label for="p1">Şifre</label><input id="p1" type="password" autocomplete="current-password" required></div><p class="err" id="ge" role="alert"></p><button class="btn">Giriş yap</button><p class="note">Şifreyi unuttuysanız: sunucuyu durdurup "npm run reset" ile verileri sıfırlayabilirsiniz (tüm demo verisi silinir).</p></form>`;
+      : `<form id="gf" class="panel"><h1>Yönetim girişi</h1><div class="field"><label for="p1">Şifre</label><input id="p1" type="password" autocomplete="current-password" required></div><p class="err" id="ge" role="alert"></p><button class="btn">Giriş yap</button><p class="note">Şifreyi unuttuysanız sunucu ayarlarından yenileyebilirsiniz; veriler silinmez.</p></form>`;
     $('#p1').focus();
     $('#gf').onsubmit = async (e) => {
       e.preventDefault(); const p1 = $('#p1').value;
@@ -268,7 +268,7 @@
     urunler() {
       const k = q.toLocaleLowerCase('tr');
       const list = D.products.filter((p) => !k || (p.tr_name + ' ' + Object.values(p.i18n).map((x) => x.name).join(' ')).toLocaleLowerCase('tr').includes(k));
-      return `<div class="ahead"><h1 class="ah">Ürünler</h1><div class="row"><input id="pq" type="search" placeholder="Ürün ara" aria-label="Ürün ara" value="${esc(q)}"><label class="btn ghost" for="bulk" style="cursor:pointer">Fotoğraflardan ürün oluştur</label><input id="bulk" type="file" accept="image/png,image/jpeg,image/webp" multiple class="vh"><button class="btn" id="new" type="button">Yeni ürün</button></div></div>${D.translate?.live && D.products.some((p) => !['en', 'hr', 'ro'].every((l) => txDone(p, l))) ? `<p class="txall"><button type="button" class="btn ghost" id="txAll">Eksik çevirileri tamamla (${D.products.filter((p) => !['en', 'hr', 'ro'].every((l) => txDone(p, l))).length} ürün)</button></p>` : ''}<details class="cutdet"><summary>Fotoğraf işleme: ${esc(cutModes().find((x) => x[0] === cutMode())?.[1] || '')}</summary>${cutPicker('cutb')}</details>
+      return `<div class="ahead"><h1 class="ah">Ürünler</h1><div class="row"><input id="pq" type="search" placeholder="Ürün ara" aria-label="Ürün ara" value="${esc(q)}"><label class="btn ghost" for="bulk" style="cursor:pointer">Fotoğraflardan ürün oluştur</label><input id="bulk" type="file" accept="image/png,image/jpeg,image/webp" multiple class="vh"><button class="btn" id="new" type="button">Yeni ürün</button></div></div>${D.translate?.live && D.products.some((p) => !['en', 'hr', 'ro'].every((l) => txDone(p, l))) ? `<p class="txall"><button type="button" class="btn ghost" id="txAll">Eksik çevirileri tamamla (${D.products.filter((p) => !['en', 'hr', 'ro'].every((l) => txDone(p, l))).length} ürün)</button></p>` : ''}${pngCount() ? (canWebpEnc() ? `<p class="txall"><button type="button" class="btn ghost" id="optImg">Görselleri hızlandır (${pngCount()} ağır PNG → WEBP)</button></p>` : `<p class="note">${pngCount()} görsel ağır PNG olarak kaydedilmiş (iPhone WEBP üretemiyor). Bilgisayardan admin'e girip "Görselleri hızlandır"a basın; sayfalar belirgin şekilde hızlanır.</p>`) : ''}<details class="cutdet"><summary>Fotoğraf işleme: ${esc(cutModes().find((x) => x[0] === cutMode())?.[1] || '')}</summary>${cutPicker('cutb')}</details>
       <p class="note" style="margin:-6px 0 18px">Birden fazla fotoğraf seçin: her fotoğraf, mağazada gizli bir taslak ürün olur. Sonra her birini açıp ad, fiyat, beden ve çevirileri girip "Mağazada yayında" işaretleyin.</p>
       ${edit ? productForm() : ''}
       <div class="bulkbar" id="bulkbar" ${sel.size ? '' : 'hidden'}><b>${sel.size} ürün seçili</b><button type="button" class="btn ghost" data-bulk="on">Yayına al</button><button type="button" class="btn ghost" data-bulk="off">Gizle</button><button type="button" class="btn ghost danger" data-bulk="del">${bulkArm ? 'Silmeyi onayla' : 'Sil'}</button><button type="button" class="lnk" data-bulk="none">Seçimi kaldır</button></div>
@@ -435,7 +435,7 @@
           ${(D.backups?.list || []).length ? `<details><summary class="muted" style="cursor:pointer;font-size:13.5px">Otomatik yedekler (${D.backups.list.length})</summary><ul style="margin:8px 0 0;padding-left:18px;font-size:13.5px">${D.backups.list.map((b) => `<li>${esc(b.name.replace(/^vizyon-|\.db$/g, ''))} · ${(b.size / 1024).toFixed(0)} KB</li>`).join('')}</ul></details>` : '<p class="muted" style="font-size:13.5px">İlk otomatik yedek sunucu açıldıktan yarım dakika sonra alınır.</p>'}</section>
         <section class="sec"><h2>E-posta gönderimi</h2>${D.mail?.provider ? `<p><span class="pill ok">Bağlı</span> ${esc(D.mail.provider)} · ${esc(D.mail.from)}</p><p class="muted" style="font-size:13.5px">Sipariş, stok bildirimi, kupon ve cayma e-postaları gönderiliyor; kopyaları E-posta kutusunda da duruyor.</p><button class="btn ghost" id="mailTest" type="button">Test e-postası gönder</button>` : `<p><span class="pill">Bağlı değil</span></p><p class="muted" style="font-size:13.5px">Şu an e-postalar yalnızca admin'deki E-posta kutusuna yazılıyor, müşteriye gitmiyor. Bağlamak için Railway &gt; Variables'a şunları ekleyin:</p><pre style="font-size:12.5px;white-space:pre-wrap;background:var(--stone);padding:10px 12px;border-radius:8px">MAIL_PROVIDER=brevo\nMAIL_API_KEY=…\nMAIL_FROM=Vizyon Pelle &lt;siparis@alanadiniz.com&gt;\nBACKUP_EMAIL=yedek@adresiniz.com</pre><p class="muted" style="font-size:13px">Desteklenen servisler: Brevo, Resend, Postmark.</p>`}</section></div>
       <form id="sf" class="form" novalidate>
-        <fieldset class="box full"><legend>Mağaza ve iletişim</legend>${f('s_name', 'Mağaza adı', s.store.name)}${f('s_email', 'E-posta', s.store.email, 'type="email"')}${f('s_phone', 'Telefon (görünen)', s.store.phone)}${f('s_wa', 'WhatsApp numarası (ülke koduyla, ör. +90555…)', s.store.whatsapp)}${f('s_ig', 'Instagram kullanıcı adı', s.store.instagram)}<div class="field full"><label for="s_addr">Adres</label><input id="s_addr" value="${esc(s.store.address)}"></div></fieldset>
+        <fieldset class="box full"><legend>Mağaza ve iletişim</legend>${f('s_name', 'Mağaza adı', s.store.name)}${f('s_email', 'E-posta', s.store.email, 'type="email"')}${f('s_phone', 'Telefon (görünen)', s.store.phone)}${f('s_wa', 'WhatsApp numarası (ülke koduyla, ör. +90555…)', s.store.whatsapp)}${f('s_ig', 'Instagram kullanıcı adı', s.store.instagram)}<div class="field full"><label for="s_addr">Adres</label><input id="s_addr" value="${esc(s.store.address)}"></div>${f('s_hwk', 'Çalışma saatleri: Pzt–Cum (ör. 08:00-20:00, boş = kapalı)', (s.store.hours || {}).wk ?? '08:00-20:00')}${f('s_hwe', 'Çalışma saatleri: Cmt–Paz (boş = kapalı)', (s.store.hours || {}).we ?? '10:00-17:00')}<p class="note full" style="margin:0">Saatler sitede ve Google'a giden işletme bilgisinde görünür; Google İşletme Profili'ndeki saatlerle aynı tutun.</p></fieldset>
         <fieldset class="box full"><legend>Ana sayfa kampanya alanı</legend>
           <div class="full row" style="align-items:flex-start"><div id="h_prev" style="width:220px;aspect-ratio:16/9;background:var(--stone);display:grid;place-items:center;overflow:hidden">${heroPrev()}</div>
           <div style="display:grid;gap:8px"><label for="h_img">Kampanya görseli (yatay, en az 2000 px genişlik önerilir). Higgsfield vb. ile ürettiğiniz görseli buraya yükleyin.</label><input id="h_img" type="file" accept="image/png,image/jpeg,image/webp"><button class="btn ghost" type="button" id="h_rm" style="justify-self:start">Görseli kaldır</button><small class="muted">Görsel yoksa ana sayfada öne çıkan ürünün çizimi görünür.</small></div></div>
@@ -746,6 +746,36 @@
   const loadImg = (src) => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('Görsel açılamadı.')); im.src = src; });
   const readUrl = (file) => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(file); });
   const serviceCut = async (canvas, mannequin) => { const r = await api('/api/admin/cutout', { method: 'POST', body: JSON.stringify({ dataUrl: canvas.toDataURL('image/jpeg', 0.94), mannequin }) }); if (r.note) toast(r.note); return loadImg(r.dataUrl); };
+  /* ---------- Görselleri hızlandır: iPhone (Safari) WEBP üretemediği için oradan yüklenen görseller ağır PNG kalır.
+     WEBP üretebilen bir tarayıcıda (bilgisayarda Chrome, Edge, Firefox; Android) tek tıkla aynı boyutta WEBP'ye çevrilir;
+     düzenleyici kaynakları (özgün fotoğraf, maske, ayarlar) yeni dosyaya taşınır, eski PNG'ler silinir. ---------- */
+  const canWebpEnc = () => { try { return document.createElement('canvas').toDataURL('image/webp').startsWith('data:image/webp'); } catch { return false; } };
+  const pngCount = () => D.products.reduce((n, p) => n + p.images.filter((f) => f.endsWith('.png')).length, 0);
+  const blobData = (b) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
+  const reenc = (url, q) => new Promise((res, rej) => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); res(c.toDataURL('image/webp', q)); }; im.onerror = rej; im.src = url; });
+  async function optimizeImages(btn) {
+    const total = pngCount(); let done = 0; btn.disabled = true;
+    try {
+      for (const p of D.products.filter((y) => y.images.some((f) => f.endsWith('.png')))) {
+        const x = clone(p);
+        for (let i = 0; i < x.images.length; i++) {
+          const f = x.images[i]; if (!f.endsWith('.png')) continue;
+          btn.textContent = `Küçültülüyor ${done + 1} / ${total}…`;
+          const base = f.slice(0, -4), big = await reenc(`/uploads/${f}`, 0.93);
+          if (!big.startsWith('data:image/webp')) throw new Error('Bu tarayıcı WEBP üretemiyor.');
+          const small = await reenc(`/uploads/${base}-s.png`, 0.88).catch(() => undefined);
+          const src = {};
+          for (const [tag, k] of [['o', 'orig'], ['m', 'master']]) for (const ext of ['webp', 'jpg', 'png']) { if (src[k]) break; const r = await fetch(`/api/admin/src/${base}-${tag}.${ext}`).catch(() => null); if (r?.ok) src[k] = await blobData(await r.blob()); }
+          const e = await fetch(`/api/admin/src/${base}-e.json`).catch(() => null); if (e?.ok) src.edit = await e.json().catch(() => undefined);
+          const r = await api('/api/admin/upload', { method: 'POST', body: JSON.stringify({ dataUrl: big, small, cut: /-cut$/.test(base), src }) });
+          x.images[i] = r.file; done++;
+        }
+        await api('/api/admin/products/' + p.id, { method: 'PUT', body: JSON.stringify(x) });
+      }
+      toast(`${done} görsel WEBP'ye çevrildi. Sayfalar daha hızlı açılacak.`);
+    } catch (ex) { toast(`Durdu (${done} / ${total} tamam): ${ex.message}`); }
+    await load(); draw();
+  }
   const uploadResult = (x) => api('/api/admin/upload', { method: 'POST', body: JSON.stringify({ dataUrl: x.dataUrl, small: x.small, cut: true, src: x.src }) });
   async function processPhoto(f, mode = cutMode()) {
     if (mode === 'none') return uploadPhoto(f);
@@ -823,6 +853,7 @@
     urunler() {
       $('#pq').oninput = (e) => { q = e.target.value; const pos = e.target.selectionStart; if ($('#pf')) readForm(); draw(); const el = $('#pq'); el.focus(); el.setSelectionRange(pos, pos); };
       $('#new').onclick = () => openEdit('new');
+      if ($('#optImg')) $('#optImg').onclick = (e) => optimizeImages(e.currentTarget);
       if ($('#txAll')) $('#txAll').onclick = async (e) => {
         const b = e.currentTarget, list = D.products.filter((p) => !['en', 'hr', 'ro'].every((l) => txDone(p, l))); b.disabled = true; let ok = 0;
         for (const p of list) {
@@ -1098,7 +1129,7 @@
       $('#h_rm').onclick = () => { heroImg = ''; $('#h_prev').innerHTML = heroPrev(); };
       $('#sf').onsubmit = async (e) => {
         e.preventDefault(); const v = (id) => $('#' + id).value.trim();
-        const body = { store: { name: v('s_name'), email: v('s_email'), phone: v('s_phone'), whatsapp: v('s_wa'), instagram: v('s_ig'), address: v('s_addr') }, company: { legalName: v('c_legal'), taxOffice: v('c_office'), taxNo: v('c_tax'), mersis: v('c_mersis'), kep: v('c_kep') }, rates: { RON: Number(v('r_ron')), TRY: Number(v('r_try')), USD: Number(v('r_usd')) }, fx: { auto: $('#fx_auto').checked, source: v('fx_src'), markup: Number(v('fx_mk')) || 0 }, shipping: D.settings.shipping, rewards: D.settings.rewards, sizechart: D.settings.sizechart, hero: { image: heroImg ?? (D.settings.hero?.image || ''), title: Object.fromEntries(['tr', 'en', 'hr', 'ro'].map((l) => [l, v('h_t_' + l)])), text: Object.fromEntries(['tr', 'en', 'hr', 'ro'].map((l) => [l, v('h_p_' + l)])) } };
+        const body = { store: { name: v('s_name'), email: v('s_email'), phone: v('s_phone'), whatsapp: v('s_wa'), instagram: v('s_ig'), address: v('s_addr'), hours: { wk: v('s_hwk'), we: v('s_hwe') } }, company: { legalName: v('c_legal'), taxOffice: v('c_office'), taxNo: v('c_tax'), mersis: v('c_mersis'), kep: v('c_kep') }, rates: { RON: Number(v('r_ron')), TRY: Number(v('r_try')), USD: Number(v('r_usd')) }, fx: { auto: $('#fx_auto').checked, source: v('fx_src'), markup: Number(v('fx_mk')) || 0 }, shipping: D.settings.shipping, rewards: D.settings.rewards, sizechart: D.settings.sizechart, hero: { image: heroImg ?? (D.settings.hero?.image || ''), title: Object.fromEntries(['tr', 'en', 'hr', 'ro'].map((l) => [l, v('h_t_' + l)])), text: Object.fromEntries(['tr', 'en', 'hr', 'ro'].map((l) => [l, v('h_p_' + l)])) } };
         if (!(body.rates.RON > 0) || !(body.rates.TRY > 0) || !(body.rates.USD > 0)) { $('#se').textContent = 'Kurlar sıfırdan büyük olmalı.'; return; }
         try { await api('/api/admin/settings', { method: 'PUT', body: JSON.stringify(body) }); await load(); draw(); toast('Ayarlar kaydedildi.'); } catch { $('#se').textContent = 'Kaydedilemedi.'; }
       };

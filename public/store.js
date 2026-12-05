@@ -190,7 +190,7 @@
     { // footer iletişim: üç düğme (WhatsApp, Instagram, e-posta) + ayrı butik bloğu
       const ico = { wa: '<path d="M16 3.5A12.4 12.4 0 0 0 5.4 22.3L3.8 28.2l6.1-1.6A12.4 12.4 0 1 0 16 3.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>', ig: '<rect x="5" y="5" width="22" height="22" rx="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="16" cy="16" r="5.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="22.6" cy="9.6" r="1.3" fill="currentColor"/>', em: '<rect x="4" y="7" width="24" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 9l11 8 11-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>' };
       const pill = (k, url, lbl, sub, ext) => `<a class="fpill" href="${url}"${ext ? ' target="_blank" rel="noopener"' : ''}><svg viewBox="0 0 32 32" aria-hidden="true">${ico[k]}</svg><span><b>${lbl}</b><small>${sub}</small></span></a>`;
-      $('#fcontact').innerHTML = `<span class="fpills">${pill('wa', `https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}`, 'WhatsApp', esc(st.phone), 1)}${st.instagram ? pill('ig', `https://instagram.com/${esc(st.instagram)}`, 'Instagram', '@' + esc(st.instagram), 1) : ''}${st.email ? pill('em', `mailto:${esc(st.email)}`, t('fEmail'), esc(st.email)) : ''}</span><span class="fbtq"><span class="caps fh">${t('boutique')}</span><span class="fadr">${esc(st.address)}</span><span class="fnear">${t('nearTram')}</span><a class="ulink" href="${mapsUrl(st.address)}" target="_blank" rel="noopener">${t('directions')}</a></span>`;
+      $('#fcontact').innerHTML = `<span class="fpills">${pill('wa', `https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}`, 'WhatsApp', esc(st.phone), 1)}${st.instagram ? pill('ig', `https://instagram.com/${esc(st.instagram)}`, 'Instagram', '@' + esc(st.instagram), 1) : ''}${st.email ? pill('em', `mailto:${esc(st.email)}`, t('fEmail'), esc(st.email)) : ''}</span><span class="fbtq"><span class="caps fh">${t('boutique')}</span><span class="fadr">${esc(st.address)}</span>${hoursHtml(st)}<span class="fnear">${t('nearTram')}</span><a class="ulink" href="${mapsUrl(st.address)}" target="_blank" rel="noopener">${t('directions')}</a></span>`;
       // masaüstü: butik bilgisi marka sütununda (iletişim sütunu kısalır); mobilde iletişimin altında kalır
       const fb = $('.fbig'); $('.fbtq.fbtq2', fb)?.remove(); fb.insertAdjacentHTML('beforeend', `<div class="fbtq fbtq2">${$('#fcontact .fbtq').innerHTML}</div>`);
     }
@@ -203,6 +203,8 @@
     saveCart();
   }
   const mapsUrl = (a) => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Vizyon Pelle, ' + a);
+  // çalışma saatleri (admin > Ayarlar): hafta içi / hafta sonu; boş = kapalı
+  const hoursHtml = (st) => { const h = st.hours || {}, row = (k, v) => `<span><b>${t(k)}</b> ${v ? esc(v.replace('-', '–')) : t('hClosed')}</span>`; return `<span class="hrs" aria-label="${esc(t('hoursH'))}">${row('hWk', h.wk)}${row('hWe', h.we)}</span>`; };
   function modeBtn() {
     const dark = document.documentElement.dataset.mode === 'dark', b = $('#mode'), lbl = t(dark ? 'toLight' : 'toDark');
     const mm = $('#menuMode'); if (mm) { mm.setAttribute('aria-checked', dark); mm.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg><span class="mst">${t('toDark')}</span><i class="sw" aria-hidden="true"></i>`; }
@@ -583,7 +585,7 @@
           <ol class="a2steps">${[1, 2, 3].map((i) => `<li><b>0${i}</b><span><strong>${t('a2s' + i + 't')}</strong>${t('a2s' + i + 'p')}</span></li>`).join('')}</ol>
           <div class="a2cta"><a class="btn light" href="https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">${waIcon}<span>${t('apptCta')}</span></a><a class="ulink" href="${mapsUrl(st.address)}" target="_blank" rel="noopener">${t('directions')}</a></div></div>
         <aside class="a2card"><span class="a2live"><i aria-hidden="true"></i>${t('apptLive')}</span><span class="a2fig" aria-hidden="true"><svg class="apform apline" viewBox="0 0 200 400" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><path d="M93 30h14M95 30v22h10V30"/><path d="M100 52C80 52 64 56 58 66C50 80 50 98 54 112C58 128 70 146 72 166C74 184 60 206 58 226C57 240 62 252 70 256Q100 264 130 256C138 252 143 240 142 226C140 206 126 184 128 166C130 146 142 128 146 112C150 98 150 80 142 66C136 56 120 52 100 52Z"/><path d="M100 58V256" stroke-dasharray="2 4" opacity=".55"/><path d="M64 222Q100 234 136 222" opacity=".5"/><path d="M100 260V352M100 352L62 390M100 352L138 390M100 352V394"/><path class="aptape" d="M84 58C74 70 70 96 69 130C68 160 66 186 64 210" stroke-width="1.6" stroke-dasharray="1 3" opacity=".8"/></g></svg></span>
-          <div class="a2addr"><p class="caps">${t('visitH')}</p><p>${esc(st.address)}</p><p class="a2near">${t('nearTram')}</p></div></aside>
+          <div class="a2addr"><p class="caps">${t('visitH')}</p><p>${esc(st.address)}</p><p>${hoursHtml(st)}</p><p class="a2near">${t('nearTram')}</p></div></aside>
       </div></section>
       ${visitHtml()}`;
     fitMap(); bindMap();
@@ -888,7 +890,7 @@
     return `<section class="band visit" id="boutique" aria-labelledby="vH"><div class="wrap"><div class="vgrid">
       <div class="vstxt"><p class="caps eb">${t('boutique')}</p><${H} id="vH">${t('visitH')}</${H}><p class="muted">${t('visitP')}</p>
         <ol class="steps2">${['step1', 'step2', 'step3'].map((k, i) => `<li><span class="n">0${i + 1}</span><span>${t(k)}</span></li>`).join('')}</ol>
-        <p>${esc(st.address)}</p>
+        <p>${esc(st.address)}</p><p>${hoursHtml(st)}</p>
         <div class="vbtns"><a class="btn" href="${mapsUrl(st.address)}" target="_blank" rel="noopener">${t('directions')}</a><a class="ulink" href="https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">WhatsApp ${esc(st.phone)}</a></div></div>
       <div class="vmap"><div class="mtabs" role="tablist" aria-label="${esc(t('visitH'))}">
           <button type="button" role="tab" id="mtG" aria-selected="true" aria-controls="mpG">${t('mapTabGoogle')}</button>

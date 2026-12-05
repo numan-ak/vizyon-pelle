@@ -2465,3 +2465,8 @@ body.ul-on::after{content:"";position:absolute;left:0;right:0;top:var(--sy,0px);
   .hero.foxhero .row .btn{min-height:44px}
   .hero.foxhero{--fw:min(88vw,max(150px,calc(100svh - var(--mh) - 300px)))}
 }
+/* v80: çalışma saatleri (alt bilgi, prova kartı, butik sayfası) */
+.hrs{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:.92em;font-variant-numeric:tabular-nums}
+.hrs b{font-weight:500;letter-spacing:.04em;opacity:.75;margin-right:4px}
+.fbtq .hrs{margin-top:4px}
+.a2addr .hrs{justify-content:center}

@@ -120,6 +120,10 @@ const versionAssets = (html) => html.replace(/(["'])\/assets\/([a-z0-9.-]+\.(?:j
 const safeJoin = (base, rel) => { const p = path.resolve(base, '.' + path.sep + rel); return p.startsWith(base + path.sep) ? p : null; };
 const str = (v, max = 500) => String(v ?? '').trim().slice(0, max);
 const settings = () => getSettings(db);
+// Çalışma saatleri: "08:00-20:00" biçiminde; boş = kapalı. Kayıt yoksa butiğin Google profilindeki saatler kullanılır.
+const HOURS_DEFAULT = { wk: '08:00-20:00', we: '10:00-17:00' };
+const normHours = (v) => { const m = /^\s*([01]?\d|2[0-3])[:.]([0-5]\d)\s*[-–]\s*([01]?\d|2[0-3])[:.]([0-5]\d)\s*$/.exec(String(v || '')); return m ? `${m[1].padStart(2, '0')}:${m[2]}-${m[3].padStart(2, '0')}:${m[4]}` : ''; };
+const hoursOf = (s) => ({ ...HOURS_DEFAULT, ...(s.store?.hours || {}) });
 /* Güncel kur: açıksa açılışta ve her 3 saatte bir TCMB/ECB'den çekilir. Fiyatlar EUR; TL, USD ve RON bu kurla hesaplanır (isteğe bağlı güvenlik payı %).
    Önceki kura göre %30'dan büyük sıçrama otomatik uygulanmaz (hatalı veri koruması); panelden "Şimdi güncelle" ile onaylanır. */
 const fxOf = () => ({ auto: true, source: 'mix', markup: 0, last: null, error: '', ...(settings().fx || {}) });
@@ -274,6 +278,14 @@ if (!db.prepare('SELECT id FROM admin WHERE id = 1').get() && String(process.env
   db.prepare('INSERT INTO admin (id, salt, hash) VALUES (1, ?, ?)').run(salt, hashPw(process.env.ADMIN_PASSWORD, salt));
   console.log('  Admin şifresi ADMIN_PASSWORD ile kuruldu.');
 }
+// Şifre unutulursa: ADMIN_PASSWORD'a yeni şifre ve ADMIN_PASSWORD_RESET=1 yazılıp sunucu yeniden başlatılır; tüm oturumlar kapanır.
+// Veriler silinmez. Giriş yaptıktan sonra ADMIN_PASSWORD_RESET kaldırılmalı (yoksa her açılışta şifre yeniden yazılır).
+else if (process.env.ADMIN_PASSWORD_RESET === '1' && String(process.env.ADMIN_PASSWORD || '').length >= 10) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  db.prepare('INSERT OR REPLACE INTO admin (id, salt, hash) VALUES (1, ?, ?)').run(salt, hashPw(process.env.ADMIN_PASSWORD, salt));
+  db.prepare('DELETE FROM sessions').run();
+  console.log('  Admin şifresi ADMIN_PASSWORD ile yenilendi. ADMIN_PASSWORD_RESET değişkenini şimdi kaldırın.');
+}
 const attempts = new Map();
 function authed(req) {
   const t = cookies(req).vp_admin;
@@ -313,7 +325,7 @@ function catalog(preview = null) {
   const products = db.prepare('SELECT * FROM products WHERE active = 1 ORDER BY sort, created_at').all().map(parseRow).map((p) => publicProduct(p, camps, at));
   const banners = camps.filter((c) => isLive(c, at) && c.banner).map((c) => ({ pct: c.pct, title: c.title, ends: c.ends }));
   const sh = s.shipping || {};
-  return { products, popular: popular(), instagram: IG.feed(8), settings: { sale: saleOf(s), ga: /^G-[A-Z0-9]{4,14}$/.test(s.analytics?.ga || '') ? s.analytics.ga : '', store: s.store, company: s.company, rates: s.rates, shipping: { days: sh.days, insured: true, zones: zonesOf(s), blocked: sh.blocked || [] }, geo: { eu: EU, europe: EUROPE, vat: VAT, all: COUNTRIES.filter((c) => !(sh.blocked || []).includes(c)) }, campaigns: banners, sizechart: s.sizechart, hero: s.hero, payment: { provider: s.payment?.provider || 'demo' }, salonOrder: s.salonOrder || {}, occasion: (() => { const o = preview ? { id: preview, ...occasionsOf(s).list[preview] } : occasionNow(s, at); return o ? { id: o.id, banner: o.banner, ends: o.to || '', sound: o.sound, heroTitle: o.heroTitle, heroText: o.heroText, picks: o.picks } : null; })(), gift: occasionsOf(s).gift.enabled } };
+  return { products, popular: popular(), instagram: IG.feed(8), settings: { sale: saleOf(s), ga: /^G-[A-Z0-9]{4,14}$/.test(s.analytics?.ga || '') ? s.analytics.ga : '', store: { ...s.store, hours: hoursOf(s) }, company: s.company, rates: s.rates, shipping: { days: sh.days, insured: true, zones: zonesOf(s), blocked: sh.blocked || [] }, geo: { eu: EU, europe: EUROPE, vat: VAT, all: COUNTRIES.filter((c) => !(sh.blocked || []).includes(c)) }, campaigns: banners, sizechart: s.sizechart, hero: s.hero, payment: { provider: s.payment?.provider || 'demo' }, salonOrder: s.salonOrder || {}, occasion: (() => { const o = preview ? { id: preview, ...occasionsOf(s).list[preview] } : occasionNow(s, at); return o ? { id: o.id, banner: o.banner, ends: o.to || '', sound: o.sound, heroTitle: o.heroTitle, heroText: o.heroText, picks: o.picks } : null; })(), gift: occasionsOf(s).gift.enabled } };
 }
 
 /* ---------------- SEO head ---------------- */
@@ -385,7 +397,7 @@ function renderStore(req, res, lang, rest, forceStatus) {
   if (ok && crumbs.length > 1) extra += ld({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.filter((c) => c[0]).map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item })) });
   if (rest === '' && ok) {
     const st = settings().store || {};
-    extra += ld({ '@context': 'https://schema.org', '@type': 'ClothingStore', '@id': `${host}/#store`, name: 'Vizyon Pelle', url: `${host}/${lang}/`, logo: `${host}/assets/favicon.svg`, image: ogImage || undefined, telephone: st.phone, email: st.email, priceRange: '€€€', address: { '@type': 'PostalAddress', streetAddress: 'Ordu Caddesi, Marmara Çarşısı No: 11/45', addressLocality: 'Beyazıt, Fatih', addressRegion: 'İstanbul', postalCode: '34126', addressCountry: 'TR' }, geo: { '@type': 'GeoCoordinates', latitude: 41.0106, longitude: 28.9645 }, areaServed: 'Worldwide', sameAs: st.instagram ? [`https://www.instagram.com/${st.instagram}/`] : [] });
+    extra += ld({ '@context': 'https://schema.org', '@type': 'ClothingStore', '@id': `${host}/#store`, name: 'Vizyon Pelle', url: `${host}/${lang}/`, logo: `${host}/assets/favicon.svg`, image: ogImage || undefined, telephone: st.phone, email: st.email, priceRange: '€€€', address: { '@type': 'PostalAddress', streetAddress: 'Ordu Caddesi, Marmara Çarşısı No: 11/45', addressLocality: 'Beyazıt, Fatih', addressRegion: 'İstanbul', postalCode: '34126', addressCountry: 'TR' }, geo: { '@type': 'GeoCoordinates', latitude: 41.0106, longitude: 28.9645 }, areaServed: 'Worldwide', openingHoursSpecification: (() => { const h = hoursOf(settings()), sp = (days, v) => (v ? [{ '@type': 'OpeningHoursSpecification', dayOfWeek: days, opens: v.slice(0, 5), closes: v.slice(6) }] : []); return [...sp(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], h.wk), ...sp(['Saturday', 'Sunday'], h.we)]; })(), sameAs: st.instagram ? [`https://www.instagram.com/${st.instagram}/`] : [] });
     extra += ld({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Vizyon Pelle', url: `${host}/${lang}/`, inLanguage: lang, potentialAction: { '@type': 'SearchAction', target: `${host}/${lang}/shop?q={search_term_string}`, 'query-input': 'required name=search_term_string' } });
   }
   let head;
@@ -844,6 +856,8 @@ async function api(req, res, url) {
       if (r.error) return fail(res, 400, r.error);
       const x = r.product;
       const removed = JSON.parse(ex.images).filter((f) => !x.images.includes(f)), before = JSON.parse(ex.sizes);
+      // adres değiştiyse eski adres kaydedilir: eski bağlantılar ve Google'daki kayıt yeni sayfaya kalıcı yönlenir
+      if (ex.slug !== x.slug) { db.prepare('INSERT OR REPLACE INTO slug_history (slug, product_id, at) VALUES (?, ?, ?)').run(ex.slug, mm[1], now()); db.prepare('DELETE FROM slug_history WHERE slug = ?').run(x.slug); }
       db.prepare(`UPDATE products SET slug=?, salon=?, type=?, texture=?, color=?, price_eur=?, sizes=?, is_new=?, featured=?, active=?, tr_name=?, tr_desc=?, i18n=?, images=?, origin=?, also=?, vgroup=?, custom=?, lead_days=?, updated_at=? WHERE id=?`)
         .run(x.slug, x.salon, x.type, x.texture, x.color, x.price_eur, JSON.stringify(x.sizes), x.is_new, x.featured, x.active, x.tr_name, x.tr_desc, JSON.stringify(x.i18n), JSON.stringify(x.images), x.origin, JSON.stringify(x.also), x.vgroup, x.custom, x.lead_days, now(), mm[1]);
       removed.forEach(rmUpload);
@@ -1009,7 +1023,7 @@ async function api(req, res, url) {
     const rng = (a) => (Array.isArray(a) && a.length === 2 ? a.map((n) => Math.max(0, Math.min(400, Number(n) || 0))) : [0, 0]);
     const chart = Array.isArray(b.sizechart?.rows) ? b.sizechart.rows.slice(0, 12).map((r) => ({ size: str(r.size, 8).toUpperCase(), eu: str(r.eu, 8), tr: str(r.tr, 8), bust: rng(r.bust), waist: rng(r.waist), hips: rng(r.hips), height: rng(r.height), weight: rng(r.weight) })).filter((r) => r.size) : cur.sizechart?.rows || [];
     const next = {
-      store: { name: str(st.name, 80) || 'Vizyon Pelle', email: str(st.email, 160), phone: str(st.phone, 40), whatsapp: str(st.whatsapp, 40).replace(/[^\d+]/g, ''), instagram: str(st.instagram, 60).replace(/^@/, ''), address: str(st.address, 300) },
+      store: { name: str(st.name, 80) || 'Vizyon Pelle', email: str(st.email, 160), phone: str(st.phone, 40), whatsapp: str(st.whatsapp, 40).replace(/[^\d+]/g, ''), instagram: str(st.instagram, 60).replace(/^@/, ''), address: str(st.address, 300), hours: st.hours && typeof st.hours === 'object' ? { wk: normHours(st.hours.wk), we: normHours(st.hours.we) } : cur.store?.hours || HOURS_DEFAULT },
       company: { legalName: str(co.legalName, 200), taxOffice: str(co.taxOffice, 100), taxNo: str(co.taxNo, 40), mersis: str(co.mersis, 40), kep: str(co.kep, 160) },
       rates: { RON: Math.max(0.01, Number(b.rates?.RON) || cur.rates.RON), TRY: Math.max(0.01, Number(b.rates?.TRY) || cur.rates.TRY || 55), USD: Math.max(0.01, Number(b.rates?.USD) || cur.rates.USD || 1.08) },
       shipping: { days: str(sh.days, 20) || '3–6', insured: true, zones, blocked: (Array.isArray(sh.blocked) ? sh.blocked : cur.shipping?.blocked || []).map((c) => str(c, 2).toUpperCase()).filter((c) => COUNTRIES.includes(c)) },
@@ -1055,7 +1069,14 @@ const server = http.createServer(async (req, res) => {
     if (p === '/favicon.ico') return serveFile(res, path.join(PUB, 'favicon.svg'), 'public, max-age=86400', req);
     if (p === '/admin' || p.startsWith('/admin/')) return sendText(req, res, 200, versionAssets(fs.readFileSync(path.join(PUB, 'admin.html'), 'utf8')), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex' });
     const lm = p.match(/^\/(tr|en|hr|ro)(?:\/(.*))?$/);
-    if (lm) return renderStore(req, res, lm[1], lm[2] || '');
+    if (lm) {
+      const om = /^p\/([a-z0-9-]+)\/?$/.exec(lm[2] || '');
+      if (om && (req.method === 'GET' || req.method === 'HEAD') && !db.prepare('SELECT 1 FROM products WHERE slug = ? AND active = 1').get(om[1])) {
+        const nx = db.prepare('SELECT p.slug FROM slug_history h JOIN products p ON p.id = h.product_id WHERE h.slug = ? AND p.active = 1').get(om[1]);
+        if (nx) return send(res, 301, '', { Location: `/${lm[1]}/p/${nx.slug}${url.search}`, 'Cache-Control': 'public, max-age=86400' });
+      }
+      return renderStore(req, res, lm[1], lm[2] || '');
+    }
     if (p === '/') {
       const al = String(req.headers['accept-language'] || '').toLowerCase();
       // Ana dil Türkçe. Yalnızca Hırvatça ve Romence tarayıcılar kendi dillerine yönlenir.
