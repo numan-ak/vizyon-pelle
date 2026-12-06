@@ -5,6 +5,7 @@
   var m = null;
   try { m = JSON.parse(localStorage.getItem('vp-mode')); } catch (e) {}
   var h = document.documentElement;
+  h.classList.add('js'); // sunucunun yazdığı içerik özeti (.ssr) JavaScript açıkken görünmez; mağaza kodu kendi tasarımıyla çizer
   // ziyaretçi henüz kendisi seçmediyse cihazın (sistemin) açık/koyu ayarıyla açılır
   if (m !== 'light' && m !== 'dark') {
     m = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';

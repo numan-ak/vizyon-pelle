@@ -536,8 +536,9 @@
     const counts = Object.fromEntries(SALON_IDS.map((id) => [id, C.products.filter((p) => inSalon(p, id)).length]));
     V.innerHTML = `
       <div class="heroes" id="heroes" role="region" aria-roledescription="carousel" aria-label="${esc(t('vitrinH'))}"><div class="htrack">
+      <h1 class="vh">${t('homeH1')}</h1>
       <section class="hero vitrin" id="vitrin" aria-labelledby="vtH">
-        <div class="vtxt${oc ? ' occhero' : ''}"><p class="caps eb">${oc ? `<span class="occico" aria-hidden="true">${ORN[oc.id](ORNC[oc.id][0])}</span>${t('occName_' + oc.id)}` : t('vitrinEb')}</p><h1 id="vtH"><span class="ln"><span>${esc(oc?.heroTitle?.[lang] || '') || t('vitrinH')}</span></span></h1><p class="lead">${esc(oc?.heroText?.[lang] || '') || t('vitrinP')}</p>
+        <div class="vtxt${oc ? ' occhero' : ''}"><p class="caps eb">${oc ? `<span class="occico" aria-hidden="true">${ORN[oc.id](ORNC[oc.id][0])}</span>${t('occName_' + oc.id)}` : t('vitrinEb')}</p><h2 id="vtH" class="vth"><span class="ln"><span>${esc(oc?.heroTitle?.[lang] || '') || t('vitrinH')}</span></span></h2><p class="lead">${esc(oc?.heroText?.[lang] || '') || t('vitrinP')}</p>
           <div class="vinfo" id="vinfo" aria-live="polite"></div></div>
         <div class="tt" id="tt" role="region" aria-roledescription="carousel" aria-label="${esc(t('vitrinH'))}">
           <span class="ttspot" aria-hidden="true"></span>${chandelier()}

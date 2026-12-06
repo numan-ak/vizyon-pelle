@@ -424,8 +424,43 @@ function renderStore(req, res, lang, rest, forceStatus) {
       : `<link rel="preload" as="image" href="/uploads/${esc(f)}" fetchpriority="high">`;
   }
   head += `<script type="application/json" id="vp-data">${JSON.stringify(cat).replace(/</g, '\\u003c')}</script>`; // ilk çizim için ayrı istek gerekmez
-  const html = versionAssets(indexTpl().replace('<!--HEAD-->', head).replace(/<html lang="[a-z]+">/, `<html lang="${lang}">`));
+  let tpl = indexTpl().replace('<!--HEAD-->', head).replace(/<html lang="[a-z]+">/, `<html lang="${lang}">`);
+  if (ok) { try { tpl = tpl.replace('<main id="view" tabindex="-1"></main>', `<main id="view" tabindex="-1">${ssrBody(lang, rest, cat, title, desc)}</main>`); } catch (e) { console.error('ssr', e); } }
+  const html = versionAssets(tpl);
   sendText(req, res, ok ? 200 : 404, html, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+}
+// Sunucu tarafı içerik özeti: sayfanın ana içeriği (başlık, açıklama, ürün adları ve bağlantıları, fiyat, SSS, adres, saatler)
+// ilk HTML'de bulunur. Arama motorları JavaScript'i beklemeden okur; JavaScript açık ziyaretçide mağaza kodu bu alanı kendi
+// tasarımıyla değiştirir (CSS ile o ana kadar görünmez tutulur, titreşim olmaz).
+function ssrBody(lang, rest, cat, title, desc) {
+  rest = rest.replace(/\/$/, '');
+  const sale = saleOf(), showPrice = sale.mode === 'store' || sale.prices;
+  const P = cat.products, L = (p, k) => p.i18n?.[lang]?.[k] || p.i18n?.tr?.[k] || '';
+  const sal = (k) => I18N.VP_SALONS?.[k]?.[lang] || [];
+  const url = (r) => `/${lang}/${r}`;
+  const price = (p) => (showPrice && p.price_eur ? ` <span>€${Number(p.price_eur).toLocaleString('de-DE')}</span>` : '');
+  const list = (ps) => (ps.length ? `<ul>${ps.map((p) => `<li><a href="${url('p/' + p.slug)}">${esc(L(p, 'name'))}</a>${price(p)}${L(p, 'desc') ? ` — ${esc(L(p, 'desc').split(/(?<=[.!?])\s/)[0])}` : ''}</li>`).join('')}</ul>` : '');
+  const st = settings().store || {}, h = hoursOf(settings());
+  const hrs = `${esc(ui('hWk', lang))} ${h.wk ? esc(h.wk.replace('-', '–')) : esc(ui('hClosed', lang))} · ${esc(ui('hWe', lang))} ${h.we ? esc(h.we.replace('-', '–')) : esc(ui('hClosed', lang))}`;
+  const nav = `<nav><ul><li><a href="${url('shop')}">${esc(ui('shopAll', lang))}</a></li>${SALONS.map((k) => (sal(k)[0] ? `<li><a href="${url('salon/' + k)}">${esc(sal(k)[0])}</a></li>` : '')).join('')}<li><a href="${url('visit')}">${esc(ui('visitH', lang))}</a></li><li><a href="${url('faq')}">${esc(ui('faqH', lang))}</a></li></ul></nav>`;
+  const foot = `<footer><p>Vizyon Pelle — ${esc(st.address || '')}</p><p>${hrs}</p>${st.phone ? `<p>${esc(st.phone)}</p>` : ''}</footer>`;
+  let main = '', m;
+  if (rest === '') main = `<h1>${esc(ui('homeH1', lang))}</h1><p>${esc(desc)}</p><h2>${esc(ui('shopAll', lang))}</h2>${list(P)}`;
+  else if (rest === 'shop') main = `<h1>${esc(ui('shopAll', lang))}</h1>${list(P)}`;
+  else if ((m = rest.match(/^salon\/([a-z]+)$/))) main = `<h1>${esc(sal(m[1])[0] || '')}</h1><p>${esc(sal(m[1])[1] || '')}</p>${list(m[1] === 'new' ? P.filter((p) => p.is_new) : P.filter((p) => p.salon === m[1]))}`;
+  else if ((m = rest.match(/^p\/([a-z0-9-]+)$/))) {
+    const p = P.find((x) => x.slug === m[1]);
+    if (p) {
+      const img = p.thumbs?.[0] || p.images?.[0];
+      main = `<p><a href="${url('salon/' + p.salon)}">${esc(sal(p.salon)[0] || '')}</a></p><h1>${esc(L(p, 'name'))}</h1>${img ? `<img src="/uploads/${esc(img)}" alt="${esc(L(p, 'name'))}" width="320" height="400">` : ''}<p>${esc(L(p, 'desc'))}</p><ul>${L(p, 'mat') ? `<li>${esc(L(p, 'mat'))}</li>` : ''}${L(p, 'color') ? `<li>${esc(L(p, 'color'))}</li>` : ''}${showPrice ? `<li>€${Number(p.price_eur).toLocaleString('de-DE')}</li>` : ''}</ul>`;
+    }
+  } else if (rest === 'faq') {
+    const show = sale.mode === 'showcase', days = settings().shipping?.days || '3–6';
+    const qa = (I18N.VP_FAQ?.[lang] || I18N.VP_FAQ?.en || []).filter((x) => !x.shop || !show);
+    main = `<h1>${esc(ui('faqH', lang))}</h1>${qa.map((x) => `<h2>${esc(x.q)}</h2><p>${esc(x.a.replace('{days}', days))}</p>`).join('')}`;
+  } else if (rest === 'visit') main = `<h1>${esc(ui('visitH', lang))}</h1><p>${esc(ui('visitP', lang))}</p><p>${esc(st.address || '')}</p><p>${hrs}</p>`;
+  else main = `<h1>${esc(title.split(' — ')[0])}</h1>`;
+  return `<div class="ssr">${main}${nav}${foot}</div>`;
 }
 // Dil öneki olmayan bilinmeyen adresler de markalı 404 sayfasını görür.
 function notFoundPage(req, res) {

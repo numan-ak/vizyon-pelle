@@ -622,8 +622,8 @@ html.snap{scroll-snap-type:y proximity}
 .forest.aironly{background:none!important}
 .vtxt{position:relative;z-index:5;align-self:center;max-width:460px}
 .vtxt .eb{margin:0 0 16px;opacity:.75}
-.vtxt h1{line-height:1.02;margin:0 0 18px}
-.vtxt h1 .ln{display:block;overflow:hidden;padding-bottom:.08em}.vtxt h1 .ln>span{display:inline-block;animation:lnup 1.4s cubic-bezier(.2,.7,.1,1) .15s both}
+.vtxt .vth{line-height:1.02;margin:0 0 18px}
+.vtxt .vth .ln{display:block;overflow:hidden;padding-bottom:.08em}.vtxt .vth .ln>span{display:inline-block;animation:lnup 1.4s cubic-bezier(.2,.7,.1,1) .15s both}
 .vtxt .lead{opacity:.82;max-width:40ch;margin:0 0 28px;font-size:clamp(15px,1.15vw,17.5px)}
 .vinfo{border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);padding-top:22px;min-height:190px}
 .vinfo.swap>*{animation:hrise .7s cubic-bezier(.2,.7,.2,1) both}.vinfo.swap>*:nth-child(2){animation-delay:.05s}.vinfo.swap>*:nth-child(3){animation-delay:.1s}.vinfo.swap>*:nth-child(4){animation-delay:.15s}.vinfo.swap>*:nth-child(5){animation-delay:.2s}
@@ -656,7 +656,7 @@ html.snap{scroll-snap-type:y proximity}
   .hero.vitrin{grid-template-columns:1fr;grid-template-rows:minmax(0,1.25fr) auto auto;height:auto;min-height:100svh;max-height:none;padding-top:calc(var(--mh) + 4px)}
   .tt{grid-row:1;min-height:58svh}
   .vtxt{grid-row:2;max-width:none;text-align:left;padding:8px 0 4px}
-  .vtxt h1,.vtxt .lead,.vtxt .eb{display:none}
+  .vtxt .vth,.vtxt .lead,.vtxt .eb{display:none}
   .vinfo{border:0;padding-top:0;min-height:0;display:grid;grid-template-columns:1fr auto;column-gap:16px;align-items:end}
   .vinfo .caps,.vinfo h2,.vinfo .vmat{grid-column:1}.vinfo .vprice{grid-column:1;margin:6px 0 0}.vinfo .btn{grid-column:2;grid-row:1/5;min-height:48px;padding:0 22px}
   .vcats{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;padding-bottom:18px}.vcats a{flex:none}
@@ -716,7 +716,7 @@ html.snap{scroll-snap-type:y proximity}
 .page h1{font-size:clamp(28px,3.2vw,46px)}
 .flt h2{font-size:clamp(28px,3vw,44px)}
 .ttxt h2{font-size:clamp(24px,2.6vw,40px)}
-.vtxt h1{font-size:clamp(32px,3.6vw,58px)}
+.vtxt .vth{font-size:clamp(32px,3.6vw,58px)}
 .hero :is(h1,h2){font-size:clamp(34px,4.2vw,70px)}
 .tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
 .tile{aspect-ratio:auto;height:var(--vh);max-height:900px}
@@ -2470,3 +2470,14 @@ body.ul-on::after{content:"";position:absolute;left:0;right:0;top:var(--sy,0px);
 .hrs b{font-weight:500;letter-spacing:.04em;opacity:.75;margin-right:4px}
 .fbtq .hrs{margin-top:4px}
 .a2addr .hrs{justify-content:center}
+/* v81: sunucu tarafı içerik özeti (.ssr): arama motorları ve JavaScript kapalı ziyaretçi için; JS açıkken görünmez,
+   mağaza kodu #view'ı kendi tasarımıyla doldurur. Kod bir hata verirse 3 sn sonra kendiliğinden görünür (boş sayfa kalmaz). */
+.ssr{max-width:760px;margin:0 auto;padding:clamp(28px,6vw,64px) 22px;font-size:15px;line-height:1.65}
+.ssr h1{font-family:var(--serif);font-weight:400;font-size:clamp(30px,5vw,44px);line-height:1.1;margin:0 0 14px}
+.ssr h2{font-family:var(--serif);font-weight:400;font-size:22px;margin:28px 0 8px}
+.ssr ul{padding-left:18px}.ssr li{margin:4px 0}.ssr a{color:inherit}
+.ssr nav ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:6px 18px;margin:28px 0 0}
+.ssr footer{margin-top:22px;font-size:13px;opacity:.75}
+.ssr img{display:block;max-width:100%;height:auto;margin:10px 0}
+html.js #view>.ssr{visibility:hidden;animation:ssrshow 0s 3s forwards}
+@keyframes ssrshow{to{visibility:visible}}
