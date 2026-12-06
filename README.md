@@ -134,7 +134,7 @@ Full setup guide (Turkish): [docs/KURULUM.md](docs/KURULUM.md)
 
 **Numan AK**<br>
 Co-founder and e-commerce tech manager, Vizyon Pelle · Computer Engineering, Sakarya University<br>
-[GitHub](https://github.com/numanak-b221210105) · [LinkedIn](https://www.linkedin.com/in/numan-ak-b93555210)
+[GitHub](https://github.com/numan-ak) · [LinkedIn](https://www.linkedin.com/in/numan-ak-b93555210)
 
 **The boutique:** Ordu Caddesi, Marmara Çarşısı No: 11/45, Beyazıt, Istanbul · [Instagram](https://www.instagram.com/vizyonpellefur/) · [WhatsApp +90 545 885 34 72](https://wa.me/905458853472)
 
