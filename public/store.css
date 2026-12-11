@@ -2566,3 +2566,17 @@ body.zoom-on .sbuy,body.zoom-on .floats{visibility:hidden}
   .atall:hover{background:var(--ink);color:var(--bg)}
   .atall:hover svg{transform:translateX(3px)}
 }
+/* v85: malzeme kartında fotoğraf (dekupe değil) tam kaplar */
+.m3 .mfig:has(>img.full){padding:0;background:#fff}
+.m3 .mfig:has(>img.full)::before{display:none}
+.m3 .mfig>img.full{width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 22%;filter:none}
+/* v85: masaüstü ürün sayfası: çok fotoğraflı üründe tüm fotoğraflar iki sütunlu büyük ızgara (moda sitelerindeki gibi), bilgi sağda sabit */
+@media(min-width:861px){
+  .pp:has(>.gal.multi){grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(28px,4vw,64px)}
+  .pp>.gal.multi{position:static}
+  .pp:has(>.gal.multi)>.pinfo{position:sticky;top:calc(var(--mh) + 24px);align-self:start}
+  .pp .gal.multi .gtrack{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%;max-height:none;overflow:visible;scroll-snap-type:none;margin:0}
+  .pp .gal.multi .gtrack>.gmain{aspect-ratio:2/3;cursor:zoom-in}
+  .pp .gal.multi .gtrack>.gmain:nth-child(odd):last-child{grid-column:1/-1;aspect-ratio:3/2}
+  .pp .gal.multi .garr,.pp .gal.multi .thumbs,.pp .gal.multi .gcount{display:none}
+}

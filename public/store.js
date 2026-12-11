@@ -521,16 +521,24 @@
     heroDark = !!h.image; // fotoğraflı hero her zaman koyu; tilki hero'su moda göre (gece ormanı / karlı sabah)
     const featured = [...C.products.filter((p) => p.is_new), ...C.products.filter((p) => !p.is_new)].slice(0, 10);
     const oc = occ(), occPicks = occPicksOf();
-    const rep = (pred, salon) => C.products.find((p) => inSalon(p, salon) && pred(p) && p.images.length) || C.products.find((p) => inSalon(p, salon) && p.images.length) || C.products.find(pred) || C.products[0]; // salonun fotoğraflı ürünü öncelikli
-    const salonRep = { mink: rep((p) => p.salon === 'mink' && p.type === 'coat', 'mink'), leather: rep((p) => p.salon === 'leather' && p.type === 'coat', 'leather'), accessories: rep((p) => p.salon === 'accessories' && p.type === 'stole', 'accessories'), new: rep((p) => p.salon === 'new' && p.type === 'jacket', 'new') };
-    // malzeme kartı: o malzemeden (Türkçe/İngilizce malzeme ya da ad) fotoğraflı ürün; yoksa aynı dokudan; yoksa herhangi bir ürün
+    // salon kutusu: o salona gerçekten uyan fotoğraflı ürün (deri galerisinde deri, aksesuarda etol/şapka/çanta); yoksa çizim
+    const fake = (type, texture, color) => ({ id: '', type, texture, color, images: [], thumbs: [], i18n: {} });
+    const photoFirst = (a) => a.find((p) => p.images.length && !isCut(p.images[0])) || a.find((p) => p.images.length) || a[0];
+    const inS = (id, ok) => C.products.filter((p) => inSalon(p, id) && ok(p));
+    const salonRep = {
+      mink: photoFirst(inS('mink', (p) => p.texture !== 'leather')) || fake('coat', 'fur', '#4a3a30'),
+      leather: photoFirst(inS('leather', (p) => p.texture === 'leather')) || fake('jacket', 'leather', '#3a2a20'),
+      accessories: photoFirst(inS('accessories', (p) => PED.includes(p.type) || p.type === 'stole')) || fake('stole', 'fur', '#8a6a4f'),
+      new: photoFirst(inS('new', () => true)) || fake('jacket', 'fur', '#6b4a36'),
+    };
+    // malzeme kartı: yalnız o malzemeden ürün (malzeme ya da ad alanında geçen); dekupe öncelikli; hiç yoksa o malzemenin çizimi
     const matText = (p) => `${p.i18n.tr?.mat || ''} ${p.i18n.en?.mat || ''} ${p.i18n.tr?.name || p.tr_name || ''}`;
-    const matRep = (rx, tex, used) => { const ok = (p) => !used.includes(p) && p.images.length; return C.products.find((p) => ok(p) && rx.test(matText(p))) || C.products.find((p) => ok(p) && p.texture === tex) || C.products.find((p) => !used.includes(p) && rx.test(matText(p))) || C.products.find((p) => !used.includes(p) && p.texture === tex) || C.products.find((p) => !used.includes(p)) || C.products[0]; };
-    const mUsed = [], mPick = (rx, tex) => { const p = matRep(rx, tex, mUsed); mUsed.push(p); return p; };
+    const matRep = (rx, tex, used) => { const m = C.products.filter((p) => !used.includes(p) && (tex !== 'leather' || p.texture === 'leather') && rx.test(matText(p))); return m.find((p) => p.images.length && isCut(p.images[0])) || m.find((p) => p.images.length) || m[0] || null; };
+    const mUsed = [], mPick = (rx, tex, fb) => { const p = matRep(rx, tex, mUsed); if (!p) return fb; mUsed.push(p); return p; };
     const mats = [
-      ['mink', mPick(/vizon|mink/i, 'fur'), href('salon/mink')],
-      ['fox', mPick(/tilki|fox/i, 'fur'), href('shop') + '?q=' + encodeURIComponent(t('mat_fox_t'))],
-      ['leather', mPick(/kuzu|deri|nappa|süet|leather|suede/i, 'leather'), href('salon/leather')],
+      ['mink', mPick(/vizon|mink/i, 'fur', fake('coat', 'fur', '#4a3a30')), href('salon/mink')],
+      ['fox', mPick(/tilki|fox/i, 'fur', fake('jacket', 'fur', '#b8743f')), href('shop') + '?q=' + encodeURIComponent(t('mat_fox_t'))],
+      ['leather', mPick(/kuzu|deri|nappa|süet|leather|suede/i, 'leather', fake('jacket', 'leather', '#3a2a20')), href('salon/leather')],
     ];
     const trust = SHOW() ? [['shT1', 'shP1'], ['shT2', 'shP2'], ['shT3', 'shP3'], ['shT4', 'shP4']] : [['trust1t', 'trust1p'], ddp() ? ['trust2t', 'trust2p'] : ['trust2tb', 'trust2pb'], ['trust3t', 'trust3p'], ['trust4t', 'trust4p']];
     const media = (p) => (p.images[0] ? (isCut(p.images[0]) ? art(p) : `<img class="full" src="/uploads/${esc(thumb(p, 0))}" alt="" loading="lazy" decoding="async">`) : drawing(p));
