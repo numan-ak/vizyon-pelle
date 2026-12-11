@@ -347,12 +347,15 @@ function popular() {
   for (const l of LANGS) out[l] = db.prepare('SELECT term FROM searches WHERE lang = ? AND hidden = 0 AND hits > 0 AND n >= 2 AND last_at > ? ORDER BY n DESC, last_at DESC LIMIT 8').all(l, since).map((r) => r.term);
   return out;
 }
+// Vitrin görselleri (stok fotoğraf ya da yükleme): salon kutuları, malzeme kartları, atölye arka planı. Değer = uploads içindeki dosya adı.
+const DECOR_KEYS = { salon: ['mink', 'leather', 'accessories', 'new'], mat: ['mink', 'fox', 'leather'], atelier: ['bg'] };
+const decorOf = (s = settings()) => { const d = s.decor || {}, ok = (f) => typeof f === 'string' && /^[a-z0-9-]+\.(webp|jpg|png)$/.test(f) && fs.existsSync(path.join(UPLOADS, f)); const out = {}; for (const [g, ks] of Object.entries(DECOR_KEYS)) { out[g] = {}; for (const k of ks) if (ok(d[g]?.[k])) out[g][k] = d[g][k]; } return out; };
 function catalog(preview = null) {
   const s = settings(), at = now(), show = saleOf(s).mode === 'showcase', camps = show ? [] : campaigns(); // sergide indirim/kampanya yok: liste fiyatı
   const products = db.prepare('SELECT * FROM products WHERE active = 1 ORDER BY sort, created_at').all().map(parseRow).map((p) => publicProduct(p, camps, at));
   const banners = camps.filter((c) => isLive(c, at) && c.banner).map((c) => ({ pct: c.pct, title: c.title, ends: c.ends }));
   const sh = s.shipping || {};
-  return { products, popular: popular(), instagram: IG.feed(8), settings: { sale: saleOf(s), ga: /^G-[A-Z0-9]{4,14}$/.test(s.analytics?.ga || '') ? s.analytics.ga : '', store: { ...s.store, hours: hoursOf(s) }, company: s.company, rates: s.rates, shipping: { days: sh.days, insured: true, zones: zonesOf(s), blocked: sh.blocked || [] }, geo: { eu: EU, europe: EUROPE, vat: VAT, all: COUNTRIES.filter((c) => !(sh.blocked || []).includes(c)) }, campaigns: banners, sizechart: s.sizechart, hero: s.hero, payment: { provider: s.payment?.provider || 'demo' }, salonOrder: s.salonOrder || {}, occasion: (() => { const o = preview ? { id: preview, ...occasionsOf(s).list[preview] } : occasionNow(s, at); return o ? { id: o.id, banner: o.banner, ends: o.to || '', sound: o.sound, heroTitle: o.heroTitle, heroText: o.heroText, picks: o.picks } : null; })(), gift: occasionsOf(s).gift.enabled } };
+  return { products, popular: popular(), instagram: IG.feed(8), settings: { decor: decorOf(s), sale: saleOf(s), ga: /^G-[A-Z0-9]{4,14}$/.test(s.analytics?.ga || '') ? s.analytics.ga : '', store: { ...s.store, hours: hoursOf(s) }, company: s.company, rates: s.rates, shipping: { days: sh.days, insured: true, zones: zonesOf(s), blocked: sh.blocked || [] }, geo: { eu: EU, europe: EUROPE, vat: VAT, all: COUNTRIES.filter((c) => !(sh.blocked || []).includes(c)) }, campaigns: banners, sizechart: s.sizechart, hero: s.hero, payment: { provider: s.payment?.provider || 'demo' }, salonOrder: s.salonOrder || {}, occasion: (() => { const o = preview ? { id: preview, ...occasionsOf(s).list[preview] } : occasionNow(s, at); return o ? { id: o.id, banner: o.banner, ends: o.to || '', sound: o.sound, heroTitle: o.heroTitle, heroText: o.heroText, picks: o.picks } : null; })(), gift: occasionsOf(s).gift.enabled } };
 }
 
 /* ---------------- SEO head ---------------- */
@@ -1035,6 +1038,24 @@ async function api(req, res, url) {
     db.prepare('DELETE FROM pw_resets WHERE user_id = ? OR expires < ?').run(u.id, Date.now());
     db.prepare('INSERT INTO pw_resets (token, user_id, expires) VALUES (?, ?, ?)').run(tokHash(tok), u.id, Date.now() + 3_600_000);
     return json(res, 200, { link: `${SITE_URL || siteBase(req)}/${u.lang || 'tr'}/account?reset=${tok}` });
+  }
+  // Stok fotoğraf içe aktarma: yalnız Unsplash görsel sunucusundan (Unsplash Lisansı: ticari kullanım serbest). Sunucu indirir, WEBP büyük + küçük sürüm yazar.
+  if (p === '/api/admin/import-image' && m === 'POST') {
+    if (limited(req, 'import', 40, 3_600_000)) return fail(res, 429, 'Çok fazla istek.');
+    const b = await readBody(req, 5_000), mu = /^https:\/\/images\.unsplash\.com\/(photo-[a-z0-9-]{6,80})(?:\?.*)?$/i.exec(str(b.url, 600));
+    if (!mu) return fail(res, 400, 'Yalnız images.unsplash.com/photo-… adresleri kabul edilir.');
+    const get = async (w, q) => { const r = await fetch(`https://images.unsplash.com/${mu[1]}?w=${w}&q=${q}&fm=webp&fit=max`, { redirect: 'follow' }); if (!r.ok || !/^image\/webp/.test(r.headers.get('content-type') || '')) throw new Error('indirilemedi'); const buf = Buffer.from(await r.arrayBuffer()); if (buf.length > 6_000_000 || !imageOk(buf, 'webp')) throw new Error('geçersiz'); return buf; };
+    try {
+      const big = await get(1800, 80), small = await get(640, 72), base = `${Date.now().toString(36)}-${crypto.randomBytes(4).toString('hex')}`;
+      fs.writeFileSync(path.join(UPLOADS, base + '.webp'), big); fs.writeFileSync(path.join(UPLOADS, base + '-s.webp'), small);
+      return json(res, 201, { file: base + '.webp' });
+    } catch (e) { return fail(res, 502, 'Görsel indirilemedi: ' + e.message); }
+  }
+  if (p === '/api/admin/decor' && m === 'PUT') {
+    const b = await readBody(req, 10_000), cur = settings().decor || {}, next = {};
+    for (const [g, ks] of Object.entries(DECOR_KEYS)) { next[g] = { ...(cur[g] || {}) }; for (const k of ks) { const v = b?.[g]?.[k]; if (v === null || v === '') delete next[g][k]; else if (typeof v === 'string' && /^[a-z0-9-]+\.(webp|jpg|png)$/.test(v) && fs.existsSync(path.join(UPLOADS, v))) next[g][k] = v; } }
+    saveSetting('decor', next);
+    return json(res, 200, { decor: decorOf() });
   }
   if (p === '/api/admin/salon-order' && m === 'PUT') {
     const b = await readBody(req, 50_000);
