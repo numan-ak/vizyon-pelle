@@ -2241,7 +2241,7 @@
         busy(f, true);
         try { done(await api('/api/account/register', { method: 'POST', body: JSON.stringify({ name: $('#aRn').value, email: $('#aRe').value, password: $('#aRw').value, lang, favs }) })); } catch (ex) { er.textContent = errMsg(ex); busy(f, false); if (ex?.data?.error === 'email_taken') { mode = 'login'; const em = $('#aRe').value; draw(); $('#aLe').value = em; $('#aLp').focus(); $('.aerr', V).textContent = t('e_email_taken'); } } };
       if ($('#afForgot')) $('#afForgot').onsubmit = async (e) => { e.preventDefault(); const f = e.currentTarget, er = $('.aerr', f); er.textContent = ''; busy(f, true);
-        try { await api('/api/account/forgot', { method: 'POST', body: JSON.stringify({ email: $('#aFe').value, lang }) }); f.outerHTML = `<p class="asent" role="status">${t('accSent')}</p>`; } catch (ex) { er.textContent = errMsg(ex); busy(f, false); } };
+        try { const r = await api('/api/account/forgot', { method: 'POST', body: JSON.stringify({ email: $('#aFe').value, lang }) }); const st = S().store; f.outerHTML = r.mail === false ? `<p class="asent" role="status">${t('accNoMail')}</p><p><a class="btn wide" target="_blank" rel="noopener" href="https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}?text=${encodeURIComponent(t('accNoMailMsg'))}">WhatsApp</a></p>` : `<p class="asent" role="status">${t('accSent')}</p>`; } catch (ex) { er.textContent = errMsg(ex); busy(f, false); } };
     };
     draw();
     return null;
