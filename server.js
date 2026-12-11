@@ -150,6 +150,7 @@ const I18N = (() => { const ctx = { window: {} }; vm.createContext(ctx); try { v
 const ui = (k, lang, v = {}) => String((I18N.VP_UI?.[k] || {})[lang] || (I18N.VP_UI?.[k] || {}).en || '').replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
 /* İstek sınırı: aynı IP'den kısa sürede çok fazla sipariş, kupon denemesi veya bildirim talebi gelirse durdurur. */
 const HITS = new Map();
+function limitedKey(k, max, ms) { const t = Date.now(), recent = (HITS.get(k) || []).filter((x) => t - x < ms); recent.push(t); HITS.set(k, recent); return recent.length > max; }
 function limited(req, key, max, ms) {
   const k = `${key}|${ipOf(req)}`, t = Date.now(), h = HITS.get(k) || [];
   const recent = h.filter((x) => t - x < ms); recent.push(t); HITS.set(k, recent);
@@ -301,6 +302,32 @@ function newSession(res) {
   return `vp_admin=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200${HTTPS ? '; Secure' : ''}`;
 }
 
+/* ---------------- müşteri hesapları ----------------
+   E-posta + şifre (scrypt, kullanıcıya özel tuz). Oturum çerezi vp_u: HttpOnly, SameSite=Lax, 30 gün; veritabanında yalnız
+   jetonun SHA-256 özeti tutulur (veritabanı sızsa bile oturum çalınamaz). Favoriler hesapta saklanır. */
+const tokHash = (t) => crypto.createHash('sha256').update(String(t)).digest('hex');
+const USER_DAYS = 30;
+function userOf(req) {
+  const t = cookies(req).vp_u; if (!t || t.length !== 64) return null;
+  const s = db.prepare('SELECT user_id, expires FROM user_sessions WHERE token = ?').get(tokHash(t));
+  if (!s || s.expires < Date.now()) return null;
+  return db.prepare('SELECT id, email, name, lang, favs, created_at FROM users WHERE id = ?').get(s.user_id) || null;
+}
+function userSession(uid) {
+  const token = crypto.randomBytes(32).toString('hex');
+  db.prepare('INSERT INTO user_sessions (token, user_id, expires) VALUES (?, ?, ?)').run(tokHash(token), uid, Date.now() + USER_DAYS * 86_400_000);
+  db.prepare('DELETE FROM user_sessions WHERE expires < ?').run(Date.now());
+  db.prepare('UPDATE users SET last_at = ? WHERE id = ?').run(now(), uid);
+  return `vp_u=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${USER_DAYS * 86400}${HTTPS ? '; Secure' : ''}`;
+}
+const USER_OUT = `vp_u=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${HTTPS ? '; Secure' : ''}`;
+// yalnız var olan ürün kimlikleri, tekrarsız, en çok 200
+const cleanFavs = (a) => { const ids = new Set(db.prepare('SELECT id FROM products').all().map((r) => String(r.id))); return [...new Set((Array.isArray(a) ? a : []).map(String).filter((x) => ids.has(x)))].slice(0, 200); };
+const meOut = (u) => (u ? { user: { name: u.name, email: u.email, since: u.created_at.slice(0, 10) }, favs: JSON.parse(u.favs || '[]') } : { user: null, favs: [] });
+const DUMMY_SALT = crypto.randomBytes(16).toString('hex'), DUMMY_HASH = hashPw('x', DUMMY_SALT);
+const pwOk = (u, pw) => { const h = Buffer.from(hashPw(String(pw || ''), u ? u.salt : DUMMY_SALT), 'hex'); return crypto.timingSafeEqual(h, Buffer.from(u ? u.hash : DUMMY_HASH, 'hex')) && !!u; };
+const pwValid = (pw) => typeof pw === 'string' && pw.length >= 8 && pw.length <= 200;
+
 /* ---------------- public data ---------------- */
 // Küçük görsel (…-s.webp) varsa kartlarda o kullanılır; eski yüklemelerde büyük görsele düşer.
 const THUMB = new Map();
@@ -341,7 +368,7 @@ const LEGAL_PAGES = ['imprint', 'terms', 'privacy', 'withdrawal', 'shipping', 'a
 // İstemcideki yönlendirmenin aynısı: bilinmeyen adres gerçek 404 durum kodu alır (arama motoru "soft 404" görmez).
 function knownRoute(rest) {
   rest = rest.replace(/\/$/, '');
-  if (['', 'shop', 'visit', 'faq', 'checkout', 'withdraw'].includes(rest)) return true;
+  if (['', 'shop', 'visit', 'faq', 'checkout', 'withdraw', 'favorites', 'account'].includes(rest)) return true;
   let m;
   if ((m = rest.match(/^salon\/([a-z]+)$/))) return SALONS.includes(m[1]);
   if ((m = rest.match(/^legal\/([a-z]+)$/))) return LEGAL_PAGES.includes(m[1]);
@@ -352,6 +379,8 @@ function knownRoute(rest) {
 const siteBase = (req) => SITE_URL || `http://${req.headers.host || 'localhost:' + PORT}`;
 const LOCALE = { tr: 'tr_TR', en: 'en_GB', hr: 'hr_HR', ro: 'ro_RO' };
 const ld = (o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
+// arama sonucu açıklaması ~155 karakter: uzunsa kelime sınırında kesilir
+const clipDesc = (s, n = 156) => { s = String(s || '').replace(/\s+/g, ' ').trim(); if (s.length <= n) return s; const cut = s.slice(0, n); return cut.slice(0, cut.lastIndexOf(' ')).replace(/[,;:.\s—-]+$/, '') + '…'; };
 function renderStore(req, res, lang, rest, forceStatus) {
   let [title, desc] = SEO[lang];
   let extra = '';
@@ -365,6 +394,8 @@ function renderStore(req, res, lang, rest, forceStatus) {
   if (ok && sm) { const n = (I18N.VP_SALONS?.[sm[1]]?.[lang] || [])[0]; if (n) { title = `${n} — Vizyon Pelle`; desc = (I18N.VP_SALONS[sm[1]][lang][1] || desc) + ' ' + SEO[lang][1].split('. ').slice(-1)[0]; crumbs.push([n, `${host}/${lang}/${rest}`]); } }
   if (ok && rest === 'shop') title = `${ui('shopAll', lang)} — Vizyon Pelle`;
   if (ok && rest === 'visit') title = `${ui('visitH', lang)} — Vizyon Pelle`;
+  if (ok && rest === 'favorites') title = `${ui('favH', lang)} — Vizyon Pelle`;
+  if (ok && rest === 'account') title = `${ui('accH', lang)} — Vizyon Pelle`;
   if (ok && rest === 'faq') { // SSS: Google'da soru-cevap olarak görünebilir (FAQPage)
     const show = saleOf().mode === 'showcase', days = settings().shipping?.days || '3–6';
     const list = (I18N.VP_FAQ?.[lang] || I18N.VP_FAQ?.en || []).filter((x) => !x.shop || !show);
@@ -378,7 +409,7 @@ function renderStore(req, res, lang, rest, forceStatus) {
       const pp = publicProduct(p, saleOf().mode === 'showcase' ? [] : campaigns());
       const t = lang === 'tr' ? { name: p.tr_name, desc: p.tr_desc, mat: p.i18n.tr?.mat } : { ...p.i18n.tr, ...Object.fromEntries(Object.entries(p.i18n[lang] || {}).filter(([, v]) => v)) };
       title = `${t.name || p.tr_name} — Vizyon Pelle`;
-      desc = t.desc || desc;
+      desc = clipDesc(t.desc) || desc;
       const avail = p.sizes.some((x) => x.stock > 0) ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock';
       const zs = zonesOf(settings());
       // Google ürün kartı: fiyat, stok, kargo ücreti/süresi ve iade politikası
@@ -406,7 +437,7 @@ function renderStore(req, res, lang, rest, forceStatus) {
     const alt = LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="${esc(`${host}/${l}/${rest}`)}">`).join('') + `<link rel="alternate" hreflang="x-default" href="${esc(`${host}/tr/${rest}`)}">`;
     head = `<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="${m ? 'product' : 'website'}"><meta property="og:url" content="${esc(`${host}/${lang}/${rest}`)}"><meta property="og:locale" content="${LOCALE[lang]}"><meta property="og:site_name" content="Vizyon Pelle"><meta name="twitter:card" content="${ogImage ? 'summary_large_image' : 'summary'}">${ogImage ? `<meta property="og:image" content="${esc(ogImage)}">` : ''}<link rel="canonical" href="${esc(`${host}/${lang}/${rest}`)}">${alt}${extra}`;
     // ödeme/sipariş/cayma ve arama sonuçları dizine girmez (bağlantılar yine izlenir)
-    if (/^(checkout|order\/|withdraw)/.test(rest)) head += '<meta name="robots" content="noindex">';
+    if (/^(checkout|order\/|withdraw|favorites|account)/.test(rest)) head += '<meta name="robots" content="noindex">';
     else if (hasQuery) head += '<meta name="robots" content="noindex, follow">';
   } else {
     head = `<title>404 — Vizyon Pelle</title><meta name="robots" content="noindex">`;
@@ -666,6 +697,77 @@ async function api(req, res, url) {
       return json(res, 200, { ...q, couponError: q.couponError ? { error: q.couponError.error, min_cur: q.couponError.min_eur ? conv(q.couponError.min_eur, currency, rate) : 0 } : null, lines: lines.map((l) => ({ id: l.p.id, size: l.size, unit_cur: l.unit_cur })) });
     } catch (e) { if (e.client) return json(res, 400, { error: e.client, id: e.id, size: e.size }); throw e; }
   }
+  /* Müşteri hesabı ve favoriler */
+  if (p === '/api/me' && m === 'GET') return json(res, 200, meOut(userOf(req)), { 'Cache-Control': 'no-store' });
+  if (p === '/api/account/register' && m === 'POST') {
+    if (limited(req, 'reg', 8, 3_600_000)) return fail(res, 429, 'rate_limited');
+    const b = await readBody(req, 20_000), email = str(b.email, 160).toLowerCase().trim(), name = str(b.name, 80).trim();
+    if (!EMAIL_OK.test(email)) return fail(res, 400, 'invalid_email');
+    if (!name) return fail(res, 400, 'name_required');
+    if (!pwValid(b.password)) return fail(res, 400, 'weak_password');
+    if (db.prepare('SELECT id FROM users WHERE email = ?').get(email)) return fail(res, 409, 'email_taken');
+    const salt = crypto.randomBytes(16).toString('hex'), lang = LANGS.includes(b.lang) ? b.lang : 'tr';
+    const id = db.prepare('INSERT INTO users (email, name, salt, hash, lang, favs, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(email, name, salt, hashPw(b.password, salt), lang, JSON.stringify(cleanFavs(b.favs)), now()).lastInsertRowid;
+    mail(email, mt('welcomeSubject', lang), mt('welcomeBody', lang, { name: esc(name), link: esc(`${SITE_URL}/${lang}/favorites`) }), lang);
+    return json(res, 201, meOut(db.prepare('SELECT * FROM users WHERE id = ?').get(id)), { 'Set-Cookie': userSession(id) });
+  }
+  if (p === '/api/account/login' && m === 'POST') {
+    const b = await readBody(req, 20_000), email = str(b.email, 160).toLowerCase().trim();
+    if (limited(req, 'ulogin', 12, 900_000) || limitedKey('uloginE|' + email, 8, 900_000)) return fail(res, 429, 'rate_limited'); // IP başına ve hesap başına deneme sınırı
+    const u = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+    if (!pwOk(u, b.password)) return fail(res, 401, 'bad_login');
+    const favs = cleanFavs([...JSON.parse(u.favs || '[]'), ...(Array.isArray(b.favs) ? b.favs : [])]); // bu cihazdaki favoriler hesaba katılır
+    db.prepare('UPDATE users SET favs = ? WHERE id = ?').run(JSON.stringify(favs), u.id);
+    return json(res, 200, meOut({ ...u, favs: JSON.stringify(favs) }), { 'Set-Cookie': userSession(u.id) });
+  }
+  if (p === '/api/account/logout' && m === 'POST') {
+    const t = cookies(req).vp_u; if (t) db.prepare('DELETE FROM user_sessions WHERE token = ?').run(tokHash(t));
+    return json(res, 200, { ok: true }, { 'Set-Cookie': USER_OUT });
+  }
+  if (p === '/api/account/forgot' && m === 'POST') {
+    if (limited(req, 'forgot', 5, 3_600_000)) return fail(res, 429, 'rate_limited');
+    const b = await readBody(req, 5_000), email = str(b.email, 160).toLowerCase().trim(), lang = LANGS.includes(b.lang) ? b.lang : 'tr';
+    const u = EMAIL_OK.test(email) && db.prepare('SELECT id, name FROM users WHERE email = ?').get(email);
+    if (u) {
+      const tok = crypto.randomBytes(32).toString('hex');
+      db.prepare('DELETE FROM pw_resets WHERE user_id = ? OR expires < ?').run(u.id, Date.now());
+      db.prepare('INSERT INTO pw_resets (token, user_id, expires) VALUES (?, ?, ?)').run(tokHash(tok), u.id, Date.now() + 3_600_000);
+      const link = `${SITE_URL}/${lang}/account?reset=${tok}`;
+      mail(email, mt('resetSubject', lang), mt('resetBody', lang, { name: esc(u.name), link: `<a href="${esc(link)}">${esc(link)}</a>` }), lang);
+    }
+    return json(res, 200, { ok: true }); // hesap var mı yok mu belli edilmez
+  }
+  if (p === '/api/account/reset' && m === 'POST') {
+    if (limited(req, 'reset', 10, 3_600_000)) return fail(res, 429, 'rate_limited');
+    const b = await readBody(req, 5_000), r = db.prepare('SELECT user_id, expires FROM pw_resets WHERE token = ?').get(tokHash(str(b.token, 100)));
+    if (!r || r.expires < Date.now()) return fail(res, 400, 'reset_expired');
+    if (!pwValid(b.password)) return fail(res, 400, 'weak_password');
+    const salt = crypto.randomBytes(16).toString('hex');
+    db.prepare('UPDATE users SET salt = ?, hash = ? WHERE id = ?').run(salt, hashPw(b.password, salt), r.user_id);
+    db.prepare('DELETE FROM pw_resets WHERE user_id = ?').run(r.user_id); db.prepare('DELETE FROM user_sessions WHERE user_id = ?').run(r.user_id);
+    return json(res, 200, meOut(db.prepare('SELECT * FROM users WHERE id = ?').get(r.user_id)), { 'Set-Cookie': userSession(r.user_id) });
+  }
+  if (p.startsWith('/api/account/')) {
+    const u = userOf(req); if (!u) return fail(res, 401, 'login_required');
+    if (p === '/api/account/favs' && m === 'PUT') { const b = await readBody(req, 20_000), favs = cleanFavs(b.favs); db.prepare('UPDATE users SET favs = ? WHERE id = ?').run(JSON.stringify(favs), u.id); return json(res, 200, { favs }); }
+    if (p === '/api/account/profile' && m === 'PUT') { const b = await readBody(req, 5_000), name = str(b.name, 80).trim(); if (!name) return fail(res, 400, 'name_required'); db.prepare('UPDATE users SET name = ? WHERE id = ?').run(name, u.id); return json(res, 200, meOut({ ...u, name })); }
+    if (p === '/api/account/password' && m === 'PUT') {
+      if (limited(req, 'upw', 8, 900_000)) return fail(res, 429, 'rate_limited');
+      const b = await readBody(req, 5_000), full = db.prepare('SELECT * FROM users WHERE id = ?').get(u.id);
+      if (!pwOk(full, b.current)) return fail(res, 401, 'bad_password');
+      if (!pwValid(b.next)) return fail(res, 400, 'weak_password');
+      const salt = crypto.randomBytes(16).toString('hex'); db.prepare('UPDATE users SET salt = ?, hash = ? WHERE id = ?').run(salt, hashPw(b.next, salt), u.id);
+      db.prepare('DELETE FROM user_sessions WHERE user_id = ?').run(u.id); // diğer cihazlardaki oturumlar kapanır
+      return json(res, 200, { ok: true }, { 'Set-Cookie': userSession(u.id) });
+    }
+    if (p === '/api/account/delete' && m === 'POST') { // KVKK / GDPR: hesap ve favoriler kalıcı silinir
+      const b = await readBody(req, 5_000), full = db.prepare('SELECT * FROM users WHERE id = ?').get(u.id);
+      if (!pwOk(full, b.password)) return fail(res, 401, 'bad_password');
+      db.prepare('DELETE FROM user_sessions WHERE user_id = ?').run(u.id); db.prepare('DELETE FROM pw_resets WHERE user_id = ?').run(u.id); db.prepare('DELETE FROM users WHERE id = ?').run(u.id);
+      return json(res, 200, { ok: true }, { 'Set-Cookie': USER_OUT });
+    }
+    return fail(res, 404, 'not_found');
+  }
   // Gelince haber ver
   /* Çerezsiz ziyaret sayacı: kimlik, çerez ya da IP saklanmaz. Günlük sayfa görüntüleme (yol başına), günlük ziyaretçi
      (aynı IP+tarayıcı o gün bir kez; yalnız bellekte, tuzlu özet olarak, gün değişince silinir) ve gelinen site (yalnız alan adı). */
@@ -822,6 +924,11 @@ async function api(req, res, url) {
       coupons: db.prepare('SELECT * FROM coupons ORDER BY created_at DESC').all().map(parseCoupon),
       alerts: db.prepare('SELECT * FROM stock_alerts ORDER BY created_at DESC').all(),
       searches: db.prepare('SELECT * FROM searches ORDER BY n DESC, last_at DESC LIMIT 60').all(),
+      accounts: (() => { // üyeler (şifre/tuz gönderilmez) ve en çok favorilenen ürünler
+        const rows = db.prepare('SELECT name, email, favs, created_at FROM users ORDER BY id DESC').all(), cnt = new Map();
+        rows.forEach((u) => JSON.parse(u.favs || '[]').forEach((id) => cnt.set(id, (cnt.get(id) || 0) + 1)));
+        return { n: rows.length, users: rows.slice(0, 50).map((u) => ({ name: u.name, email: u.email, created_at: u.created_at, favs: JSON.parse(u.favs || '[]').length })), favTop: [...cnt].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([id, n]) => ({ id, n })) };
+      })(),
       mail: mailInfo(),
       cutout: cutoutInfo(),
       translate: translateInfo(),
@@ -1112,7 +1219,7 @@ const server = http.createServer(async (req, res) => {
     if (p.startsWith('/uploads/src/')) return notFoundPage(req, res); // özgün fotoğraflar yayınlanmaz
     if (p.startsWith('/uploads/')) { const f = safeJoin(UPLOADS, p.slice(9)); return f ? serveFile(res, f, 'public, max-age=31536000, immutable', req) : notFoundPage(req, res); }
     if (p === '/robots.txt' && NOINDEX) return send(res, 200, 'User-agent: *\nDisallow: /\n', { 'Content-Type': 'text/plain; charset=utf-8' });
-    if (p === '/robots.txt') return send(res, 200, `User-agent: *\nDisallow: /admin\nDisallow: /api/\nDisallow: /*/checkout\nDisallow: /*/order/\n\nSitemap: ${siteBase(req)}/sitemap.xml\n`, { 'Content-Type': 'text/plain; charset=utf-8' });
+    if (p === '/robots.txt') return send(res, 200, `User-agent: *\nDisallow: /admin\nDisallow: /api/\nDisallow: /*/checkout\nDisallow: /*/order/\nDisallow: /*/account\nDisallow: /*/favorites\n\nSitemap: ${siteBase(req)}/sitemap.xml\n`, { 'Content-Type': 'text/plain; charset=utf-8' });
     if (p === '/sitemap.xml') return sendText(req, res, 200, sitemap(req), { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
     if (p === '/favicon.ico') return serveFile(res, path.join(PUB, 'favicon.ico'), 'public, max-age=86400', req); // 16/32/48 px gerçek ICO (Google arama sonuçlarındaki simge)
     if (p === '/admin' || p.startsWith('/admin/')) return sendText(req, res, 200, versionAssets(fs.readFileSync(path.join(PUB, 'admin.html'), 'utf8')), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex' });
