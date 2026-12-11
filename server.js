@@ -348,7 +348,7 @@ function popular() {
   return out;
 }
 // Vitrin görselleri (stok fotoğraf ya da yükleme): salon kutuları, malzeme kartları, atölye arka planı. Değer = uploads içindeki dosya adı.
-const DECOR_KEYS = { salon: ['mink', 'leather', 'accessories', 'new'], mat: ['mink', 'fox', 'leather'], atelier: ['bg'] };
+const DECOR_KEYS = { hero: ['a', 'b', 'c'], salon: ['mink', 'leather', 'accessories', 'new'], mat: ['mink', 'fox', 'leather'], ed: ['craft1', 'craft2', 'quote', 'story', 'appt'], page: ['shop', 'visit'], atelier: ['bg'] };
 const decorOf = (s = settings()) => { const d = s.decor || {}, ok = (f) => typeof f === 'string' && /^[a-z0-9-]+\.(webp|jpg|png)$/.test(f) && fs.existsSync(path.join(UPLOADS, f)); const out = {}; for (const [g, ks] of Object.entries(DECOR_KEYS)) { out[g] = {}; for (const k of ks) if (ok(d[g]?.[k])) out[g][k] = d[g][k]; } return out; };
 function catalog(preview = null) {
   const s = settings(), at = now(), show = saleOf(s).mode === 'showcase', camps = show ? [] : campaigns(); // sergide indirim/kampanya yok: liste fiyatı
@@ -454,7 +454,9 @@ function renderStore(req, res, lang, rest, forceStatus) {
     let vit = cat.products.filter((p) => p.featured && cutOk(p));
     if (vit.length < 5) vit = [...vit, ...cat.products.filter((p) => !p.featured && cutOk(p))];
     if (!vit.length) { vit = cat.products.filter((p) => p.featured); if (vit.length < 5) vit = [...vit, ...cat.products.filter((p) => !p.featured && p.is_new), ...cat.products.filter((p) => !p.featured && !p.is_new)]; }
-    const p0 = vit[0], f = p0?.images?.[0], t0 = p0?.thumbs?.[0];
+    const hz = cat.settings.decor?.hero?.a; // açılış fotoğrafı varsa sayfanın en büyük öğesi odur
+    if (hz) head += `<link rel="preload" as="image" href="/uploads/${esc(hz)}" imagesrcset="/uploads/${esc(hz.replace(/\.(webp|jpg|png)$/, '-s.$1'))} 640w, /uploads/${esc(hz)} 1800w" imagesizes="100vw" fetchpriority="high">`;
+    const p0 = hz ? null : vit[0], f = p0?.images?.[0], t0 = p0?.thumbs?.[0];
     if (f) head += t0 && t0 !== f
       ? `<link rel="preload" as="image" href="/uploads/${esc(t0)}" imagesrcset="/uploads/${esc(t0)} 640w, /uploads/${esc(f)} 1600w" imagesizes="(max-width: 700px) 50vw, 26vw" fetchpriority="high">`
       : `<link rel="preload" as="image" href="/uploads/${esc(f)}" fetchpriority="high">`;
