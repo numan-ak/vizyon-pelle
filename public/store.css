@@ -2786,3 +2786,5 @@ body.zoom-on .sbuy,body.zoom-on .floats{visibility:hidden}
 /* malzemeler: doku fotoğrafları büyük */
 .m3 .mfig:has(>img.full){height:clamp(320px,56svh,620px)!important}
 .m3 h3{font-size:clamp(30px,2.6vw,42px)}
+.tile:has(img.full) .tcap{padding:90px clamp(18px,2vw,32px) clamp(20px,2.4vw,34px)!important}
+.tile:has(img.full) .tcap h3{font-size:clamp(26px,2.2vw,36px)}
