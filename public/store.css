@@ -2723,3 +2723,5 @@ body.zoom-on .sbuy,body.zoom-on .floats{visibility:hidden}
   .atlrow{grid-auto-columns:44vw}
   .attag b{font-size:17px}
 }
+.atfig .cutfig .hook{display:block!important}
+.atrack::before{top:calc(var(--pw) * .036)}
