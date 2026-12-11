@@ -735,7 +735,7 @@ async function api(req, res, url) {
       const link = `${SITE_URL}/${lang}/account?reset=${tok}`;
       mail(email, mt('resetSubject', lang), mt('resetBody', lang, { name: esc(u.name), link: `<a href="${esc(link)}">${esc(link)}</a>` }), lang);
     }
-    return json(res, 200, { ok: true }); // hesap var mı yok mu belli edilmez
+    return json(res, 200, { ok: true, mail: mailLive }); // hesap var mı yok mu belli edilmez; e-posta servisi kapalıysa müşteri WhatsApp'a yönlendirilir
   }
   if (p === '/api/account/reset' && m === 'POST') {
     if (limited(req, 'reset', 10, 3_600_000)) return fail(res, 429, 'rate_limited');
@@ -1027,6 +1027,15 @@ async function api(req, res, url) {
     }
   }
   // salon içi sıra: her salonun kendi sırası (bir ürün iki salondaysa birindeki sıra diğerini etkilemez)
+  // üyenin şifresini unutması (e-posta servisi yokken): mağaza sahibi 1 saatlik yenileme bağlantısı üretip WhatsApp'tan gönderir
+  if (p === '/api/admin/user-reset' && m === 'POST') {
+    const b = await readBody(req, 5_000), u = db.prepare('SELECT id, lang FROM users WHERE email = ?').get(str(b.email, 160).toLowerCase().trim());
+    if (!u) return fail(res, 404, 'Üye bulunamadı.');
+    const tok = crypto.randomBytes(32).toString('hex');
+    db.prepare('DELETE FROM pw_resets WHERE user_id = ? OR expires < ?').run(u.id, Date.now());
+    db.prepare('INSERT INTO pw_resets (token, user_id, expires) VALUES (?, ?, ?)').run(tokHash(tok), u.id, Date.now() + 3_600_000);
+    return json(res, 200, { link: `${SITE_URL || siteBase(req)}/${u.lang || 'tr'}/account?reset=${tok}` });
+  }
   if (p === '/api/admin/salon-order' && m === 'PUT') {
     const b = await readBody(req, 50_000);
     if (!SALONS.includes(b.salon)) return fail(res, 400, 'Salon geçersiz.');
