@@ -2725,3 +2725,64 @@ body.zoom-on .sbuy,body.zoom-on .floats{visibility:hidden}
 }
 .atfig .cutfig .hook{display:block!important}
 .atrack::before{top:calc(var(--pw) * .036)}
+/* v88: lüks editoryal tasarım — büyük fotoğraflar (yönetim > Vitrin görselleri) */
+.hero.lux{background:#120d0a;color:#fff}
+.lxs{position:absolute;inset:0}
+.lxs img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 35%;opacity:0;transform:scale(1.06);transition:opacity 1.8s ease,transform 9s linear}
+.lxs img.on{opacity:1;transform:scale(1)}
+.lxshade{position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(10,7,5,.38) 0%,rgba(10,7,5,0) 26%,rgba(10,7,5,0) 46%,rgba(10,7,5,.72) 100%)}
+.hero.lux .htxt{z-index:3;color:#fff;max-width:900px;padding-bottom:clamp(56px,11vh,120px)}
+.hero.lux .htxt h2{font-size:clamp(46px,7.2vw,112px);line-height:.98;margin:10px 0 14px;font-weight:400;letter-spacing:-.01em}
+.hero.lux .htxt .lead{max-width:46ch;font-size:clamp(15px,1.2vw,18px);opacity:.92;margin:0 0 26px}
+.hero.lux .eb{color:#fff!important;opacity:.85;letter-spacing:.22em}
+.hero.lux .ulink.lt{color:#fff;border-color:rgba(255,255,255,.7)}
+.hero.lux .row{display:flex;gap:28px;align-items:center;flex-wrap:wrap}
+.lxdots{position:absolute;z-index:3;right:max(4vw,16px);bottom:clamp(56px,11vh,120px);display:flex;gap:8px;margin:0}
+.lxdots i{width:28px;height:2px;background:rgba(255,255,255,.35);transition:background .6s}
+.lxdots i.on{background:#fff}
+.hero.lux .scue{z-index:3;color:#fff}
+@media(max-width:860px){.lxs img{object-position:50% 25%}.hero.lux .htxt{padding-bottom:110px}.lxdots{left:max(4vw,16px);right:auto;bottom:84px}}
+/* salon kutuları: daha uzun, büyük fotoğraf */
+.tile .tart:has(img.full){inset:0 0 0 0!important}
+.tile:has(img.full) .tcap{position:absolute;left:0;right:0;bottom:0;z-index:2;background:linear-gradient(transparent,rgba(12,8,6,.72));color:#fff;padding-top:80px}
+.tile:has(img.full) .tcap p{color:rgba(255,255,255,.85)}
+.tile:has(img.full) .tcap .ulink{color:#fff;border-color:rgba(255,255,255,.7)}
+.tile .tart img.full{transition:transform 1.4s cubic-bezier(.2,.7,.2,1)}
+.tile:hover .tart img.full{transform:scale(1.04)}
+/* atölyeden: büyük fotoğraf + adımlar + ikinci fotoğraf */
+.lxed{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(0,.62fr);align-items:stretch;min-height:min(92svh,900px);background:var(--bg)}
+.lxed figure{margin:0;overflow:hidden;position:relative;background:#1a130f}
+.lxed figure img{width:100%;height:100%;object-fit:cover;display:block}
+.lxe2{align-self:end;height:62%;margin:0 0 clamp(40px,6vw,96px) 0!important}
+.lxetx{padding:clamp(40px,6vw,96px) clamp(24px,4vw,64px);display:flex;flex-direction:column;justify-content:center}
+.lxetx h2{font-size:clamp(34px,3.6vw,56px);margin:8px 0 26px;line-height:1.05}
+.lxsteps{list-style:none;margin:0 0 28px;padding:0;display:grid}
+.lxsteps li{display:grid;grid-template-columns:44px 1fr;gap:8px;padding:16px 0;border-top:1px solid var(--line)}
+.lxsteps li:last-child{border-bottom:1px solid var(--line)}
+.lxsteps span{font:500 11px/2 var(--sans);letter-spacing:.14em;color:var(--mute)}
+.lxsteps h3{font:400 21px/1.2 var(--serif,Cardo,serif);margin:0 0 4px}
+.lxsteps p{margin:0;color:var(--mute);font-size:14.5px;line-height:1.6}
+@media(max-width:1100px){.lxed{grid-template-columns:1fr 1fr}.lxe2{display:none}}
+@media(max-width:760px){.lxed{grid-template-columns:1fr;min-height:0}.lxe1{height:62svh}.lxetx{padding:36px max(4vw,16px) 44px}}
+/* alıntı: tam genişlik fotoğraf */
+.quote.lxq{position:relative;color:#fff;background:#120d0a var(--qbg) center/cover no-repeat;min-height:82svh;display:flex;flex-direction:column;justify-content:center}
+.quote.lxq::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,7,5,.35),rgba(10,7,5,.55))}
+.quote.lxq>*{position:relative}
+.quote.lxq .caps{color:rgba(255,255,255,.8)}
+.quote.lxq blockquote{font-size:clamp(32px,4.4vw,68px);max-width:18ch}
+/* hikâye: geniş fotoğraf şeridi */
+.lxstimg{margin:0;height:clamp(320px,62svh,720px);overflow:hidden}
+.lxstimg img{width:100%;height:100%;object-fit:cover;object-position:50% 45%;display:block}
+/* özel randevu kartı: manken çizimi yerine fotoğraf */
+.a2fig.a2photo{display:block;width:100%;aspect-ratio:4/5;max-height:520px;overflow:hidden;margin:0 0 18px}
+.a2fig.a2photo img{width:100%;height:100%;object-fit:cover;display:block}
+/* sayfa başlıklarında büyük fotoğraf (mağaza, salonlar, butik) */
+.phead.pban{position:relative;color:#fff;background:#120d0a var(--pb) center 40%/cover no-repeat;min-height:clamp(300px,52svh,560px);display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:clamp(32px,5vw,64px)!important;margin-bottom:clamp(20px,3vw,40px)}
+.phead.pban::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,7,5,.25),rgba(10,7,5,.62))}
+.phead.pban>*{position:relative}
+.phead.pban h1,.phead.pban p,.phead.pban .eb{color:#fff!important}
+.phead.pban .atb{color:#fff;border-color:rgba(255,255,255,.55)}
+.pban.vban{height:clamp(280px,50svh,560px);background:#120d0a var(--pb) center/cover no-repeat}
+/* malzemeler: doku fotoğrafları büyük */
+.m3 .mfig:has(>img.full){height:clamp(320px,56svh,620px)!important}
+.m3 h3{font-size:clamp(30px,2.6vw,42px)}
