@@ -102,6 +102,8 @@
     else if (rest === 'shop') cleanup = shop();
     else if (rest === 'visit') cleanup = visit();
     else if (rest === 'faq') cleanup = faq();
+    else if (rest === 'favorites') cleanup = favoritesPage();
+    else if (rest === 'account') cleanup = accountPage();
     else if ((m = rest.match(/^p\/([a-z0-9-]+)$/))) cleanup = product(m[1]);
     else if (rest === 'checkout') cleanup = SHOW() ? shop() : checkout();
     else if ((m = rest.match(/^order\/(VP-\d+)$/))) cleanup = order(m[1], new URLSearchParams(location.search).get('k'));
@@ -185,6 +187,8 @@
     $('#menuNav').innerHTML = navLinks(rest);
     const st = S().store;
     $('#menuService').innerHTML = `<a href="${href('visit')}">${t('visitH')}</a><a href="${href('faq')}">${t('faqH')}</a><a href="https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">${t('apptH')}</a>${SHOW() ? '' : `<a href="${href('legal/shipping')}">${t('l_shipping')}</a><a href="${href('legal/withdrawal')}">${t('l_withdrawal')}</a><a href="${href('withdraw')}">${t('withdrawBtn')}</a>`}<a href="mailto:${esc(st.email)}">${esc(st.email)}</a>`;
+    $('#menuService').insertAdjacentHTML('afterbegin', `<a href="${href('favorites')}" class="mfav">${t('favH')}</a><a href="${href('account')}">${ME ? t('accH') : `${t('accLogin')} · ${t('accRegister')}`}</a>`);
+    favPaint();
     $('#menuPanel').setAttribute('aria-label', t('menu'));
     $('#flinks').innerHTML = `<a href="${href('faq')}">${t('faqH')}</a>` + (SHOW() ? ['imprint', 'privacy', 'cookies', 'accessibility'] : ['imprint', 'terms', 'privacy', 'withdrawal', 'shipping', 'accessibility', 'cookies']).map((k) => `<a href="${href('legal/' + k)}">${t('l_' + k)}</a>`).join('') + (S().ga ? `<a href="#" class="ckopen">${t('ckPrefs')}</a>` : '');
     $('#wdLink').href = href('withdraw');
@@ -379,7 +383,7 @@
       ? `${isCut(p.images[0]) ? art(p, 0, name) : `<img class="full" src="/uploads/${esc(thumb(p, 0))}" alt="${esc(name)}" loading="lazy" decoding="async">`}${p.images[1] ? `<img class="alt" src="/uploads/${esc(thumb(p, 1))}" alt="" loading="lazy" decoding="async">` : ''}`
       : drawing(p);
     const tag = SHOW() ? (p.is_new ? t('newTag') : p.custom ? t('customShort') : '') : sold ? t('stockNo') : p.sale_pct ? (lang === 'tr' ? `−%${p.sale_pct}` : `−${p.sale_pct}%`) : p.is_new ? t('newTag') : p.custom ? t('customShort') : '';
-    return `<a class="card" href="${href('p/' + p.slug)}"><span class="ca">${media}${tag ? `<span class="tg${p.sale_pct && !sold ? ' sale' : ''}">${tag}</span>` : ''}${sold || SHOW() ? '' : occRibbon(p)}</span><small>${esc(typeName(p.type))}</small><b>${esc(name)}</b>${NOPRICE() ? `<span class="pr pmat">${esc(L(p, 'mat'))}</span>` : `<span class="pr">${priceHtml(p)}</span>`}${(() => { const v = variantsOf(p); return v.length > 1 ? `<span class="cvar" aria-label="${esc(t('nColors', { n: v.length }))}">${v.slice(0, 5).map((x) => `<i style="background:${esc(x.color)}"${x.id === p.id ? ' class="on"' : ''}></i>`).join('')}<small>${esc(t('nColors', { n: v.length }))}</small></span>` : ''; })()}</a>`;
+    return `<a class="card" href="${href('p/' + p.slug)}"><span class="ca">${media}${favBtn(p, 'cfav')}${tag ? `<span class="tg${p.sale_pct && !sold ? ' sale' : ''}">${tag}</span>` : ''}${sold || SHOW() ? '' : occRibbon(p)}</span><small>${esc(typeName(p.type))}</small><b>${esc(name)}</b>${NOPRICE() ? `<span class="pr pmat">${esc(L(p, 'mat'))}</span>` : `<span class="pr">${priceHtml(p)}</span>`}${(() => { const v = variantsOf(p); return v.length > 1 ? `<span class="cvar" aria-label="${esc(t('nColors', { n: v.length }))}">${v.slice(0, 5).map((x) => `<i style="background:${esc(x.color)}"${x.id === p.id ? ' class="on"' : ''}></i>`).join('')}<small>${esc(t('nColors', { n: v.length }))}</small></span>` : ''; })()}</a>`;
   }
 
   /* ---------- home ---------- */
@@ -1521,7 +1525,7 @@
           <div class="thumbs" id="thumbs">${p.images.map((f, i) => `<button type="button" data-i="${i}" aria-current="${i === 0}" aria-label="${i + 1} / ${p.images.length}">${art(p, i, '')}</button>`).join('')}</div>` : ''}</div>
         <div class="pinfo">
           <p class="caps meta">${esc(typeName(p.type))}${p.is_new ? ` · ${t('newTag')}` : ''}${p.custom ? ` · ${t('customShort')}` : ''}</p>
-          <h1>${esc(name)}</h1>
+          <div class="ptitle"><h1>${esc(name)}</h1>${favBtn(p, 'pfav')}</div>
           ${NOPRICE() ? '' : `<p class="price">${priceHtml(p)}${p.sale_pct ? ` <span class="spct">${t('salePct', { pct: p.sale_pct })}</span>` : ''}</p>`}
           ${ends ? `<p class="muted saleend">${t('saleEnds', { date: esc(ends) })}</p>` : ''}
           <p style="margin:0">${esc(L(p, 'desc'))}</p>
@@ -2142,6 +2146,107 @@
   }
   document.addEventListener('click', (e) => { if (e.target.closest('.ckopen')) { e.preventDefault(); cookieBar(true); } });
 
+  /* ---------- favoriler ve müşteri hesabı ----------
+     Kalp: giriş yapılmamışsa favoriler bu cihazda (localStorage) tutulur; giriş yapınca hesaba eklenir ve her cihazda görünür. */
+  let favs = (store.get('vp-favs', []) || []).filter((x) => typeof x === 'string').slice(0, 200), ME = null, favT = 0;
+  const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.2s-7.4-4.5-9-9.2C1.9 7.6 4 4.4 7.3 4.4c2 0 3.5 1.1 4.7 2.7 1.2-1.6 2.7-2.7 4.7-2.7 3.3 0 5.4 3.2 4.3 6.6-1.6 4.7-9 9.2-9 9.2z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+  const isFav = (id) => favs.includes(id);
+  const favBtn = (p, cls = '') => `<button type="button" class="favb ${cls}" data-fav="${esc(p.id)}" aria-pressed="${isFav(p.id)}" aria-label="${esc(t(isFav(p.id) ? 'favRemove' : 'favAdd'))}: ${esc(L(p, 'name'))}">${HEART}</button>`;
+  const liveFavs = () => favs.filter((id) => byId(id));
+  function favPaint() {
+    const n = liveFavs().length;
+    $$('[data-fav]').forEach((b) => { const on = isFav(b.dataset.fav), p = byId(b.dataset.fav); b.setAttribute('aria-pressed', on); if (p) b.setAttribute('aria-label', `${t(on ? 'favRemove' : 'favAdd')}: ${L(p, 'name')}`); });
+    const fb = $('#favBtn'); if (fb) { fb.href = href('favorites'); fb.classList.toggle('has', n > 0); $('#favN').textContent = n ? (n > 9 ? '9+' : String(n)) : ''; fb.setAttribute('aria-label', n ? `${t('favH')}: ${n}` : t('favH')); fb.title = t('favH'); }
+    const ab = $('#accBtn'); if (ab) { ab.href = href('account'); ab.classList.toggle('in', !!ME); ab.setAttribute('aria-label', ME ? t('accH') : t('accLogin')); ab.title = ME ? t('accH') : t('accLogin'); }
+  }
+  function favSave() { store.set('vp-favs', favs); if (ME) { clearTimeout(favT); favT = setTimeout(() => api('/api/account/favs', { method: 'PUT', body: JSON.stringify({ favs }) }).catch(() => {}), 350); } }
+  function toggleFav(id, btn) {
+    const on = !isFav(id); favs = on ? [id, ...favs.filter((x) => x !== id)] : favs.filter((x) => x !== id); favSave(); favPaint();
+    toast(t(on ? 'favAdded' : 'favRemoved'));
+    if (on && btn && !RM) { btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop'); }
+    if (!on && parse().rest === 'favorites') render();
+  }
+  // kart bir bağlantı: kalbe basınca ürün sayfası açılmaz (yakalama aşamasında durdurulur)
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-fav]'); if (!b) return; e.preventDefault(); e.stopPropagation(); toggleFav(b.dataset.fav, b); }, true);
+  function setMe(r) { ME = (r && r.user) || null; if (ME) { favs = (r.favs || []).slice(0, 200); store.set('vp-favs', favs); } favPaint(); }
+  async function meLoad() { try { setMe(await api('/api/me')); if (ME && /^(account|favorites)$/.test(parse().rest)) render(); } catch {} }
+  const errMsg = (ex) => { const k = 'e_' + (ex?.data?.error || ''), s = t(k); return s === k ? t('errGeneric') : s; };
+  const pwField = (id, lbl, ac, hint = '') => `<label for="${id}">${lbl}${hint ? ` <small>${hint}</small>` : ''}<span class="pww"><input id="${id}" type="password" autocomplete="${ac}" required minlength="${ac === 'current-password' ? 1 : 8}" maxlength="200"><button type="button" class="pweye" data-eye="${id}" aria-label="${esc(t('accShowPw'))}" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></button></span></label>`;
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-eye]'); if (!b) return; const i = document.getElementById(b.dataset.eye); if (!i) return; const show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.setAttribute('aria-pressed', show); });
+  const busy = (form, on) => { $$('button, input', form).forEach((x) => { x.disabled = on; }); form.classList.toggle('busy', on); };
+
+  function favoritesPage() {
+    title(t('favH'));
+    const list = liveFavs().map(byId), st = S().store;
+    const msg = `${t('favAskMsg')}\n${list.map((p) => `• ${L(p, 'name')} — ${location.origin}${href('p/' + p.slug)}`).join('\n')}`;
+    V.innerHTML = `<div class="band favpage"><div class="wrap">
+      <div class="fhead"><div><p class="caps eb">${t('accH')}</p><h1>${t('favH')}${list.length ? ` <small>${list.length}</small>` : ''}</h1></div>
+        <p class="fnote">${ME ? t('favSynced') : `${t('favLocal')} <a class="ulink" href="${href('account')}">${t('accLogin')} · ${t('accRegister')}</a>`}</p></div>
+      ${list.length ? `<div class="grid">${list.map(cardHtml).join('')}</div>${st.whatsapp ? `<p class="favask"><a class="btn" target="_blank" rel="noopener" href="https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}?text=${encodeURIComponent(msg)}">${waIcon}<span>${t('favAsk')}</span></a></p>` : ''}`
+        : `<div class="favempty"><span class="favei" aria-hidden="true">${HEART}</span><h2>${t('favEmptyH')}</h2><p>${t('favEmptyP')}</p><a class="btn" href="${href('shop')}">${t('shopAll')}</a></div>`}
+    </div></div>`;
+    return null;
+  }
+
+  function accountPage() {
+    title(t('accH'));
+    const qs = new URLSearchParams(location.search), reset = qs.get('reset');
+    let mode = 'login';
+    const why = `<aside class="awhy"><p class="caps eb">Vizyon Pelle</p><h2>${t('accWhyH')}</h2><ul>${['accWhy1', 'accWhy2', 'accWhy3'].map((k, i) => `<li><span aria-hidden="true">0${i + 1}</span>${t(k)}</li>`).join('')}</ul></aside>`;
+    const draw = () => {
+      if (reset && !ME) {
+        V.innerHTML = `<div class="band accpage"><div class="accw one"><section class="acard"><p class="caps eb">${t('accH')}</p><h1>${t('accReset')}</h1>
+          <form class="af" id="afReset" novalidate>${pwField('aRp', t('accPwNew'), 'new-password', t('accPwHint'))}<p class="aerr" role="alert"></p><button class="btn wide">${t('accSave')}</button></form></section></div></div>`;
+        $('#afReset').onsubmit = async (e) => { e.preventDefault(); const f = e.currentTarget, er = $('.aerr', f); er.textContent = ''; busy(f, true);
+          try { const r = await api('/api/account/reset', { method: 'POST', body: JSON.stringify({ token: reset, password: $('#aRp').value }) }); setMe(r); history.replaceState({}, '', href('account')); toast(t('accWelcome', { name: ME.name })); render(); }
+          catch (ex) { er.textContent = errMsg(ex); busy(f, false); } };
+        return;
+      }
+      if (ME) {
+        const n = liveFavs().length;
+        V.innerHTML = `<div class="band accpage"><div class="accw dash">
+          <header class="ahead"><p class="caps eb">${t('accH')}</p><h1>${esc(t('accHello', { name: ME.name.split(' ')[0] }))}</h1><p class="muted">${esc(ME.email)} · ${t('accSince', { d: new Date(ME.since).toLocaleDateString(loc(), { day: 'numeric', month: 'long', year: 'numeric' }) })}</p></header>
+          <a class="acard afav" href="${href('favorites')}"><span class="favei" aria-hidden="true">${HEART}</span><span><b>${t('favH')}</b><small>${t('srCount', { n })}</small></span><svg class="ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <section class="acard"><h2>${t('accProfile')}</h2><form class="af" id="afProf" novalidate><label for="aPn">${t('accName')}<input id="aPn" autocomplete="name" maxlength="80" required value="${esc(ME.name)}"></label><label>${t('accEmail')}<input type="email" value="${esc(ME.email)}" disabled></label><p class="aerr" role="alert"></p><button class="btn ghost">${t('accSave')}</button></form></section>
+          <section class="acard"><h2>${t('accPwChange')}</h2><form class="af" id="afPw" novalidate>${pwField('aPc', t('accPwCur'), 'current-password')}${pwField('aPw', t('accPwNew'), 'new-password', t('accPwHint'))}<p class="aerr" role="alert"></p><button class="btn ghost">${t('accSave')}</button></form></section>
+          <div class="aout"><button type="button" class="btn" id="aOut">${t('accLogout')}</button></div>
+          <details class="adel"><summary>${t('accDel')}</summary><p class="muted">${t('accDelP')}</p><form class="af" id="afDel" novalidate>${pwField('aDp', t('accPw'), 'current-password')}<p class="aerr" role="alert"></p><button class="btn danger">${t('accDelBtn')}</button></form></details>
+        </div></div>`;
+        $('#afProf').onsubmit = async (e) => { e.preventDefault(); const f = e.currentTarget, er = $('.aerr', f); er.textContent = ''; busy(f, true);
+          try { const r = await api('/api/account/profile', { method: 'PUT', body: JSON.stringify({ name: $('#aPn').value }) }); ME = r.user; toast(t('accSaved')); draw(); } catch (ex) { er.textContent = errMsg(ex); busy(f, false); } };
+        $('#afPw').onsubmit = async (e) => { e.preventDefault(); const f = e.currentTarget, er = $('.aerr', f); er.textContent = ''; busy(f, true);
+          try { await api('/api/account/password', { method: 'PUT', body: JSON.stringify({ current: $('#aPc').value, next: $('#aPw').value }) }); toast(t('accSaved')); draw(); } catch (ex) { er.textContent = errMsg(ex); busy(f, false); } };
+        $('#aOut').onclick = async () => { try { await api('/api/account/logout', { method: 'POST' }); } catch {} ME = null; favs = []; store.set('vp-favs', favs); favPaint(); draw(); };
+        $('#afDel').onsubmit = async (e) => { e.preventDefault(); const f = e.currentTarget, er = $('.aerr', f); er.textContent = ''; busy(f, true);
+          try { await api('/api/account/delete', { method: 'POST', body: JSON.stringify({ password: $('#aDp').value }) }); ME = null; favs = []; store.set('vp-favs', favs); favPaint(); toast(t('accDeleted')); go(href('')); } catch (ex) { er.textContent = errMsg(ex); busy(f, false); } };
+        return;
+      }
+      const priv = `<a href="${href('legal/privacy')}">${t('l_privacy')}</a>`;
+      V.innerHTML = `<div class="band accpage"><div class="accw">
+        <section class="acard"><p class="caps eb">${t('accH')}</p>
+          ${mode === 'forgot' ? `<h1>${t('accForgot')}</h1><p class="muted">${t('accForgotP')}</p>
+            <form class="af" id="afForgot" novalidate><label for="aFe">${t('accEmail')}<input id="aFe" type="email" autocomplete="email" required maxlength="160"></label><p class="aerr" role="alert"></p><button class="btn wide">${t('accSend')}</button></form>
+            <p class="aalt"><button type="button" class="lnk" data-mode="login">${t('accBack')}</button></p>`
+          : `<div class="atabs" role="tablist"><button type="button" role="tab" data-mode="login" aria-selected="${mode === 'login'}">${t('accLogin')}</button><button type="button" role="tab" data-mode="register" aria-selected="${mode === 'register'}">${t('accRegister')}</button></div>
+            ${mode === 'login' ? `<form class="af" id="afLogin" novalidate><label for="aLe">${t('accEmail')}<input id="aLe" type="email" autocomplete="username" required maxlength="160"></label>${pwField('aLp', t('accPw'), 'current-password')}<p class="aerr" role="alert"></p><button class="btn wide">${t('accLogin')}</button></form>
+              <p class="aalt"><button type="button" class="lnk" data-mode="forgot">${t('accForgot')}</button></p>`
+            : `<form class="af" id="afReg" novalidate><label for="aRn">${t('accName')}<input id="aRn" autocomplete="name" required maxlength="80"></label><label for="aRe">${t('accEmail')}<input id="aRe" type="email" autocomplete="email" required maxlength="160"></label>${pwField('aRw', t('accPw'), 'new-password', t('accPwHint'))}<p class="aterms">${t('accTerms', { link: priv })}</p><p class="aerr" role="alert"></p><button class="btn wide">${t('accRegister')}</button></form>`}`}
+        </section>${why}</div></div>`;
+      $$('[data-mode]', V).forEach((b) => { b.onclick = () => { mode = b.dataset.mode; draw(); $('.af input', V)?.focus(); }; });
+      const done = (r) => { const before = favs.length; setMe(r); toast(t('accWelcome', { name: ME.name.split(' ')[0] })); render(); return before; };
+      if ($('#afLogin')) $('#afLogin').onsubmit = async (e) => { e.preventDefault(); const f = e.currentTarget, er = $('.aerr', f); er.textContent = ''; busy(f, true);
+        try { done(await api('/api/account/login', { method: 'POST', body: JSON.stringify({ email: $('#aLe').value, password: $('#aLp').value, favs }) })); } catch (ex) { er.textContent = errMsg(ex); busy(f, false); $('#aLp').focus(); } };
+      if ($('#afReg')) $('#afReg').onsubmit = async (e) => { e.preventDefault(); const f = e.currentTarget, er = $('.aerr', f); er.textContent = '';
+        if ($('#aRw').value.length < 8) { er.textContent = t('e_weak_password'); $('#aRw').focus(); return; }
+        busy(f, true);
+        try { done(await api('/api/account/register', { method: 'POST', body: JSON.stringify({ name: $('#aRn').value, email: $('#aRe').value, password: $('#aRw').value, lang, favs }) })); } catch (ex) { er.textContent = errMsg(ex); busy(f, false); if (ex?.data?.error === 'email_taken') { mode = 'login'; const em = $('#aRe').value; draw(); $('#aLe').value = em; $('#aLp').focus(); $('.aerr', V).textContent = t('e_email_taken'); } } };
+      if ($('#afForgot')) $('#afForgot').onsubmit = async (e) => { e.preventDefault(); const f = e.currentTarget, er = $('.aerr', f); er.textContent = ''; busy(f, true);
+        try { await api('/api/account/forgot', { method: 'POST', body: JSON.stringify({ email: $('#aFe').value, lang }) }); f.outerHTML = `<p class="asent" role="status">${t('accSent')}</p>`; } catch (ex) { er.textContent = errMsg(ex); busy(f, false); } };
+    };
+    draw();
+    return null;
+  }
+
   /* ---------- boot ---------- */
   (async () => {
     const r = parse(); lang = r.lang;
@@ -2151,5 +2256,6 @@
     pruneCart();
     render();
     cookieBar();
+    meLoad();
   })();
 })();
