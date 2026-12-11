@@ -536,8 +536,11 @@
     const media = (p) => (p.images[0] ? (isCut(p.images[0]) ? art(p) : `<img class="full" src="/uploads/${esc(thumb(p, 0))}" alt="" loading="lazy" decoding="async">`) : drawing(p));
     const st = S().store;
     // 1. hero: 360° dönen askı vitrini (admin > ürün > "Ana vitrinde"); yetmezse yeni ve diğer parçalarla tamamlanır
-    let vit = C.products.filter((p) => p.featured);
-    if (vit.length < 5) vit = [...vit, ...C.products.filter((p) => !p.featured && p.is_new), ...C.products.filter((p) => !p.featured && !p.is_new)].slice(0, Math.max(5, vit.length));
+    // dönen vitrin askısında yalnız dekupe (arka planı temizlenmiş) parçalar; hiç yoksa eski davranış
+    const cutOk = (p) => p.images.length && isCut(p.images[0]);
+    let vit = C.products.filter((p) => p.featured && cutOk(p));
+    if (vit.length < 5) vit = [...vit, ...C.products.filter((p) => !p.featured && cutOk(p))];
+    if (!vit.length) { vit = C.products.filter((p) => p.featured); if (vit.length < 5) vit = [...vit, ...C.products.filter((p) => !p.featured && p.is_new), ...C.products.filter((p) => !p.featured && !p.is_new)].slice(0, Math.max(5, vit.length)); }
     vit = vit.slice(0, 10);
     const counts = Object.fromEntries(SALON_IDS.map((id) => [id, C.products.filter((p) => inSalon(p, id)).length]));
     V.innerHTML = `
@@ -607,7 +610,7 @@
     const atLit = (i, n, sid) => { if (i < 0) return; const p2 = (x) => String(x).padStart(2, '0'); $('#atPos').textContent = p2(i + 1); $('#atTot').textContent = p2(n); $('#atBar').style.transform = `scaleX(${n > 1 ? (i + 1) / n : 1})`; if (sid) { $('#atAll').href = href('salon/' + sid); $('#atCnt').textContent = counts[sid] ?? n; } };
     let heroIO = null;
     { const hz = $('.heroes'); if (hz) { const io = new IntersectionObserver(([en]) => document.body.classList.toggle('hero-in', en.intersectionRatio > 0.45), { threshold: [0, 0.45, 1] }); io.observe(hz); heroIO = io; } }
-    const rooms = [lazy($('#ascene'), () => startRoom('ascene', { salon: SALON_IDS[0], noArrows: true, onLit: atLit }))];
+    const rooms = [lazy($('#ascene'), () => startRoom('ascene', { salon: SALON_IDS[0], noArrows: true, onLit: atLit, curate: true }))];
     /* Atölye: oklar ve sekmeler salon değiştirir. Salon adı başlıkta yön duyarlı kayarak değişir; askıdaki parçalar sırayla asılır. */
     let atI = 0;
     const setSalon = (n, dir = 1) => {
@@ -1345,7 +1348,9 @@
         level.clear(); hov = 'ghost'; litId = undefined; scene.classList.toggle('day', mode() === 'light'); once(); return;
       }
       if (id && TONE[id] && id !== salonId && !opts.hero) { if (bg && W) { prevBg = bg; fadeAt = performance.now(); } salonId = id; markSalon(); }
-      const list = opts.list || salonList(id);
+      let list = opts.list || salonList(id);
+      // ana sayfa atölyesi: aynı modelin renkleri tek askıda (ilk renk), en çok 6 parça (mobilde 8); tamamı "Salonun tümü" bağlantısında
+      if (opts.curate) { const seen = new Set(); list = list.filter((p) => !p.vgroup || (!seen.has(p.vgroup) && seen.add(p.vgroup))).slice(0, innerWidth <= 600 ? 8 : 6); }
       rail.hidden = !list.some((p) => !PED.includes(p.type) || p.images.length);
       rack.innerHTML = list.length ? list.map((p) => `<a class="piece${pieceCls(p)}" href="${href('p/' + p.slug)}" data-id="${esc(p.id)}"><span class="art">${art(p)}</span><span class="tag"><b>${esc(L(p, 'name'))}</b><small>${SHOW() ? (NOPRICE() ? esc(L(p, 'mat')) : price(p.price_eur)) : stockOf(p) ? price(p.price_eur) : t('stockNo')}</small></span></a>`).join('') : `<p class="empty">${t('emptySalon')}</p>`;
       rack.scrollLeft = 0; level.clear(); hov = null; litId = undefined; rack.classList.remove('focus'); requestAnimationFrame(syncArrows);
