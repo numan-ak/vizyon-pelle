@@ -526,26 +526,27 @@
     const featured = [...C.products.filter((p) => p.is_new), ...C.products.filter((p) => !p.is_new)].slice(0, 10);
     const oc = occ(), occPicks = occPicksOf();
     // salon kutusu: o salona gerçekten uyan fotoğraflı ürün (deri galerisinde deri, aksesuarda etol/şapka/çanta); yoksa çizim
-    const fake = (type, texture, color) => ({ id: '', type, texture, color, images: [], thumbs: [], i18n: {} });
+    // yönetimden seçilen vitrin görseli (stok fotoğraf) ürün gibi davranır: tek fotoğraf, küçük sürümüyle
+    const decoP = (g, k) => { const f = (S().decor?.[g] || {})[k]; return f ? { id: '', type: 'coat', texture: 'fur', color: '#6b4a36', images: [f], thumbs: [f.replace(/\.(webp|jpg|png)$/, '-s.$1')], i18n: {} } : null; };
     const photoFirst = (a) => a.find((p) => p.images.length && !isCut(p.images[0])) || a.find((p) => p.images.length) || a[0];
     const inS = (id, ok) => C.products.filter((p) => inSalon(p, id) && ok(p));
     const salonRep = {
-      mink: photoFirst(inS('mink', (p) => p.texture !== 'leather')) || fake('coat', 'fur', '#4a3a30'),
-      leather: photoFirst(inS('leather', (p) => p.texture === 'leather')) || fake('jacket', 'leather', '#3a2a20'),
-      accessories: photoFirst(inS('accessories', (p) => PED.includes(p.type) || p.type === 'stole')) || fake('stole', 'fur', '#8a6a4f'),
-      new: photoFirst(inS('new', () => true)) || fake('jacket', 'fur', '#6b4a36'),
+      mink: decoP('salon', 'mink') || photoFirst(inS('mink', (p) => p.texture !== 'leather')) || null,
+      leather: decoP('salon', 'leather') || photoFirst(inS('leather', (p) => p.texture === 'leather')) || null,
+      accessories: decoP('salon', 'accessories') || photoFirst(inS('accessories', (p) => PED.includes(p.type) || p.type === 'stole')) || null,
+      new: decoP('salon', 'new') || photoFirst(inS('new', () => true)) || null,
     };
     // malzeme kartı: yalnız o malzemeden ürün (malzeme ya da ad alanında geçen); dekupe öncelikli; hiç yoksa o malzemenin çizimi
     const matText = (p) => `${p.i18n.tr?.mat || ''} ${p.i18n.en?.mat || ''} ${p.i18n.tr?.name || p.tr_name || ''}`;
     const matRep = (rx, tex, used) => { const m = C.products.filter((p) => !used.includes(p) && (tex !== 'leather' || p.texture === 'leather') && rx.test(matText(p))); return m.find((p) => p.images.length && isCut(p.images[0])) || m.find((p) => p.images.length) || m[0] || null; };
     const mUsed = [], mPick = (rx, tex, fb) => { const p = matRep(rx, tex, mUsed); if (!p) return fb; mUsed.push(p); return p; };
     const mats = [
-      ['mink', mPick(/vizon|mink/i, 'fur', fake('coat', 'fur', '#4a3a30')), href('salon/mink')],
-      ['fox', mPick(/tilki|fox/i, 'fur', fake('jacket', 'fur', '#b8743f')), href('shop') + '?q=' + encodeURIComponent(t('mat_fox_t'))],
-      ['leather', mPick(/kuzu|deri|nappa|süet|leather|suede/i, 'leather', fake('jacket', 'leather', '#3a2a20')), href('salon/leather')],
+      ['mink', decoP('mat', 'mink') || mPick(/vizon|mink/i, 'fur', null), href('salon/mink')],
+      ['fox', decoP('mat', 'fox') || mPick(/tilki|fox/i, 'fur', null), href('shop') + '?q=' + encodeURIComponent(t('mat_fox_t'))],
+      ['leather', decoP('mat', 'leather') || mPick(/kuzu|deri|nappa|süet|leather|suede/i, 'leather', null), href('salon/leather')],
     ];
     const trust = SHOW() ? [['shT1', 'shP1'], ['shT2', 'shP2'], ['shT3', 'shP3'], ['shT4', 'shP4']] : [['trust1t', 'trust1p'], ddp() ? ['trust2t', 'trust2p'] : ['trust2tb', 'trust2pb'], ['trust3t', 'trust3p'], ['trust4t', 'trust4p']];
-    const media = (p) => (p.images[0] ? (isCut(p.images[0]) ? art(p) : `<img class="full" src="/uploads/${esc(thumb(p, 0))}" alt="" loading="lazy" decoding="async">`) : drawing(p));
+    const media = (p) => (p && p.images[0] ? (isCut(p.images[0]) ? art(p) : `<img class="full" src="/uploads/${esc(thumb(p, 0))}" alt="" loading="lazy" decoding="async">`) : ''); // çizim yok: görsel yoksa boş zemin
     const st = S().store;
     // 1. hero: 360° dönen askı vitrini (admin > ürün > "Ana vitrinde"); yetmezse yeni ve diğer parçalarla tamamlanır
     // dönen vitrin askısında yalnız dekupe (arka planı temizlenmiş) parçalar; hiç yoksa eski davranış
@@ -590,7 +591,7 @@
         <div class="carousel" id="car">${featured.map(cardHtml).join('')}</div></div></section>
       <section class="atelier" id="atelier" aria-labelledby="atH"><div class="band athead"><div class="wrap athrow"><div class="attl"><p class="caps eb">${t('heroCta2')} <span class="atno" aria-hidden="true"><b id="atNo">01</b> / ${String(SALON_IDS.length).padStart(2, '0')}</span></p><h2 id="atH" class="atname" aria-live="polite"><span>${esc(salonName(SALON_IDS[0]))}</span></h2><p id="atNote">${esc(salonNote(SALON_IDS[0]))}</p></div>
         <div class="atnav"><div class="tabs" role="group" aria-label="${esc(t('salons'))}">${SALON_IDS.map((id, i) => `<button type="button" data-s="${id}" aria-pressed="${i === 0}">${esc(salonName(id))}</button>`).join('')}</div><div class="atarr"><button type="button" class="atb" data-d="-1" aria-label="${esc(t('prev'))}">${arrowSvg('M15 5l-7 7 7 7')}</button><button type="button" class="atb" data-d="1" aria-label="${esc(t('next'))}">${arrowSvg('M9 5l7 7-7 7')}</button></div></div></div></div>
-        ${sceneHtml('ascene')}<div class="atfoot"><p class="atpos" aria-hidden="true"><b id="atPos">01</b><i><s id="atBar"></s></i><span id="atTot">01</span></p><a class="atall" id="atAll" href="${href('salon/' + SALON_IDS[0])}"><span>${t('salonAll')}</span><small id="atCnt">${counts[SALON_IDS[0]]}</small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div></section>
+        <div class="at2" id="at2"></div><div class="atfoot"><p class="atpos" aria-hidden="true"><b id="atPos">01</b><i><s id="atBar"></s></i><span id="atTot">01</span></p><a class="atall" id="atAll" href="${href('salon/' + SALON_IDS[0])}"><span>${t('salonAll')}</span><small id="atCnt">${counts[SALON_IDS[0]]}</small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div></section>
       <section class="tale" id="tale" aria-labelledby="taleH"><div class="tstick"><canvas aria-hidden="true"></canvas>
         <div class="ttxt"><p class="caps eb">${t('taleEb')}</p><h2 id="taleH">${t('taleH')}</h2>
           <ol class="tsteps">${[1, 2, 3, 4].map((i) => `<li class="tstep${i === 1 ? ' on' : ''}"><span>0${i}</span><div><h3>${t('tale' + i + 't')}</h3><p>${t('tale' + i + 'p')}</p></div></li>`).join('')}</ol>
@@ -622,7 +623,7 @@
     const atLit = (i, n, sid) => { if (i < 0) return; const p2 = (x) => String(x).padStart(2, '0'); $('#atPos').textContent = p2(i + 1); $('#atTot').textContent = p2(n); $('#atBar').style.transform = `scaleX(${n > 1 ? (i + 1) / n : 1})`; if (sid) { $('#atAll').href = href('salon/' + sid); $('#atCnt').textContent = counts[sid] ?? n; } };
     let heroIO = null;
     { const hz = $('.heroes'); if (hz) { const io = new IntersectionObserver(([en]) => document.body.classList.toggle('hero-in', en.intersectionRatio > 0.45), { threshold: [0, 0.45, 1] }); io.observe(hz); heroIO = io; } }
-    const rooms = [lazy($('#ascene'), () => startRoom('ascene', { salon: SALON_IDS[0], noArrows: true, onLit: atLit, curate: true }))];
+    const rooms = [atelierRoom($('#at2'), atLit)]; rooms[0].show(SALON_IDS[0]);
     /* Atölye: oklar ve sekmeler salon değiştirir. Salon adı başlıkta yön duyarlı kayarak değişir; askıdaki parçalar sırayla asılır. */
     let atI = 0;
     const setSalon = (n, dir = 1) => {
@@ -838,6 +839,26 @@
   }
 
   // Ağır bir bileşeni ekrana 600px yaklaşınca kurar; o zamana kadar show() çağrılarını saklar.
+  /* Atölye (ana sayfa "Atölyeye adım atın" ve salon sayfaları): çizim yok. Önde pirinç ray ve askıda dekupe parçalar,
+     arkada butik fotoğrafı (yönetimden seçilir, bulanık); altında mankenli fotoğraflar ayrı şerit. Aynı modelin renkleri şeritte tek kart. */
+  function atelierRoom(host, onShow) {
+    const small = (f) => String(f).replace(/\.(webp|jpg|png)$/, '-s.$1');
+    const tag = (p) => `<span class="attag"><b>${esc(L(p, 'name'))}</b><small>${NOPRICE() ? esc(L(p, 'mat')) : price(p.price_eur)}</small></span>`;
+    function show(id) {
+      const D = S().decor || {}, bg = D.atelier?.bg, list = salonList(id);
+      const cuts = list.filter((p) => p.images.length && isCut(p.images[0]));
+      const seen = new Set(), photos = list.filter((p) => p.images.length && !isCut(p.images[0]) && (!p.vgroup || (!seen.has(p.vgroup) && seen.add(p.vgroup))));
+      const deco = (D.salon || {})[id], st = S().store;
+      host.innerHTML = `${cuts.length ? `<div class="atstage${bg ? ' hasbg' : ''}"${bg ? ` style="--atbg:url('/uploads/${esc(small(bg))}')"` : ''}>
+          <div class="atrack">${cuts.map((p, i) => `<a class="atp" style="--i:${i}" href="${href('p/' + p.slug)}"><span class="atfig">${art(p, 0, L(p, 'name'))}</span>${tag(p)}</a>`).join('')}</div></div>` : ''}
+        ${photos.length ? `<div class="atlook${cuts.length ? '' : ' solo'}"><div class="atlh"><p class="caps eb">${t('atLook')}</p><span class="caps">${esc(t('srCount', { n: photos.length }))}</span></div>
+          <div class="atlrow">${photos.slice(0, 12).map((p, i) => `<a class="atl" style="--i:${i}" href="${href('p/' + p.slug)}"><span class="atli"><img src="/uploads/${esc(thumb(p, 0))}" alt="${esc(L(p, 'name'))}" loading="lazy" decoding="async"></span>${tag(p)}${variantsOf(p).length > 1 ? `<span class="atv">${esc(t('nColors', { n: variantsOf(p).length }))}</span>` : ''}</a>`).join('')}</div></div>` : ''}
+        ${!cuts.length && !photos.length ? `<div class="atempty${deco ? ' hasbg' : ''}"${deco ? ` style="--atbg:url('/uploads/${esc(deco)}')"` : ''}><div><p>${t('atSoon')}</p><a class="btn light" href="https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">${waIcon}<span>${t('inquire')}</span></a></div></div>` : ''}`;
+      onShow?.(0, list.length, id);
+      host.classList.remove('enter'); void host.offsetWidth; host.classList.add('enter');
+    }
+    return { show, stop() {} };
+  }
   function lazy(el, make, margin = '600px 0px') {
     let inst = null, pend = null, dead = false;
     const io = new IntersectionObserver(([en]) => { if (en.isIntersecting && en.intersectionRatio > 0 && !inst && !dead) { io.disconnect(); inst = make(); if (pend) inst.show?.(pend); } }, { rootMargin: margin, threshold: [0, 0.01] }); // yalnızca kenara değen (yan slayttaki) öğe başlatılmaz
@@ -958,9 +979,10 @@
     const si = SALON_IDS.indexOf(sid), prevS = SALON_IDS[(si - 1 + SALON_IDS.length) % SALON_IDS.length], nextS = SALON_IDS[(si + 1) % SALON_IDS.length];
     V.innerHTML = `<div class="sfull"><header class="phead sph"><p class="caps eb">${t('salonsH')} <span class="atno"><b>${String(si + 1).padStart(2, '0')}</b> / ${String(SALON_IDS.length).padStart(2, '0')}</span></p>
       <div class="sptitle"><a class="atb" href="${href('salon/' + prevS)}" aria-label="${esc(t('prevHero', { name: salonName(prevS) }))}">${arrowSvg('M15 5l-7 7 7 7')}</a><h1>${esc(salonName(sid))}</h1><a class="atb" href="${href('salon/' + nextS)}" aria-label="${esc(t('nextHero', { name: salonName(nextS) }))}">${arrowSvg('M9 5l7 7-7 7')}</a></div>
-      <p>${esc(salonNote(sid))} ${t('hint')}</p></header>${sceneHtml('sscene')}</div>
+      <p>${esc(salonNote(sid))}</p></header><div class="at2 atfull" id="sat"></div></div>
       <section class="band"><div class="wrap"><div class="shead"><h2>${t('allPieces')}</h2><span class="caps muted">${t('pieces', { n: list.length })}</span></div><div class="grid">${list.map(cardHtml).join('') || `<p class="empty">${t('emptySalon')}</p>`}</div></div></section>`;
-    return startRoom('sscene', { salon: sid, noArrows: true }).stop;
+    atelierRoom($('#sat')).show(sid);
+    return null;
   }
 
   /* ---------- site içi arama ----------

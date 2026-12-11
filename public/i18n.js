@@ -646,6 +646,8 @@ window.VP_FAQ = {"tr": [{"k": "made", "shop": false, "q": "Parçalarınız nered
 (() => {
   const U = window.VP_UI;
   const add = (k, tr, en, hr, ro) => { U[k] = { tr, en, hr, ro }; };
+  add('atLook', 'Manken üzerinde', 'On the model', 'Na modelu', 'Pe model');
+  add('atSoon', 'Bu salonun yeni parçaları atölyede hazırlanıyor. Neler geldiğini WhatsApp\'tan sorun.', 'New pieces for this salon are being made in the atelier. Ask us on WhatsApp what has arrived.', 'Novi komadi za ovaj salon izrađuju se u atelijeru. Pitajte nas na WhatsAppu što je stiglo.', 'Piesele noi pentru acest salon se lucrează în atelier. Întrebați-ne pe WhatsApp ce a sosit.');
   add('favH', 'Favorilerim', 'My favourites', 'Moji favoriti', 'Favoritele mele');
   add('favAdd', 'Favorilere ekle', 'Add to favourites', 'Dodaj u favorite', 'Adaugă la favorite');
   add('favRemove', 'Favorilerden çıkar', 'Remove from favourites', 'Ukloni iz favorita', 'Elimină din favorite');

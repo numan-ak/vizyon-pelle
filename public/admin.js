@@ -401,7 +401,7 @@
       const sList = (id) => { const o = (D.salonOrder || {})[id] || [], ix = new Map(o.map((k, i) => [k, i])); return D.products.filter((p) => inS(p, id)).map((p, i) => [p, ix.has(String(p.id)) ? ix.get(String(p.id)) : 1e4 + i]).sort((a, b) => a[1] - b[1]).map((x) => x[0]); };
       return `<div class="ahead"><h1 class="ah">Vitrin düzeni</h1><a class="btn ghost" href="/" target="_blank" rel="noopener">Mağazada gör</a></div><p class="muted" style="margin-top:-8px">Askıdaki sırayı oklarla değiştirin (her salonun sırası ayrıdır); asıl salonu değiştirmek için listeden seçin. Bir ürünü başka salonlarda da göstermek için salonun altındaki "Bu salona ürün ekle" listesini kullanın. Değişiklik hemen kaydedilir.</p>
       <div class="vit">${Object.entries(SALON_TR).map(([id, n]) => { const l = sList(id), rest = D.products.filter((p) => !inS(p, id)); return `<section><h2 style="font-size:22px;margin-bottom:8px">${n} <small class="muted" style="font-size:14px">${l.length} ürün</small></h2><ol>${l.map((p, i) => { const extra = p.salon !== id; return `<li${extra ? ' class="vextra"' : ''}><span class="mini">${art(p)}</span><span>${esc(p.tr_name)}${p.active ? '' : ' <small class="muted">(gizli)</small>'}${extra ? `<br><small class="muted">Ek salon · asıl: ${esc(SALON_TR[p.salon] || '')}</small>` : ''}</span><button class="ibtn" type="button" data-mv="-1" data-sid="${id}" data-id="${esc(p.id)}" aria-label="Yukarı" ${i === 0 ? 'disabled' : ''}>↑</button><button class="ibtn" type="button" data-mv="1" data-sid="${id}" data-id="${esc(p.id)}" aria-label="Aşağı" ${i === l.length - 1 ? 'disabled' : ''}>↓</button>${extra ? `<button class="btn ghost sm" type="button" data-unx="${esc(p.id)}" data-sid="${id}" title="Yalnızca bu salondan kaldırır; ürün asıl salonunda kalır">Çıkar</button>` : `<select data-sal="${esc(p.id)}" aria-label="Asıl salon">${Object.entries(SALON_TR).map(([k, v]) => `<option value="${k}" ${k === p.salon ? 'selected' : ''}>${v.split(' ')[0]}</option>`).join('')}</select>`}</li>`; }).join('') || '<li class="muted">Boş salon</li>'}</ol>
-        ${rest.length ? `<select class="vadd" data-addto="${id}" aria-label="${esc(n)} salonuna ürün ekle"><option value="">+ Bu salona ürün ekle…</option>${rest.map((p) => `<option value="${esc(p.id)}">${esc(p.tr_name)} (${esc(SALON_TR[p.salon] || '')})${p.active ? '' : ' — gizli'}</option>`).join('')}</select>` : ''}</section>`; }).join('')}</div>`;
+        ${rest.length ? `<select class="vadd" data-addto="${id}" aria-label="${esc(n)} salonuna ürün ekle"><option value="">+ Bu salona ürün ekle…</option>${rest.map((p) => `<option value="${esc(p.id)}">${esc(p.tr_name)} (${esc(SALON_TR[p.salon] || '')})${p.active ? '' : ' — gizli'}</option>`).join('')}</select>` : ''}</section>`; }).join('')}</div>${decorHtml()}`;
     },
     instagram() {
       const g = IG || { connected: false, posts: [] }, drafts = g.posts.filter((x) => x.product && !x.product.active).length;
@@ -732,6 +732,23 @@
       fr.onerror = rej; fr.readAsDataURL(file);
     });
   }
+  /* Vitrin görselleri: salon kutuları, malzeme kartları ve atölye arka planı. Kendi fotoğrafınızı yükleyin ya da
+     unsplash.com'dan ücretsiz bir fotoğrafın adresini yapıştırın (Unsplash Lisansı: ticari kullanım serbest, kaynak göstermek gerekmez). */
+  const DECOR_SLOTS = [['salon', 'mink', 'Kürk Salonu kutusu'], ['salon', 'leather', 'Deri Galerisi kutusu'], ['salon', 'accessories', 'Aksesuarlar kutusu'], ['salon', 'new', 'Yeni Sezon kutusu'], ['mat', 'mink', 'Malzeme: Vizon'], ['mat', 'fox', 'Malzeme: Tilki'], ['mat', 'leather', 'Malzeme: Kuzu deri'], ['atelier', 'bg', 'Atölye arka planı']];
+  const decorHtml = () => { const d = D.settings?.decor || {}; return `<section class="sec" style="margin-top:28px"><h2>Vitrin görselleri</h2><p class="note" style="margin:-4px 0 14px">Ana sayfadaki salon kutuları, malzeme kartları ve atölye arka planı. Boş bırakılırsa ürün fotoğrafı kullanılır. Kendi fotoğrafınızı yükleyin ya da unsplash.com'dan ücretsiz bir fotoğrafa sağ tıklayıp "Resim adresini kopyala" ile aldığınız adresi yapıştırın.</p>
+    <div class="dgrid">${DECOR_SLOTS.map(([g, k, n]) => { const f = d[g]?.[k]; return `<div class="dslot"><span class="dimg">${f ? `<img src="/uploads/${esc(f.replace(/\\.(webp|jpg|png)$/, '-s.$1'))}" alt="" onerror="this.src='/uploads/${esc(f)}'">` : '<span class="muted">Ürün fotoğrafı</span>'}</span><b>${esc(n)}</b>
+      <div class="drow"><label class="btn ghost sm">Yükle<input type="file" accept="image/*" hidden data-dfile="${g}.${k}"></label><button type="button" class="btn ghost sm" data-durl="${g}.${k}">Unsplash adresi</button>${f ? `<button type="button" class="lnk" data-dclear="${g}.${k}">Kaldır</button>` : ''}</div></div>`; }).join('')}</div></section>`; };
+  const decorSet = async (gk, file) => { const [g, k] = gk.split('.'); const r = await api('/api/admin/decor', { method: 'PUT', body: JSON.stringify({ [g]: { [k]: file } }) }); D.settings = { ...(D.settings || {}), decor: r.decor }; toast(file ? 'Görsel kaydedildi.' : 'Görsel kaldırıldı.'); draw(); };
+  const bindDecor = () => {
+    const m = $('#amain'); if (!m || m.dataset.decor) return; m.dataset.decor = '1';
+    m.addEventListener('change', async (e) => { const i = e.target.closest('[data-dfile]'); if (!i || !i.files[0]) return; toast('Yükleniyor…'); try { const r = await uploadPhoto(i.files[0]); await decorSet(i.dataset.dfile, r.file); } catch (ex) { toast(ex.message || 'Yüklenemedi'); } });
+    m.addEventListener('click', async (e) => {
+      const u = e.target.closest('[data-durl]'), c = e.target.closest('[data-dclear]');
+      if (c) { await decorSet(c.dataset.dclear, null); return; }
+      if (!u) return; const url = (window.prompt('images.unsplash.com/photo-… ile başlayan resim adresini yapıştırın:') || '').trim(); if (!url) return;
+      toast('İndiriliyor…'); try { const r = await api('/api/admin/import-image', { method: 'POST', body: JSON.stringify({ url }) }); await decorSet(u.dataset.durl, r.file); } catch (ex) { toast(ex.message || 'İndirilemedi'); }
+    });
+  };
   const uploadPhoto = async (f) => { const x = await resize(f, 1600, 640); return api('/api/admin/upload', { method: 'POST', body: JSON.stringify(x.small && x.small.slice(5, 15) === x.dataUrl.slice(5, 15) ? x : { dataUrl: x.dataUrl }) }); };
   /* ---------- Ürün fotoğrafı: otomatik dekupe + WEBP + standart tuval; profesyonel düzenleyici (editor.js) ----------
      Varsayılan "Akıllı otomatik": şeffaf PNG ise olduğu gibi alınır; değilse dekupe servisi (Photoroom / remove.bg) bağlıysa arka plan
@@ -1064,6 +1081,7 @@
       f.onclick = (e) => { const b = e.target.closest('[id^="otx_"]'); if (!b) return; const id = b.id.slice(4); txInputs(b, [['banner', (l) => `o_${id}_b_${l}`], ['heroTitle', (l) => `o_${id}_ht_${l}`], ['heroText', (l) => `o_${id}_hp_${l}`]], 'seasonal theme texts of a luxury fur boutique: announcement bar, homepage headline and subtitle'); };
     },
     vitrin() {
+      bindDecor();
       const inS = (p, id) => p.salon === id || (p.also || []).includes(id);
       const sList = (id) => { const o = (D.salonOrder || {})[id] || [], ix = new Map(o.map((k, i) => [k, i])); return D.products.filter((p) => inS(p, id)).map((p, i) => [p, ix.has(String(p.id)) ? ix.get(String(p.id)) : 1e4 + i]).sort((a, b) => a[1] - b[1]).map((x) => x[0]); };
       const hiddenNote = (p) => (p.active ? '' : ' Not: ürün gizli, mağazada görünmesi için Ürünler sayfasından yayına alın.');
