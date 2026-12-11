@@ -2481,3 +2481,78 @@ body.ul-on::after{content:"";position:absolute;left:0;right:0;top:var(--sy,0px);
 .ssr img{display:block;max-width:100%;height:auto;margin:10px 0}
 html.js #view>.ssr{visibility:hidden;animation:ssrshow 0s 3s forwards}
 @keyframes ssrshow{to{visibility:visible}}
+/* v82: beyaz stüdyo zeminli (dekupe olmayan) fotoğraflar: galeri ve küçük resimlerde zemin beyaz → "beyaz kutu" görünmez */
+.gmain:has(>img){background:#fff;padding:0}
+.gmain>img{width:100%;height:100%;object-fit:contain}
+.thumbs button:has(>img){background:#fff}
+.card .ca:has(>img.full){background:#fff}
+/* v83: ürün galerisi kaydırmalı şerit (mobilde parmakla geçiş, sayaç ve çizgi göstergesi; masaüstünde oklar + küçük resimler)
+   ve tam ekran görüntüleyici (kaydırma, çift dokunuşla / tıklamayla yakınlaştırma, yakınken gezinme) */
+.gal{position:relative;min-width:0}
+.gtrack{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;outline:0;touch-action:pan-x pan-y}
+.gtrack::-webkit-scrollbar{display:none}
+.gtrack>.gmain{flex:0 0 100%;width:100%!important;max-width:none;max-height:none!important;margin:0!important;scroll-snap-align:start;scroll-snap-stop:always}
+.gal .gmain:has(.cutfig),.gal .gmain:has(>svg){background:radial-gradient(ellipse 50% 60% at 50% 0,var(--spot),transparent 70%),var(--stone)}
+.garr{position:absolute;top:calc(50% - 22px);z-index:2;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(255,255,255,.86);color:#16110e;box-shadow:0 2px 14px rgba(0,0,0,.12);cursor:pointer;transition:opacity .3s,background .3s}
+.garr svg{width:20px;height:20px}
+.garr:hover{background:#fff}
+.garr[hidden]{display:none}
+.gal .gprev{left:12px}.gal .gnext{right:12px}
+.gal.multi .gtrack~.garr{top:calc((100% - 92px) / 2 - 22px)}
+.gcount{position:absolute;z-index:2;margin:0;font-size:11px;letter-spacing:.12em;padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.86);color:#16110e;pointer-events:none;display:none}
+.gcount b{font-weight:600}
+.gdots{display:none}
+@media(min-width:861px){
+  .pp .gtrack{max-height:calc(var(--vh,100vh) - var(--mh) - 48px);width:min(100%,calc((var(--vh,100vh) - var(--mh) - 48px) * .8));margin-inline:auto}
+  .pp .gtrack>.gmain{aspect-ratio:4/5}
+  .gal .garr{opacity:0}.gal:hover .garr,.gal .garr:focus-visible{opacity:1}
+  .gal .gprev{left:calc((100% - min(100%,calc((var(--vh,100vh) - var(--mh) - 48px) * .8))) / 2 + 12px)}
+  .gal .gnext{right:calc((100% - min(100%,calc((var(--vh,100vh) - var(--mh) - 48px) * .8))) / 2 + 12px)}
+}
+@media(max-width:860px){
+  .pp>.gal{margin-inline:calc(-1 * max(4vw,16px));margin-top:-6px}
+  .pp .gtrack>.gmain{aspect-ratio:2/3;max-height:80svh!important;padding:0}
+  .pp .gtrack>.gmain:has(.cutfig),.pp .gtrack>.gmain:has(>svg){padding-top:28px}
+  .gal .thumbs,.gal .garr{display:none}
+  .gal.multi .gcount{display:block;right:12px;bottom:18px}
+  .gal.multi .gdots{display:flex;gap:4px;position:absolute;left:16px;right:84px;bottom:28px;z-index:2;pointer-events:none}
+  .gdots i{flex:1;height:2px;border-radius:2px;background:rgba(22,17,14,.18);transition:background .3s}
+  .gdots i.on{background:rgba(22,17,14,.75)}
+  :root[data-mode=dark] .gdots i{background:rgba(255,255,255,.25)}:root[data-mode=dark] .gdots i.on{background:rgba(255,255,255,.85)}
+  .gmain::after{display:none}
+}
+/* tam ekran görüntüleyici */
+.zoom.zgal{padding:0;display:block;background:#fff;color:#16110e}
+:root[data-mode=dark] .zoom.zgal{background:#0d0b0a;color:#f3ede6}
+.zoom.zgal #zBody{width:100%;height:100%;display:block;position:relative}
+.ztrack{display:flex;width:100%;height:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior:contain}
+.ztrack::-webkit-scrollbar{display:none}
+.ztrack.lock{overflow-x:hidden;scroll-snap-type:none}
+.zslide{flex:0 0 100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:zoom-in;touch-action:pan-x pan-y pinch-zoom}
+.zslide img,.zslide svg,.zslide .cutfig{height:100%;width:auto;max-width:100%;object-fit:contain;user-select:none;-webkit-user-drag:none}
+.zslide .cutfig{position:relative;aspect-ratio:4/5}
+.zslide .cutfig img{position:absolute;inset:0;width:100%;height:100%}
+.zslide.zin{overflow:auto;display:block;cursor:grab;scrollbar-width:none;touch-action:pan-x pan-y}
+.zslide.zin::-webkit-scrollbar{display:none}
+.zslide.zin img{height:240%;width:auto;max-width:none;display:block;margin:0 auto}
+.zslide.zin:active{cursor:grabbing}
+.zoom.zgal .x{z-index:3;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.86);color:#16110e;font-size:26px;line-height:1;top:max(12px,env(safe-area-inset-top));right:12px;box-shadow:0 2px 14px rgba(0,0,0,.1)}
+.zoom.zgal .zprev{left:16px}.zoom.zgal .znext{right:16px}
+.zcount{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;font-size:12px;letter-spacing:.14em;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.86);color:#16110e;z-index:2}
+.zhint{position:absolute;left:0;right:0;top:max(24px,calc(env(safe-area-inset-top) + 14px));text-align:center;margin:0;font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.55;pointer-events:none;animation:zh 3.5s forwards}
+@keyframes zh{0%,70%{opacity:.55}100%{opacity:0}}
+@media(max-width:860px){.zoom.zgal .garr{display:none}}
+body.zoom-on{overflow:hidden}
+body.zoom-on .sbuy,body.zoom-on .floats{visibility:hidden}
+@media(max-width:860px){
+  body.on-pp .floats{display:none}
+  .gal.multi .gcount{top:14px;bottom:auto;right:14px}
+  .gal.multi .gdots{right:16px;bottom:16px}
+}
+/* v83: dokunmatikte kart içi fotoğraf kaydırma */
+.card .ca .cswipe{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;background:#fff}
+.card .ca .cswipe::-webkit-scrollbar{display:none}
+.card .ca .cswipe img.full{position:relative!important;inset:auto;flex:0 0 100%;width:100%;height:100%;padding:0;object-fit:cover;object-position:50% 30%;scroll-snap-align:start;scroll-snap-stop:always;transform:none!important}
+.card .ca .cdots{position:absolute;left:10px;right:10px;bottom:8px;display:flex;gap:3px;z-index:2;pointer-events:none}
+.card .ca .cdots i{flex:1;height:2px;border-radius:2px;background:rgba(22,17,14,.16)}
+.card .ca .cdots i.on{background:rgba(22,17,14,.7)}

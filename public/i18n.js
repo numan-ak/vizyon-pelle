@@ -484,6 +484,8 @@ window.VP_LANGS = { tr: { name: 'Türkçe', locale: 'tr-TR', cur: 'TRY' }, ...wi
   add('notifyBad', 'Lütfen geçerli bir e-posta adresi yazın.', 'Please enter a valid email address.', 'Upišite valjanu adresu e-pošte.', 'Introduceți o adresă de e-mail validă.');
   add('soldOutShort', 'tükendi', 'sold out', 'rasprodano', 'epuizat');
   add('inBag', 'Sepette', 'In your bag', 'U košarici', 'În coș');
+  add('zoomHintT', 'Yakınlaştırmak için iki kez dokunun', 'Double-tap to zoom', 'Dvaput dodirnite za uvećanje', 'Atingeți de două ori pentru a mări');
+  add('zoomHintC', 'Yakınlaştırmak için tıklayın', 'Click to zoom', 'Kliknite za uvećanje', 'Faceți clic pentru a mări');
   add('homeH1', 'Vizyon Pelle — İstanbul kürk mağazası', 'Vizyon Pelle — fur boutique in Istanbul', 'Vizyon Pelle — butik krzna u Istanbulu', 'Vizyon Pelle — magazin de blănuri din Istanbul');
   add('hoursH', 'Çalışma saatleri', 'Opening hours', 'Radno vrijeme', 'Program');
   add('hWk', 'Pzt–Cum', 'Mon–Fri', 'Pon–Pet', 'Lun–Vin');

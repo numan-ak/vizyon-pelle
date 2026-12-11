@@ -15,6 +15,7 @@
   const t = (k, v = {}) => String((UI[k] || {})[lang] ?? (UI[k] || {}).en ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
   const L = (p, f) => p.i18n?.[lang]?.[f] || p.i18n?.en?.[f] || p.i18n?.tr?.[f] || '';
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const chevL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>', chevR = chevL.replace('M15 5l-7 7 7 7', 'M9 5l7 7-7 7');
   const salonName = (id) => (window.VP_SALONS[id]?.[lang] || ['', ''])[0];
   const salonNote = (id) => (window.VP_SALONS[id]?.[lang] || ['', ''])[1];
   const typeName = (ty) => window.VP_TYPES[ty]?.[lang] || '';
@@ -334,6 +335,8 @@
 
   /* ---------- product card ---------- */
   const thumb = (p, i) => (p.thumbs || [])[i] || p.images[i];
+  const TOUCH = matchMedia('(hover:none)').matches;
+  document.addEventListener('scroll', (e) => { const el = e.target; if (!el.classList?.contains('cswipe')) return; const i = Math.round(el.scrollLeft / Math.max(1, el.clientWidth)); el.nextElementSibling?.querySelectorAll('i').forEach((x, k) => x.classList.toggle('on', k === i)); }, { capture: true, passive: true });
   // dekupe (arka planı temizlenmiş, adı "-cut" ile biten) görsel askısıyla ortalanır; normal fotoğraf kartı tam doldurur (isCut: art.js)
   const pieceCls = (p) => (!p.images.length ? '' : isCut(p.images[0]) ? ' cut' : ' photo');
   const priceHtml = (p) => (NOPRICE() ? '' : p.was_eur ? `<s class="was"><span class="vh">${t('wasPrice')}: </span>${price(p.was_eur)}</s> <span class="now">${price(p.price_eur)}</span>` : price(p.price_eur));
@@ -369,7 +372,10 @@
   const colorName = (p) => p.i18n?.[lang]?.color || p.i18n?.tr?.color || '';
   function cardHtml(p) {
     const name = L(p, 'name'), sold = !stockOf(p);
-    const media = p.images.length
+    // dokunmatik ekranda fotoğraflı ürün kartı: fotoğraflar kart içinde parmakla kaydırılır (alt çizgi göstergesi)
+    const swipe = TOUCH && p.images.length > 1 && !isCut(p.images[0]);
+    const media = swipe ? `<span class="cswipe">${p.images.slice(0, 5).map((f, i) => `<img class="full" src="/uploads/${esc(thumb(p, i))}" alt="${i ? '' : esc(name)}" loading="lazy" decoding="async" draggable="false">`).join('')}</span><span class="cdots" aria-hidden="true">${p.images.slice(0, 5).map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</span>`
+      : p.images.length
       ? `${isCut(p.images[0]) ? art(p, 0, name) : `<img class="full" src="/uploads/${esc(thumb(p, 0))}" alt="${esc(name)}" loading="lazy" decoding="async">`}${p.images[1] ? `<img class="alt" src="/uploads/${esc(thumb(p, 1))}" alt="" loading="lazy" decoding="async">` : ''}`
       : drawing(p);
     const tag = SHOW() ? (p.is_new ? t('newTag') : p.custom ? t('customShort') : '') : sold ? t('stockNo') : p.sale_pct ? (lang === 'tr' ? `−%${p.sale_pct}` : `−${p.sale_pct}%`) : p.is_new ? t('newTag') : p.custom ? t('customShort') : '';
@@ -1497,8 +1503,9 @@
     V.innerHTML = `<div class="band" style="padding-top:clamp(24px,3vw,40px)"><div class="wrap">
       <nav class="crumbs" aria-label="Breadcrumb"><a href="${href('shop')}">${t('shopAll')}</a><span aria-hidden="true">/</span><a href="${href('salon/' + p.salon)}">${esc(salonName(p.salon))}</a><span aria-hidden="true">/</span><span aria-current="page">${esc(name)}</span></nav>
       <div class="pp">
-        <div class="gal"><button class="gmain" id="gmain" type="button" aria-label="${esc(t('zoom'))}">${art(p, 0, name, true)}</button>
-          ${multi ? `<div class="thumbs" id="thumbs">${p.images.map((f, i) => `<button type="button" data-i="${i}" aria-current="${i === 0}" aria-label="${i + 1} / ${p.images.length}">${art(p, i, '')}</button>`).join('')}</div>` : ''}</div>
+        <div class="gal${multi ? ' multi' : ''}"><div class="gtrack" id="gmain" tabindex="-1">${(multi ? p.images : [0]).map((_, i) => `<button class="gmain" type="button" data-z="${i}" aria-label="${esc(t('zoom'))}${multi ? ` · ${i + 1} / ${p.images.length}` : ''}">${art(p, i, i ? '' : name, true, i === 0)}</button>`).join('')}</div>
+          ${multi ? `<button type="button" class="garr gprev" aria-label="${t('prev')}" hidden>${chevL}</button><button type="button" class="garr gnext" aria-label="${t('next')}">${chevR}</button><p class="gcount" aria-hidden="true"><b id="gcur">1</b> / ${p.images.length}</p><span class="gdots" aria-hidden="true">${p.images.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</span>
+          <div class="thumbs" id="thumbs">${p.images.map((f, i) => `<button type="button" data-i="${i}" aria-current="${i === 0}" aria-label="${i + 1} / ${p.images.length}">${art(p, i, '')}</button>`).join('')}</div>` : ''}</div>
         <div class="pinfo">
           <p class="caps meta">${esc(typeName(p.type))}${p.is_new ? ` · ${t('newTag')}` : ''}${p.custom ? ` · ${t('customShort')}` : ''}</p>
           <h1>${esc(name)}</h1>
@@ -1576,17 +1583,70 @@
     const pick = (size) => { if (size && p.sizes.some((x) => x.size === size && x.stock > 0)) sel = size; const r = recommend(fitGet(), p.type); $$('.sizes .chip').forEach((x) => { x.setAttribute('aria-pressed', x.dataset.s === sel); x.classList.toggle('rec', !!r && x.dataset.s === r.size); const tg = $('.rtag', x); if (r && x.dataset.s === r.size && !tg) x.insertAdjacentHTML('beforeend', `<span class="rtag">${t('sizeRecFor')}</span>`); if (tg && !(r && x.dataset.s === r.size)) tg.remove(); }); upd(); };
     if ($('.sizes')) $('.sizes').onclick = (e) => { const b = e.target.closest('.chip'); if (!b) return; pick(b.dataset.s); };
     ['#szOpen', '#szOpen2'].forEach((id) => { const b = $(id); if (b) b.onclick = () => sizeSheet(p, pick); });
-    if (multi) $('#thumbs').onclick = (e) => { const b = e.target.closest('[data-i]'); if (!b) return; idx = +b.dataset.i; $('#gmain').innerHTML = art(p, idx, name, true); $$('#thumbs button').forEach((x) => x.setAttribute('aria-current', x === b)); };
-    $('#gmain').onclick = () => openZoom(art(p, idx, name, true));
+    // Galeri: yatay kaydırmalı şerit (mobilde parmakla, masaüstünde oklar / küçük resimler / klavye). Dokununca tam ekran görüntüleyici.
+    const gm = $('#gmain'), gal = gm.parentElement;
+    const goImg = (i, smooth = true) => { i = Math.max(0, Math.min(p.images.length - 1, i)); gm.scrollTo({ left: i * gm.clientWidth, behavior: smooth && !RM ? 'smooth' : 'auto' }); };
+    const syncImg = () => {
+      const i = Math.round(gm.scrollLeft / Math.max(1, gm.clientWidth)); if (i === idx) return; idx = i;
+      $$('#thumbs button').forEach((x, k) => x.setAttribute('aria-current', k === i)); $$('.gdots i', gal).forEach((x, k) => x.classList.toggle('on', k === i));
+      const c = $('#gcur'); if (c) c.textContent = i + 1; const pv = $('.gprev', gal), nx = $('.gnext', gal); if (pv) pv.hidden = i === 0; if (nx) nx.hidden = i === p.images.length - 1;
+      $('#thumbs [aria-current=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    };
+    if (multi) {
+      let raf = 0; gm.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(syncImg); }, { passive: true });
+      $('#thumbs').onclick = (e) => { const b = e.target.closest('[data-i]'); if (b) goImg(+b.dataset.i); };
+      $('.gprev', gal).onclick = () => goImg(idx - 1); $('.gnext', gal).onclick = () => goImg(idx + 1);
+      gal.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); goImg(idx + (e.key === 'ArrowRight' ? 1 : -1)); } });
+      addEventListener('resize', () => goImg(idx, false), { passive: true });
+    }
+    gm.onclick = (e) => { const b = e.target.closest('[data-z]'); if (b) openGallery(p, +b.dataset.z, name); };
     // Galeride imleci takip eden yumuşak ışık: kürkü ışık altında inceler gibi.
-    const gm = $('#gmain');
     gm.onpointermove = (e) => { const r = gm.getBoundingClientRect(); gm.style.setProperty('--gx', `${((e.clientX - r.left) / r.width) * 100}%`); gm.style.setProperty('--gy', `${((e.clientY - r.top) / r.height) * 100}%`); };
     if (morphing) gm.style.viewTransitionName = 'vp-media';
-    return () => { closeSheet(); sbIo?.disconnect(); sb.remove(); document.body.classList.remove('sbuy-on'); };
+    document.body.classList.add('on-pp'); galGo = multi ? goImg : null;
+    return () => { galGo = null; document.body.classList.remove('on-pp'); closeSheet(); sbIo?.disconnect(); sb.remove(); document.body.classList.remove('sbuy-on'); };
   }
+  let galGo = null, zCur = 0, zKey = null; // kapanınca sayfadaki galeri görüntüleyicide bakılan fotoğrafa geçer
   function openZoom(html) { const z = $('#zoom'); $('#zBody').innerHTML = html; z.hidden = false; lastFocus = document.activeElement; $('#zClose').focus(); }
-  function closeZoom() { $('#zoom').hidden = true; $('#zoom').classList.remove('zmap'); lastFocus?.focus?.(); }
-  $('#zClose').onclick = closeZoom; $('#zoom').onclick = (e) => { if (e.target.id === 'zoom') closeZoom(); };
+  function closeZoom() { const back = $('#zoom').classList.contains('zgal') ? galGo : null, bi = zCur; $('#zoom').hidden = true; $('#zoom').classList.remove('zmap', 'zgal'); zKey = null; $('#zBody').innerHTML = ''; document.body.classList.remove('zoom-on'); lastFocus?.focus?.(); if (back) requestAnimationFrame(() => back(bi, false)); }
+  /* Tam ekran ürün görüntüleyici: tüm fotoğraflar yatay kaydırmalı; mobilde çift dokunuş, masaüstünde tıklama ile 2,4× yakınlaştırır,
+     yakınken parmakla / sürükleyerek gezilir. Oklar ve klavye (← → Esc). Fotoğraf yoksa eski tek görsel büyütme. */
+  function openGallery(p, start = 0, name = '') {
+    const n = p.images.length; if (!n) { openZoom(art(p, 0, name, true)); return; }
+    openZoom(`<div class="ztrack" id="ztrack">${p.images.map((_, i) => `<div class="zslide" data-i="${i}">${art(p, i, i === start ? name : '', true, i === start)}</div>`).join('')}</div>
+      ${n > 1 ? `<button type="button" class="garr zprev" aria-label="${t('prev')}">${chevL}</button><button type="button" class="garr znext" aria-label="${t('next')}">${chevR}</button><p class="zcount" aria-live="polite"><b>${start + 1}</b> / ${n}</p>` : ''}
+      <p class="zhint">${t(matchMedia('(pointer:coarse)').matches ? 'zoomHintT' : 'zoomHintC')}</p>`);
+    const z = $('#zoom'), tr = $('#ztrack'); z.classList.add('zgal'); document.body.classList.add('zoom-on');
+    let cur = start;
+    const unzoom = () => { $$('.zslide.zin', tr).forEach((x) => { x.classList.remove('zin'); x.scrollTo(0, 0); }); tr.classList.remove('lock'); };
+    const go = (i) => { i = Math.max(0, Math.min(n - 1, i)); unzoom(); tr.scrollTo({ left: i * tr.clientWidth, behavior: RM ? 'auto' : 'smooth' }); };
+    const sync = () => { const i = Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth)); if (i === cur) return; cur = zCur = i; unzoom(); const b = $('.zcount b', z); if (b) b.textContent = i + 1; const pv = $('.zprev', z), nx = $('.znext', z); if (pv) pv.hidden = i === 0; if (nx) nx.hidden = i === n - 1; };
+    requestAnimationFrame(() => { tr.scrollLeft = start * tr.clientWidth; cur = -1; sync(); });
+    tr.addEventListener('scroll', sync, { passive: true });
+    if (n > 1) { $('.zprev', z).onclick = () => go(cur - 1); $('.znext', z).onclick = () => go(cur + 1); }
+    const zoomAt = (sl, x, y) => {
+      if (sl.classList.contains('zin')) { unzoom(); return; }
+      const r = sl.getBoundingClientRect(), img = $('img', sl); if (!img) return;
+      const ir = img.getBoundingClientRect(), fx = Math.min(1, Math.max(0, (x - ir.left) / ir.width)), fy = Math.min(1, Math.max(0, (y - ir.top) / ir.height));
+      sl.classList.add('zin'); tr.classList.add('lock');
+      requestAnimationFrame(() => sl.scrollTo(sl.scrollWidth * fx - r.width / 2, sl.scrollHeight * fy - r.height / 2));
+    };
+    let lastTap = 0, lastXY = null, ptype = 'mouse';
+    tr.addEventListener('pointerdown', (e) => { ptype = e.pointerType; }, true);
+    tr.onclick = (e) => {
+      const sl = e.target.closest('.zslide'); if (!sl) return;
+      if (ptype === 'mouse') { zoomAt(sl, e.clientX, e.clientY); return; }
+      const now = Date.now(); if (now - lastTap < 320 && lastXY && Math.hypot(e.clientX - lastXY[0], e.clientY - lastXY[1]) < 40) { zoomAt(sl, e.clientX, e.clientY); lastTap = 0; } else { lastTap = now; lastXY = [e.clientX, e.clientY]; }
+    };
+    // masaüstü: yakınken fare ile sürükleyerek gezinme
+    let drag = null;
+    tr.onpointerdown = (e) => { const sl = e.target.closest('.zslide.zin'); if (!sl || e.pointerType !== 'mouse') return; drag = { sl, x: e.clientX, y: e.clientY, l: sl.scrollLeft, t: sl.scrollTop, m: false }; };
+    tr.onpointermove = (e) => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) drag.m = true; drag.sl.scrollTo(drag.l - dx, drag.t - dy); };
+    tr.onpointerup = () => { if (drag?.m) { const s = drag.sl; s.dataset.dragged = '1'; setTimeout(() => delete s.dataset.dragged, 0); } drag = null; };
+    tr.addEventListener('click', (e) => { if (e.target.closest('.zslide')?.dataset.dragged) e.stopImmediatePropagation(); }, true);
+    zKey = (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); go(cur + (e.key === 'ArrowRight' ? 1 : -1)); } };
+  }
+  $('#zClose').onclick = closeZoom; $('#zoom').onclick = (e) => { if (e.target.id === 'zoom' && !$('#zoom').classList.contains('zgal')) closeZoom(); };
 
   /* ---------- bag ---------- */
   /* Sepete ekle: ürün görseli kavis çizerek sepete uçar, arkasından birkaç kürk teli süzülür; varınca sepet sayısı zıplar ve çan çalar. */
@@ -1703,6 +1763,7 @@
     else if (b.dataset.undo !== undefined && undoLine) { cart.splice(Math.min(undoLine.i, cart.length), 0, undoLine.c); undoLine = null; clearTimeout(undoT); saveCart(); openBag(); }
   });
   document.addEventListener('keydown', (e) => {
+    if (zKey && !$('#zoom').hidden) zKey(e);
     if (e.key === 'Escape') { if (!$('#sheet').hidden) closeSheet(); else if (!$('#zoom').hidden) closeZoom(); else if (!$('#menuPanel').hidden) closeMenu(); else closeD(); }
     const box = !$('#sheet').hidden ? '#sheet' : document.body.classList.contains('open') ? '#drawer' : !$('#menuPanel').hidden ? '#menuPanel' : null;
     if (e.key === 'Tab' && box) {
