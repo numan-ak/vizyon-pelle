@@ -416,8 +416,10 @@ function renderStore(req, res, lang, rest, forceStatus) {
   const cat = catalog(OCC_IDS.includes(prev) ? prev : null);
   // ana sayfa: döner askının öndeki parçasının görseli sayfanın en büyük öğesi (LCP); tarayıcı onu JavaScript'i beklemeden indirmeye başlasın
   if (ok && rest.replace(/\/$/, '') === '') {
-    let vit = cat.products.filter((p) => p.featured);
-    if (vit.length < 5) vit = [...vit, ...cat.products.filter((p) => !p.featured && p.is_new), ...cat.products.filter((p) => !p.featured && !p.is_new)];
+    const cutOk = (p) => /-cut(-s)?\.(webp|png)$/i.test(p.images?.[0] || ''); // mağazadaki dönen vitrinle aynı seçim: yalnız dekupe parçalar
+    let vit = cat.products.filter((p) => p.featured && cutOk(p));
+    if (vit.length < 5) vit = [...vit, ...cat.products.filter((p) => !p.featured && cutOk(p))];
+    if (!vit.length) { vit = cat.products.filter((p) => p.featured); if (vit.length < 5) vit = [...vit, ...cat.products.filter((p) => !p.featured && p.is_new), ...cat.products.filter((p) => !p.featured && !p.is_new)]; }
     const p0 = vit[0], f = p0?.images?.[0], t0 = p0?.thumbs?.[0];
     if (f) head += t0 && t0 !== f
       ? `<link rel="preload" as="image" href="/uploads/${esc(t0)}" imagesrcset="/uploads/${esc(t0)} 640w, /uploads/${esc(f)} 1600w" imagesizes="(max-width: 700px) 50vw, 26vw" fetchpriority="high">`
