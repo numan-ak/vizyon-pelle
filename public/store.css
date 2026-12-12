@@ -3646,7 +3646,7 @@ body.hero-in .floats{opacity:0!important;pointer-events:none!important}
 :is(.featsec,.relsec) .card .tg{background:none!important;padding:0!important;left:14px!important;top:14px!important;font:500 9.5px/1 var(--sans)!important;letter-spacing:.22em!important;color:#16110e!important}
 :is(.featsec,.relsec) .card .cfav{background:none!important;box-shadow:none!important;border:0!important;backdrop-filter:none!important}
 :is(.featsec,.relsec) .card .cfav svg{color:#16110e}
-@media(max-width:600px){.floats #toTop{display:none!important}.floats :is(a,button){width:44px!important;height:44px!important}.floats :is(a,button) svg{width:19px!important;height:19px!important}}
+@media(max-width:600px){.floats :is(a,button){width:44px!important;height:44px!important}.floats :is(a,button) svg{width:19px!important;height:19px!important}}
 /* v100 · ürün detayı (masaüstü): büyük, alt alta akan galeri — ilk fotoğraf geniş, diğerleri ikili; bilgi sütunu sabit */
 @media(min-width:1024px){
   .pp{grid-template-columns:minmax(0,1.5fr) minmax(360px,.72fr)!important;gap:clamp(40px,4.6vw,88px)!important}
@@ -3705,3 +3705,70 @@ html body header.top .tools #accBtn,html body header.top .tools #favBtn{justify-
 @media(max-width:600px){header.top .tools{gap:0!important}html body header.top .tools #accBtn,html body header.top .tools #favBtn{width:38px!important}}
 @media(max-width:400px){header.top .logo .lw{font-size:16.5px!important;letter-spacing:.14em!important}}
 @media(max-width:350px){header.top .logo .lw{font-size:15px!important;letter-spacing:.1em!important}}
+/* v103 · MOBİL MENÜ — derli toplu: arama, giriş/favori, koleksiyon satırları, hizmetler, en altta ayarlar */
+@media(max-width:860px){
+  #menuPanel .mbody{display:flex!important;flex-direction:column;gap:0!important;padding:18px 20px calc(40px + env(safe-area-inset-bottom))!important}
+  #menuPanel .msrch{margin:0 0 18px!important}
+  #menuPanel .macc{margin:0 0 22px}
+  #menuPanel .macc a{min-height:46px}
+  #menuPanel .mnav{display:flex;flex-direction:column;border-top:1px solid var(--line);margin:0 0 30px}
+  #menuPanel .mnav a{display:flex!important;align-items:center;justify-content:space-between;width:100%!important;min-height:58px;padding:0 2px;border-bottom:1px solid var(--line);font-size:25px!important;line-height:1.1!important;font-style:normal!important}
+  #menuPanel .mnav a::after{content:'';width:8px;height:8px;border-top:1.2px solid currentColor;border-right:1.2px solid currentColor;transform:rotate(45deg);opacity:.45;margin-right:6px;flex:none}
+  #menuPanel .mnav a:first-child{color:var(--acc)}
+  #menuPanel .mside{display:flex!important;flex-direction:column;gap:0!important;border:0!important;padding:0!important}
+  #menuPanel .mside>p.caps{order:1;margin:0 0 10px!important;font-size:10px;letter-spacing:.22em;color:var(--mute)}
+  #menuPanel #menuService{order:2;display:grid!important;gap:0!important;margin:0 0 28px}
+  #menuPanel #menuService a{display:flex;align-items:center;min-height:44px;font-size:15px;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+  #menuPanel #menuService a.mfav,#menuPanel #menuService a[href$="/account"]{display:none!important}
+  #menuPanel .menuloc{order:3;display:grid!important;grid-template-columns:auto 1fr;align-items:center;gap:12px 16px;padding:18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:0!important}
+  #menuPanel .menuloc>p.caps{margin:0!important;font-size:10px;letter-spacing:.2em;color:var(--mute)}
+  #menuPanel .menuloc .lgrid,#menuPanel .menuloc .cgrid{display:flex!important;gap:6px!important;flex-wrap:wrap;justify-content:flex-end}
+  #menuPanel .menuloc .lgrid button,#menuPanel .menuloc .cgrid button{display:inline-flex!important;align-items:center;justify-content:center;gap:6px;min-width:0;height:34px!important;min-height:34px!important;padding:0 12px!important;border:1px solid var(--line)!important;border-radius:999px!important;background:transparent!important;color:var(--ink)!important;font:500 11px/1 var(--sans)!important;letter-spacing:.08em}
+  #menuPanel .menuloc .lgrid button .lgflag{width:16px;height:11px}
+  #menuPanel .menuloc .cgrid button b{font-weight:500;font-size:12px}
+  #menuPanel .menuloc .cgrid button{flex-direction:row!important}
+  #menuPanel .menuloc :is(.lgrid,.cgrid) button[aria-pressed=true]{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
+  #menuPanel .mmode{order:4;margin:0!important;min-height:56px;border-bottom:1px solid var(--line)!important;border-top:0!important}
+}
+@media(max-width:360px){#menuPanel .menuloc{grid-template-columns:1fr}#menuPanel .menuloc .lgrid,#menuPanel .menuloc .cgrid{justify-content:flex-start}}
+
+/* v103 · MOBİL ÖZEL RANDEVU — tek hizada, basık fotoğraf, derli toplu adımlar */
+@media(max-width:860px){
+  :root:not([data-mode=dark]) .appt2{padding:0 0 52px!important;background:var(--stone)!important}
+  :root:not([data-mode=dark]) .appt2 .a2card{aspect-ratio:4/3!important;max-height:46svh!important}
+  :root:not([data-mode=dark]) .appt2 .a2txt{padding:30px 22px 0!important;text-align:left!important}
+  :root:not([data-mode=dark]) .appt2 h2{font-size:36px!important;margin:6px 0 8px!important}
+  :root:not([data-mode=dark]) .appt2 .a2p{font-size:14.5px;margin:0!important}
+  :root:not([data-mode=dark]) .appt2 .a2steps{margin:22px 0 26px!important}
+  :root:not([data-mode=dark]) .appt2 .a2steps li{grid-template-columns:34px 1fr!important;padding:13px 0!important}
+  :root:not([data-mode=dark]) .appt2 .a2steps strong{font:400 17px/1.3 var(--serif)!important}
+  :root:not([data-mode=dark]) .appt2 .a2cta{display:flex!important;flex-direction:column;align-items:flex-start!important;gap:16px!important}
+  :root:not([data-mode=dark]) .appt2 .a2cta .btn{width:100%;justify-content:center;min-height:52px;border-radius:0!important}
+  :root:not([data-mode=dark]) .appt2 .a2cta .ulink{align-self:flex-start!important;margin:0!important}
+  :root:not([data-mode=dark]) .appt2 .a2live{font-size:9.5px}
+}
+
+/* v103 · MOBİL FOOTER — ortalanmış, ölçülü */
+@media(max-width:860px){
+  .foot.lxf{padding:40px 20px 0!important;text-align:center}
+  .foot.lxf .lxfhelp{gap:16px!important;padding-bottom:28px!important;margin-bottom:6px!important}
+  .foot.lxf .lxfhq{font-size:22px!important}
+  .foot.lxf .lxfhb{width:100%;display:grid!important;grid-template-columns:1fr 1fr;gap:10px!important}
+  .foot.lxf .lxfhb .btn{width:100%;justify-content:center;min-height:46px!important;padding:0 10px!important;font-size:10.5px}
+  .foot.lxf .lxfsoc{justify-content:center}
+  .foot.lxf .lxfc summary{text-align:left}
+  .foot.lxf .lxfc nav,.foot.lxf .lxfc .lxfaddr{text-align:left}
+  .foot.lxf .lxfbar{display:flex!important;flex-direction:column!important;align-items:center!important;gap:16px!important;padding:28px 0 6px!important}
+  .foot.lxf .lxflegal{justify-content:center;gap:8px 16px!important;max-width:320px}
+  .foot.lxf .lxflegal a{font-size:12px}
+  .foot.lxf .lxfbar .note{order:5}
+  .foot.lxf .lxfmark{padding:18px 0 calc(28px + env(safe-area-inset-bottom))!important}
+  .foot.lxf .lxfmark span{font-size:calc((100vw - 40px) / 10.5)!important;letter-spacing:.1em}
+}
+@media(max-width:860px){
+  #menuPanel .menuloc{grid-template-columns:1fr!important;gap:10px!important;width:100%}
+  #menuPanel .menuloc .lgrid,#menuPanel .menuloc .cgrid{display:grid!important;grid-template-columns:repeat(4,1fr);justify-content:stretch!important;margin-bottom:6px}
+  #menuPanel .menuloc .lgrid button,#menuPanel .menuloc .cgrid button{padding:0 6px!important;width:100%}
+  #menuPanel .mmode{width:100%}
+}
+@media(max-width:860px){#menuPanel .mside,#menuPanel .menuloc,#menuPanel .mmode{max-width:none!important;width:100%!important;margin-left:0!important;margin-right:0!important}}
