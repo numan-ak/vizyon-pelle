@@ -3122,3 +3122,15 @@ html body header.top .tools #srchBtn.srbtn.iconbtn{display:none!important}
 .fo input[type=radio]{border-radius:50%!important}
 .fltbtn{border-radius:0!important;width:auto!important}
 @media(max-width:600px){.fcol{grid-template-columns:1fr}}
+/* v93 · mobilde Instagram yüzen düğmesi geri; header her zaman sabit */
+@media(max-width:600px){html body #fIg{display:grid!important}.floats{gap:8px}}
+body.hdr-hide .masthead,body.foot-in .masthead{transform:none!important}
+@media(max-width:600px){
+  .hero.lux .row{grid-template-columns:1fr!important;gap:10px!important}
+  .hero.lux .row .btn,.hero.lux .row .ulink{white-space:nowrap;min-height:50px;font-size:11px;letter-spacing:.18em}
+  .hero.lux .htxt{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}
+}
+@media(max-width:600px){.hero.lux .row>*{width:100%!important;justify-self:stretch!important;max-width:none!important}}
+.band.story{height:auto!important;min-height:0!important;padding-top:clamp(64px,9vw,130px)!important;padding-bottom:clamp(64px,9vw,130px)!important;align-content:start}
+:root[data-mode=dark] .card .ca img.full,:root[data-mode=dark] .lxm .lxmfig img{filter:brightness(.9)}
+@media(max-width:860px){.sbuy .sbtx{flex:1;min-width:0}.sbuy .sbtx b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sbuy .btn{flex:none;white-space:nowrap;padding:0 14px;gap:8px}.sbuy .btn svg{width:17px;height:17px;flex:none}.sbuy .sbth{flex:none}}

@@ -155,11 +155,11 @@
     { const y = window.scrollY, dn = y > lastY + 6, up = y < lastY - 6, B = document.body;
       const pinned = $$('.tstick').some((el) => { const r = el.parentElement.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; });
       if (!MOB.matches || pinned || y < mast.offsetHeight * 1.5 || B.classList.contains('open') || B.classList.contains('menu-open') || B.classList.contains('flying')) B.classList.remove('hdr-hide');
-      else if (dn) B.classList.add('hdr-hide'); else if (up) B.classList.remove('hdr-hide');
+      B.classList.remove('hdr-hide'); // header her zaman sabit ve görünür (gizlenip çıkmaz)
       if (dn || up) lastY = y; }
     // header yalnızca sayfanın en sonunda gizlenir: footer tam ekran, üstünde boşluk kalmaz
     const de = document.documentElement;
-    document.body.classList.toggle('foot-in', de.scrollHeight > innerHeight * 1.5 && window.scrollY + innerHeight >= de.scrollHeight - 6 && $('#menuPanel').hidden);
+    document.body.classList.remove('foot-in'); void de;
     const onHome = !!$('#view .hero');
     V.classList.toggle('under', onHome);
     const over = onHome && window.scrollY < 40 && $('#menuPanel').hidden;
@@ -378,9 +378,9 @@
     const name = L(p, 'name'), sold = !stockOf(p);
     // dokunmatik ekranda fotoğraflı ürün kartı: fotoğraflar kart içinde parmakla kaydırılır (alt çizgi göstergesi)
     const swipe = TOUCH && p.images.length > 1 && !isCut(p.images[0]);
-    const media = swipe ? `<span class="cswipe">${p.images.slice(0, 5).map((f, i) => `<img class="full" src="/uploads/${esc(thumb(p, i))}" alt="${i ? '' : esc(name)}" loading="lazy" decoding="async" draggable="false">`).join('')}</span><span class="cdots" aria-hidden="true">${p.images.slice(0, 5).map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</span>`
+    const media = swipe ? `<span class="cswipe">${p.images.slice(0, 5).map((f, i) => `<img class="full" src="/uploads/${esc(thumb(p, i))}" alt="${i ? '' : esc(name)}" loading="${i ? 'lazy' : 'eager'}" decoding="async" draggable="false">`).join('')}</span><span class="cdots" aria-hidden="true">${p.images.slice(0, 5).map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</span>`
       : p.images.length
-      ? `${isCut(p.images[0]) ? art(p, 0, name) : `<img class="full" src="/uploads/${esc(thumb(p, 0))}" alt="${esc(name)}" loading="lazy" decoding="async">`}${p.images[1] ? `<img class="alt" src="/uploads/${esc(thumb(p, 1))}" alt="" loading="lazy" decoding="async">` : ''}`
+      ? `${isCut(p.images[0]) ? art(p, 0, name) : `<img class="full" src="/uploads/${esc(thumb(p, 0))}" alt="${esc(name)}" decoding="async">`}${p.images[1] ? `<img class="alt" src="/uploads/${esc(thumb(p, 1))}" alt="" loading="lazy" decoding="async">` : ''}`
       : drawing(p);
     const tag = SHOW() ? (p.is_new ? t('newTag') : p.custom ? t('customShort') : '') : sold ? t('stockNo') : p.sale_pct ? (lang === 'tr' ? `−%${p.sale_pct}` : `−${p.sale_pct}%`) : p.is_new ? t('newTag') : p.custom ? t('customShort') : '';
     return `<a class="card" href="${href('p/' + p.slug)}"><span class="ca">${media}${favBtn(p, 'cfav')}${tag ? `<span class="tg${p.sale_pct && !sold ? ' sale' : ''}">${tag}</span>` : ''}${sold || SHOW() ? '' : occRibbon(p)}</span><small>${esc(typeName(p.type))}</small><b>${esc(name)}</b>${NOPRICE() ? `<span class="pr pmat">${esc(L(p, 'mat'))}</span>` : `<span class="pr">${priceHtml(p)}</span>`}${(() => { const v = variantsOf(p); return v.length > 1 ? `<span class="cvar" aria-label="${esc(t('nColors', { n: v.length }))}">${v.slice(0, 5).map((x) => `<i style="background:${esc(x.color)}"${x.id === p.id ? ' class="on"' : ''}></i>`).join('')}<small>${esc(t('nColors', { n: v.length }))}</small></span>` : ''; })()}</a>`;
