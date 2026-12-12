@@ -669,6 +669,12 @@ window.VP_FAQ = {"tr": [{"k": "made", "shop": false, "q": "Parçalarınız nered
   add('matLead', 'Her parça, yalnızca seçilmiş postlar ve derilerle başlar.', 'Every piece begins with hand-selected pelts and skins.', 'Svaki komad počinje ručno odabranim krznom i kožom.', 'Fiecare piesă începe cu blănuri și piei alese manual.');
   add('duoEb', 'Kış 2026', 'Winter 2026', 'Zima 2026.', 'Iarna 2026');
   add('duoH', 'İstanbul\'dan, kış için', 'From Istanbul, for winter', 'Iz Istanbula, za zimu', 'Din Istanbul, pentru iarnă');
+  add('fBtn', 'Filtrele', 'Filter', 'Filtriraj', 'Filtrează');
+  add('fType', 'Tür', 'Category', 'Vrsta', 'Categorie');
+  add('fColor', 'Renk', 'Colour', 'Boja', 'Culoare');
+  add('fPrice', 'Fiyat', 'Price', 'Cijena', 'Preț');
+  add('fClear', 'Tümünü temizle', 'Clear all', 'Očisti sve', 'Șterge tot');
+  add('fShow', '{n} parçayı göster', 'Show {n} pieces', 'Prikaži komade: {n}', 'Arată {n} piese');
   add('salonsGo', 'Salonları gezin', 'Explore the salons', 'Razgledajte salone', 'Explorați saloanele');
   add('soonEb', 'Yakında', 'Coming soon', 'Uskoro', 'În curând');
   add('atLook', 'Manken üzerinde', 'On the model', 'Na modelu', 'Pe model');

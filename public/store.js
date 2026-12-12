@@ -610,7 +610,7 @@
         <div class="lxmrow">${mats.map(([k, p, link], i) => { const f = p?.images?.[0]; return `<a class="lxm${f && !isCut(f) ? ' ph' : ''}" href="${esc(link)}"><span class="lxmfig">${f ? (isCut(f) ? art(p) : `<img src="/uploads/${esc(smallOf(f))}" srcset="/uploads/${esc(smallOf(f))} 640w, /uploads/${esc(f)} 1800w" sizes="(max-width: 860px) 84vw, 33vw" alt="" loading="lazy" decoding="async">`) : ''}</span><span class="lxmtx"><span class="lxmn">0${i + 1}</span><h3>${t('mat_' + k + '_t')}</h3><p>${t('mat_' + k + '_p')}</p><span class="ulink">${t('shopNow')}</span></span></a>`; }).join('')}</div></section>
       ${edImg('duo1') ? `<section class="lxduo" aria-labelledby="duoH"><figure class="d1"><img src="/uploads/${esc(smallOf(edImg('duo1')))}" srcset="/uploads/${esc(smallOf(edImg('duo1')))} 640w, /uploads/${esc(edImg('duo1'))} 1800w" sizes="(max-width: 860px) 100vw, 50vw" alt="" loading="lazy" decoding="async"></figure>${edImg('duo2') ? `<figure class="d2"><img src="/uploads/${esc(smallOf(edImg('duo2')))}" srcset="/uploads/${esc(smallOf(edImg('duo2')))} 640w, /uploads/${esc(edImg('duo2'))} 1800w" sizes="(max-width: 860px) 100vw, 50vw" alt="" loading="lazy" decoding="async"></figure>` : ''}<div class="lxduotx"><p class="caps eb">${t('duoEb')}</p><h2 id="duoH">${t('duoH')}</h2><a class="btn light" href="${href('shop')}">${t('heroCta')}</a></div></section>` : ''}
       ${igHtml()}
-      ${edImg('story') ? `<figure class="lxstimg"><img src="/uploads/${esc(edImg('story'))}" alt="" loading="lazy" decoding="async"></figure>` : ''}<section class="band story"><div><h2>${t('storyH')}</h2><p>${t('storyP')}</p></div><div class="svc">${[1, 2, 3].map((i) => `<div><b>${t('s' + i + 't')}</b><p>${t('s' + i + 'p')}</p></div>`).join('')}</div></section>
+      <section class="band story"><div><h2>${t('storyH')}</h2><p>${t('storyP')}</p></div><div class="svc">${[1, 2, 3].map((i) => `<div><b>${t('s' + i + 't')}</b><p>${t('s' + i + 'p')}</p></div>`).join('')}</div></section>
       <section class="appt2"><div class="a2in">
         <div class="a2txt"><p class="caps a2eb">${t('service')}</p><h2>${t('apptH')}</h2><p class="a2p">${t('apptP')}</p>
           <ol class="a2steps">${[1, 2, 3].map((i) => `<li><b>0${i}</b><span><strong>${t('a2s' + i + 't')}</strong>${t('a2s' + i + 'p')}</span></li>`).join('')}</ol>
@@ -1110,7 +1110,7 @@
       const picks = [...C.products.filter((p) => p.featured), ...C.products.filter((p) => !p.featured && p.is_new), ...C.products.filter((p) => !p.featured && !p.is_new)].slice(0, 6);
       body.innerHTML = `${pop.length ? `<section class="srsec"><p class="caps srh">${t('srPopular')}</p><div class="srchips srpop2">${pop.map(([x, real], i) => `<a href="${href('shop')}?q=${encodeURIComponent(x)}" data-q="${esc(x)}">${real && i < 3 ? tr : ''}${esc(x)}</a>`).join('')}</div></section>` : ''}
         ${rec.length ? `<section class="srsec"><div class="srhrow"><p class="caps srh">${t('srRecent')}</p><button type="button" class="lnk srclr" data-clear>${t('srClear')}</button></div><div class="srchips">${rec.map((x) => `<button type="button" data-q="${esc(x)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>${esc(x)}</button>`).join('')}</div></section>` : ''}
-        <section class="srsec"><p class="caps srh">${t('salons')}</p><div class="srsal2">${SALON_IDS.map((id, i) => { const r = rep(id); return `<a href="${href('salon/' + id)}" data-sr id="sr-s${i}" data-n="1"><span class="srth">${r ? art(r) : (S().decor?.salon || {})[id] ? `<img src="/uploads/${esc(S().decor.salon[id])}" alt="" loading="lazy">` : ''}</span><span class="srsx"><b>${esc(salonName(id))}</b><small>${(() => { const n = C.products.filter((p) => inSalon(p, id)).length; return n ? t('srCount', { n }) : t('soonEb'); })()}</small></span><svg class="srar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>`; }).join('')}</div></section>
+        <section class="srsec"><p class="caps srh">${t('salons')}</p><div class="srsal2">${SALON_IDS.map((id, i) => { const r = rep(id); return `<a href="${href('salon/' + id)}" data-sr id="sr-s${i}" data-n="1"><span class="srth">${(S().decor?.salon || {})[id] ? `<img src="/uploads/${esc(String(S().decor.salon[id]).replace(/\.(webp|jpg|png)$/, '-s.$1'))}" alt="" loading="lazy" onerror="this.onerror=null;this.src='/uploads/${esc(S().decor.salon[id])}'">` : r ? art(r) : ''}</span><span class="srsx"><b>${esc(salonName(id))}</b><small>${(() => { const n = C.products.filter((p) => inSalon(p, id)).length; return n ? t('srCount', { n }) : t('soonEb'); })()}</small></span><svg class="srar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>`; }).join('')}</div></section>
         ${picks.length ? `<section class="srsec"><div class="srhrow"><p class="caps srh">${t('featured')}</p><a class="lnk srclr" href="${href('shop')}" data-sr id="sr-all" data-n="1">${t('viewAll')}</a></div><div class="srpicks">${picks.map((p) => `<a href="${href('p/' + p.slug)}"><span class="srpth">${art(p)}</span><b>${esc(L(p, 'name'))}</b>${NOPRICE() ? '' : `<small>${priceHtml(p)}</small>`}</a>`).join('')}</div></section>` : ''}`;
       srFx?.hits(-1); return;
     }
@@ -1165,28 +1165,97 @@
   function shop() {
     title(t('allPieces'));
     const qs = new URLSearchParams(location.search);
-    let f = 'all', q = qs.get('q') || '', sort = 'feat';
+    let q = qs.get('q') || '', sort = 'feat';
+    // filtre durumu: salon (tek), tür / renk / beden / fiyat (çoklu)
+    const F = { salon: 'all', type: new Set(), color: new Set(), size: new Set(), price: new Set() };
     const pb = (S().decor?.page || {}).shop;
+    const SZ = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', 'ONE'];
+    const PR = [[0, 500], [500, 1000], [1000, 2500], [2500, 1e9]];
+    const prLbl = ([lo, hi]) => (hi >= 1e9 ? `${money(conv(lo))} +` : lo ? `${money(conv(lo))} – ${money(conv(hi))}` : `< ${money(conv(hi))}`);
+    const colorKey = (p) => (L(p, 'color') || '').trim();
+    const types = [...new Set(C.products.map((p) => p.type))].filter(Boolean);
+    const colors = [...new Map(C.products.filter(colorKey).map((p) => [colorKey(p), p.color])).entries()];
+    const sizes = SZ.filter((z) => C.products.some((p) => p.sizes.some((x) => x.size === z)));
+    const ICF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/><circle cx="16" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="10" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
     V.innerHTML = `<header class="phead${pb ? ' pban' : ''}"${pb ? ` style="--pb:url('/uploads/${esc(pb)}')"` : ''}><p class="caps eb">${t('season')}</p><h1>${t('allPieces')}</h1></header><div class="band" style="padding-top:0"><div class="wrap">
-      <div class="toolbar"><div class="chips" role="group" aria-label="${esc(t('salons'))}">${['all', ...SALON_IDS].map((id) => `<button type="button" data-f="${id}" aria-pressed="${id === 'all'}">${id === 'all' ? t('filterAll') : esc(salonName(id))}</button>`).join('')}</div>
-        <div class="tright"><input id="q" type="search" placeholder="${esc(t('searchPh'))}" aria-label="${esc(t('search'))}" value="${esc(q)}"><label class="vh" for="sort">${t('sort')}</label><select id="sort"><option value="feat">${t('sortFeat')}</option><option value="new">${t('sortNew')}</option>${NOPRICE() ? '' : `<option value="low">${t('sortLow')}</option><option value="high">${t('sortHigh')}</option>`}</select></div></div>
-      <p class="caps muted" id="count" aria-live="polite"></p><div class="grid" id="grid"></div></div></div>`;
-    const draw = () => {
-      const k = q.trim();
-      let l = (k ? searchAll(k) : C.products).filter((p) => f === 'all' || inSalon(p, f)); // akıllı arama: sıralama alaka düzeyine göre
-      if (f !== 'all' && !k) l = salonSort(l, f);
+      <div class="ftool"><button type="button" class="fltbtn" id="fOpen" aria-haspopup="dialog">${ICF}<span>${t('fBtn')}</span><i id="fN"></i></button>
+        <p class="caps muted fcount" id="count" aria-live="polite"></p>
+        <label class="fsort"><span class="caps">${t('sort')}</span><select id="sort"><option value="feat">${t('sortFeat')}</option><option value="new">${t('sortNew')}</option>${NOPRICE() ? '' : `<option value="low">${t('sortLow')}</option><option value="high">${t('sortHigh')}</option>`}</select></label></div>
+      <div class="ftags" id="fTags"></div>
+      <div class="grid" id="grid"></div></div></div>
+      <div class="fpanel" id="fPanel" role="dialog" aria-modal="true" aria-labelledby="fH" hidden><div class="fbg" data-fclose></div><aside class="fbox">
+        <div class="fhd"><h2 id="fH">${t('fBtn')}</h2><button type="button" class="fx" data-fclose aria-label="${esc(t('close'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.4" fill="none"/></svg></button></div>
+        <div class="fbody" id="fBody"></div>
+        <div class="fft"><button type="button" class="lnk" id="fClear">${t('fClear')}</button><button type="button" class="btn" id="fGo"></button></div></aside></div>`;
+    const match = (p, skip) => (skip === 'salon' || F.salon === 'all' || inSalon(p, F.salon))
+      && (skip === 'type' || !F.type.size || F.type.has(p.type))
+      && (skip === 'color' || !F.color.size || F.color.has(colorKey(p)))
+      && (skip === 'size' || !F.size.size || p.sizes.some((x) => F.size.has(x.size) && (SHOW() || x.stock > 0)))
+      && (skip === 'price' || !F.price.size || [...F.price].some((i) => p.price_eur >= PR[i][0] && p.price_eur < PR[i][1]));
+    const base = () => (q.trim() ? searchAll(q.trim()) : C.products);
+    const list = () => {
+      let l = base().filter((p) => match(p));
+      if (F.salon !== 'all' && !q.trim()) l = salonSort(l, F.salon);
       if (sort === 'low') l = [...l].sort((a, b) => a.price_eur - b.price_eur);
       if (sort === 'high') l = [...l].sort((a, b) => b.price_eur - a.price_eur);
       if (sort === 'new') l = [...l].sort((a, b) => b.is_new - a.is_new);
-      const soon = !l.length && !k && f !== 'all';
-      $('#count').textContent = soon ? '' : t('pieces', { n: l.length });
-      $('#grid').innerHTML = l.map(cardHtml).join('') || (soon ? `<div class="gsoon"><p class="caps eb">${t('soonEb')}</p><h3>${esc(salonName(f))}</h3><p>${t('atSoon')}</p><a class="btn ghost" href="https://wa.me/${esc(S().store.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">WhatsApp</a></div>` : `<p class="empty">${t('noMatch')}</p>`);
+      return l;
     };
-    draw();
-    $('.chips').onclick = (e) => { const b = e.target.closest('[data-f]'); if (!b) return; f = b.dataset.f; $$('.chips button').forEach((x) => x.setAttribute('aria-pressed', x === b)); draw(); };
-    let qT = 0; $('#q').oninput = (e) => { q = e.target.value; draw(); clearTimeout(qT); qT = setTimeout(() => { if (q.trim().length >= 3) { logSearch(q, searchAll(q).length); recentAdd(q); } }, 1600); };
+    const nActive = () => (F.salon !== 'all' ? 1 : 0) + F.type.size + F.color.size + F.size.size + F.price.size;
+    const cnt = (k, test) => base().filter((p) => match(p, k) && test(p)).length;
+    const body = () => {
+      const opt = (k, v, lbl, n, extra = '') => `<label class="fo${n ? '' : ' off'}"><input type="${k === 'salon' ? 'radio' : 'checkbox'}" name="f_${k}" value="${esc(v)}" ${(k === 'salon' ? F.salon === v : F[k].has(k === 'price' ? +v : v)) ? 'checked' : ''}${!n && !(k === 'salon' ? F.salon === v : F[k].has(k === 'price' ? +v : v)) ? ' disabled' : ''}>${extra}<span>${lbl}</span><small>${n}</small></label>`;
+      return `<section class="fsec"><h3>${t('salons')}</h3>${['all', ...SALON_IDS].map((id) => opt('salon', id, id === 'all' ? t('filterAll') : esc(salonName(id)), id === 'all' ? base().filter((p) => match(p, 'salon')).length : cnt('salon', (p) => inSalon(p, id)))).join('')}</section>
+        ${types.length > 1 ? `<section class="fsec"><h3>${t('fType')}</h3>${types.map((ty) => opt('type', ty, esc(typeName(ty)), cnt('type', (p) => p.type === ty))).join('')}</section>` : ''}
+        ${colors.length > 1 ? `<section class="fsec"><h3>${t('fColor')}</h3><div class="fcol">${colors.map(([c, hex]) => opt('color', c, esc(c), cnt('color', (p) => colorKey(p) === c), `<i class="fsw" style="background:${esc(hex || '#ccc')}"></i>`)).join('')}</div></section>` : ''}
+        ${sizes.length > 1 ? `<section class="fsec"><h3>${t('size')}</h3><div class="fsz">${sizes.map((z) => opt('size', z, z === 'ONE' ? t('oneSize') : z, cnt('size', (p) => p.sizes.some((x) => x.size === z && (SHOW() || x.stock > 0))))).join('')}</div></section>` : ''}
+        ${NOPRICE() ? '' : `<section class="fsec"><h3>${t('fPrice')}</h3>${PR.map((r, i) => opt('price', i, prLbl(r), cnt('price', (p) => p.price_eur >= r[0] && p.price_eur < r[1]))).join('')}</section>`}`;
+    };
+    const tags = () => {
+      const tg = [];
+      if (q.trim()) tg.push(['q', '', `“${esc(q.trim())}”`]);
+      if (F.salon !== 'all') tg.push(['salon', F.salon, esc(salonName(F.salon))]);
+      F.type.forEach((v) => tg.push(['type', v, esc(typeName(v))]));
+      F.color.forEach((v) => tg.push(['color', v, esc(v)]));
+      F.size.forEach((v) => tg.push(['size', v, v === 'ONE' ? t('oneSize') : esc(v)]));
+      F.price.forEach((v) => tg.push(['price', v, prLbl(PR[v])]));
+      return tg.length ? tg.map(([k, v, l]) => `<button type="button" data-rm="${k}" data-v="${esc(v)}">${l}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="1.5" fill="none"/></svg></button>`).join('') + (tg.length > 1 ? `<button type="button" class="lnk" data-rm="all">${t('fClear')}</button>` : '') : '';
+    };
+    const draw = () => {
+      const l = list(), n = nActive(), soon = !l.length && !q.trim() && F.salon !== 'all' && n === 1;
+      $('#count').textContent = soon ? '' : t('pieces', { n: l.length });
+      $('#fN').textContent = n || ''; $('#fOpen').classList.toggle('on', n > 0);
+      $('#fTags').innerHTML = tags();
+      $('#grid').innerHTML = l.map(cardHtml).join('') || (soon ? `<div class="gsoon"><p class="caps eb">${t('soonEb')}</p><h3>${esc(salonName(F.salon))}</h3><p>${t('atSoon')}</p><a class="btn ghost" href="https://wa.me/${esc(S().store.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">WhatsApp</a></div>` : `<div class="gsoon"><h3>${t('noMatch')}</h3><button type="button" class="btn ghost" data-rm="all">${t('fClear')}</button></div>`);
+      if (!$('#fPanel').hidden) { $('#fBody').innerHTML = body(); $('#fGo').textContent = t('fShow', { n: l.length }); }
+      favPaint();
+    };
+    const panel = $('#fPanel');
+    const openF = () => { $('#fBody').innerHTML = body(); $('#fGo').textContent = t('fShow', { n: list().length }); panel.hidden = false; document.body.classList.add('f-open'); requestAnimationFrame(() => panel.classList.add('on')); $('.fx', panel).focus({ preventScroll: true }); };
+    const closeF = () => { panel.classList.remove('on'); document.body.classList.remove('f-open'); setTimeout(() => { panel.hidden = true; }, 320); $('#fOpen').focus({ preventScroll: true }); };
+    $('#fOpen').onclick = openF;
+    panel.addEventListener('click', (e) => { if (e.target.closest('[data-fclose]')) closeF(); });
+    panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); closeF(); } });
+    $('#fGo').onclick = closeF;
+    $('#fClear').onclick = () => { F.salon = 'all'; ['type', 'color', 'size', 'price'].forEach((k) => F[k].clear()); draw(); };
+    $('#fBody').addEventListener('change', (e) => {
+      const i = e.target; if (!i.name) return; const k = i.name.slice(2);
+      if (k === 'salon') F.salon = i.value; else { const v = k === 'price' ? +i.value : i.value; i.checked ? F[k].add(v) : F[k].delete(v); }
+      draw();
+    });
+    $('#grid').closest('.wrap').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-rm]'); if (!b) return;
+      const k = b.dataset.rm, v = b.dataset.v;
+      if (k === 'all') { F.salon = 'all'; ['type', 'color', 'size', 'price'].forEach((x) => F[x].clear()); q = ''; }
+      else if (k === 'q') q = '';
+      else if (k === 'salon') F.salon = 'all';
+      else F[k].delete(k === 'price' ? +v : v);
+      if (!q) history.replaceState(history.state, '', href('shop'));
+      draw();
+    });
     $('#sort').onchange = (e) => { sort = e.target.value; draw(); };
-    return null;
+    draw();
+    return () => document.body.classList.remove('f-open');
   }
 
 
