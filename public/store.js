@@ -601,11 +601,14 @@
         return `<section class="lxtale${sim[0] ? '' : ' nofig'}" id="tale" aria-labelledby="taleH"><div class="lxtw">
         ${sim[0] ? `<div class="lxtfig" aria-hidden="true">${sim.map((f, i) => `<img class="${i ? '' : 'on'}" src="/uploads/${esc(smallOf(f))}" srcset="/uploads/${esc(smallOf(f))} 640w, /uploads/${esc(f)} 1800w" sizes="(max-width: 860px) 100vw, 55vw" alt="" loading="lazy" decoding="async">`).join('')}<span class="lxtshade"></span><span class="lxtno"><b>01</b><i>/ 04</i></span><span class="lxtcap">${t('tale1t')}</span><span class="lxtbar"><i></i></span></div>` : ''}
         <div class="lxtx"><header class="lxth"><p class="caps eb">${t('taleEb')}</p><h2 id="taleH">${t('taleH')}</h2></header>
-          <ol class="lxtsteps">${[1, 2, 3, 4].map((i) => `<li data-k="${i - 1}"${i === 1 ? ' class="on"' : ''}><span class="n">0${i}</span><div><h3>${t('tale' + i + 't')}</h3><p>${t('tale' + i + 'p')}</p></div></li>`).join('')}</ol>
+          <ol class="lxtsteps">${[1, 2, 3, 4].map((i) => `<li data-k="${i - 1}"${i === 1 ? ' class="on"' : ''}>${sim[i - 1] ? `<figure class="lxtli" aria-hidden="true"><img src="/uploads/${esc(smallOf(sim[i - 1]))}" alt="" loading="lazy" decoding="async"><b>0${i}</b></figure>` : ''}<span class="n">0${i}</span><div><h3>${t('tale' + i + 't')}</h3><p>${t('tale' + i + 'p')}</p></div></li>`).join('')}</ol>
+          <p class="lxtdots" aria-hidden="true">${[1, 2, 3, 4].map((i) => `<i${i === 1 ? ' class="on"' : ''}></i>`).join('')}</p>
           <a class="ulink" href="${href('shop')}">${t('heroCta')}</a></div>
       </div></section>`; })()}
       <section class="quote${edImg('quote') ? ' lxq' : ''}"${edImg('quote') ? ` style="--qbg:url('/uploads/${esc(edImg('quote'))}')"` : ''}><blockquote>${t('craftQ')}</blockquote><p class="caps">Vizyon Pelle · Istanbul</p></section>
-      <section class="band mats" style="padding-top:0"><div class="wrap"><div class="shead"><h2>${t('materialsH')}</h2></div><div class="mats3">${mats.map(([k, p, link]) => `<div class="m3"><a href="${esc(link)}"><span class="mfig">${media(p)}</span><h3>${t('mat_' + k + '_t')}</h3><p>${t('mat_' + k + '_p')}</p><span class="ulink">${t('shopNow')}</span></a></div>`).join('')}</div></div></section>
+      <section class="lxmat" aria-labelledby="matH"><header class="lxmh"><p class="caps eb">${t('matEb')}</p><h2 id="matH">${t('materialsH')}</h2><p class="muted">${t('matLead')}</p></header>
+        <div class="lxmrow">${mats.map(([k, p, link], i) => { const f = p?.images?.[0]; return `<a class="lxm${f && !isCut(f) ? ' ph' : ''}" href="${esc(link)}"><span class="lxmfig">${f ? (isCut(f) ? art(p) : `<img src="/uploads/${esc(smallOf(f))}" srcset="/uploads/${esc(smallOf(f))} 640w, /uploads/${esc(f)} 1800w" sizes="(max-width: 860px) 84vw, 33vw" alt="" loading="lazy" decoding="async">`) : ''}</span><span class="lxmtx"><span class="lxmn">0${i + 1}</span><h3>${t('mat_' + k + '_t')}</h3><p>${t('mat_' + k + '_p')}</p><span class="ulink">${t('shopNow')}</span></span></a>`; }).join('')}</div></section>
+      ${edImg('duo1') ? `<section class="lxduo" aria-labelledby="duoH"><figure class="d1"><img src="/uploads/${esc(smallOf(edImg('duo1')))}" srcset="/uploads/${esc(smallOf(edImg('duo1')))} 640w, /uploads/${esc(edImg('duo1'))} 1800w" sizes="(max-width: 860px) 100vw, 50vw" alt="" loading="lazy" decoding="async"></figure>${edImg('duo2') ? `<figure class="d2"><img src="/uploads/${esc(smallOf(edImg('duo2')))}" srcset="/uploads/${esc(smallOf(edImg('duo2')))} 640w, /uploads/${esc(edImg('duo2'))} 1800w" sizes="(max-width: 860px) 100vw, 50vw" alt="" loading="lazy" decoding="async"></figure>` : ''}<div class="lxduotx"><p class="caps eb">${t('duoEb')}</p><h2 id="duoH">${t('duoH')}</h2><a class="btn light" href="${href('shop')}">${t('heroCta')}</a></div></section>` : ''}
       ${igHtml()}
       ${edImg('story') ? `<figure class="lxstimg"><img src="/uploads/${esc(edImg('story'))}" alt="" loading="lazy" decoding="async"></figure>` : ''}<section class="band story"><div><h2>${t('storyH')}</h2><p>${t('storyP')}</p></div><div class="svc">${[1, 2, 3].map((i) => `<div><b>${t('s' + i + 't')}</b><p>${t('s' + i + 'p')}</p></div>`).join('')}</div></section>
       <section class="appt2"><div class="a2in">
@@ -668,7 +671,14 @@
     // "Bir manto nasıl doğar": adımlar kaydırıldıkça sabit kadrajda fotoğraf yumuşakça değişir, ilerleme çizgisi dolar
     { const tl = $('#tale'), ims = $$('.lxtfig img', tl), lis = $$('.lxtsteps li', tl), no = $('.lxtno b', tl), cap = $('.lxtcap', tl), bar = $('.lxtbar i', tl);
       const pick = (k) => { lis.forEach((l, j) => l.classList.toggle('on', j === k)); ims.forEach((m, j) => m.classList.toggle('on', j === k)); if (no) no.textContent = '0' + (k + 1); if (cap) cap.textContent = t('tale' + (k + 1) + 't'); if (bar) bar.style.transform = `scaleX(${(k + 1) / lis.length})`; };
-      if (lis.length) { const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) pick(+e.target.dataset.k); }), { rootMargin: MOB.matches ? '-62% 0px -30% 0px' : '-45% 0px -45% 0px' }); lis.forEach((l) => io.observe(l)); rooms.push({ stop: () => io.disconnect() }); pick(0); } }
+      const dots = $$('.lxtdots i', tl), ol = $('.lxtsteps', tl), NARROW = matchMedia('(max-width:860px)');
+      if (lis.length) {
+        const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting && !NARROW.matches) pick(+e.target.dataset.k); }), { rootMargin: '-45% 0px -45% 0px' }); lis.forEach((l) => io.observe(l));
+        // telefonda adımlar yana kaydırılan kartlar: görünen kart etkin, noktalar ilerler
+        const onX = () => { if (!NARROW.matches) return; const k = Math.max(0, Math.min(lis.length - 1, Math.round(ol.scrollLeft / Math.max(1, lis[0].offsetWidth + 12)))); pick(k); dots.forEach((d, j) => d.classList.toggle('on', j === k)); };
+        ol.addEventListener('scroll', () => requestAnimationFrame(onX), { passive: true });
+        rooms.push({ stop: () => io.disconnect() }); pick(0);
+      } }
     rooms.push(turntable(vit));
     if (window.VPFur && !occ()) rooms.push(VPFur.heroScene($('#vitrin'), { forest: false, density: MOB.matches ? 0.22 : 0.38 })); // sade: daha az süzülen tüy // özel gün açıksa yerini temanın süzülen parçaları alır // vitrinde süzülen tilki tüyleri
     // 2. hero: ekrana gelince tüylerden "VİZYON PELLE" yazılır, sonra yazı tilkiye dönüşür
@@ -965,11 +975,11 @@
     // salon sayfası: başlık + sahne tek ekran; başlığın iki yanındaki oklar önceki/sonraki salona gider (ürün değil)
     const si = SALON_IDS.indexOf(sid), prevS = SALON_IDS[(si - 1 + SALON_IDS.length) % SALON_IDS.length], nextS = SALON_IDS[(si + 1) % SALON_IDS.length];
     const sb = (S().decor?.salon || {})[sid];
-    V.innerHTML = `<div class="sfull"><header class="phead sph${sb ? ' pban' : ''}"${sb ? ` style="--pb:url('/uploads/${esc(sb)}')"` : ''}><p class="caps eb">${t('salonsH')} <span class="atno"><b>${String(si + 1).padStart(2, '0')}</b> / ${String(SALON_IDS.length).padStart(2, '0')}</span></p>
+    V.innerHTML = `<div class="sfull"><header class="phead sph${sb ? ' pban' : ''}"${sb ? ` style="--pb:url('/uploads/${esc(sb)}')"` : ''}><p class="caps eb">${t('salonsH')}</p>
       <div class="sptitle"><a class="atb" href="${href('salon/' + prevS)}" aria-label="${esc(t('prevHero', { name: salonName(prevS) }))}">${arrowSvg('M15 5l-7 7 7 7')}</a><h1>${esc(salonName(sid))}</h1><a class="atb" href="${href('salon/' + nextS)}" aria-label="${esc(t('nextHero', { name: salonName(nextS) }))}">${arrowSvg('M9 5l7 7-7 7')}</a></div>
-      <p>${esc(salonNote(sid))}</p></header><div class="at2 atfull" id="sat"></div></div>
+      <p>${esc(salonNote(sid))}</p></header></div>
+      ${list.length ? '' : `<section class="band ssoon"><div class="gsoon"><p class="caps eb">${t('soonEb')}</p><h3>${esc(salonName(sid))}</h3><p>${t('atSoon')}</p><a class="btn ghost" href="https://wa.me/${esc(S().store.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">${waIcon}<span>WhatsApp</span></a></div></section>`}
       ${list.length ? `<section class="band"><div class="wrap"><div class="shead"><h2>${t('allPieces')}</h2><span class="caps muted">${t('pieces', { n: list.length })}</span></div><div class="grid">${list.map(cardHtml).join('')}</div></div></section>` : ''}`;
-    atelierRoom($('#sat'), null, { page: true }).show(sid);
     return null;
   }
 

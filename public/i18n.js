@@ -665,6 +665,10 @@ window.VP_FAQ = {"tr": [{"k": "made", "shop": false, "q": "Parçalarınız nered
   add('e_bad_code', 'Kod hatalı. Lütfen tekrar deneyin.', 'The code is incorrect. Please try again.', 'Kod nije ispravan.', 'Codul este greșit.');
   add('e_code_expired', 'Kodun süresi doldu. Yeni kod isteyin.', 'The code has expired. Request a new one.', 'Kod je istekao. Zatražite novi.', 'Codul a expirat. Cereți unul nou.');
   add('e_sms_failed', 'SMS şu an gönderilemedi. Biraz sonra tekrar deneyin.', 'The SMS could not be sent right now. Please try again shortly.', 'SMS trenutno nije moguće poslati.', 'SMS-ul nu a putut fi trimis acum.');
+  add('matEb', 'Atölyenin malzemeleri', 'From the atelier', 'Iz atelijera', 'Din atelier');
+  add('matLead', 'Her parça, yalnızca seçilmiş postlar ve derilerle başlar.', 'Every piece begins with hand-selected pelts and skins.', 'Svaki komad počinje ručno odabranim krznom i kožom.', 'Fiecare piesă începe cu blănuri și piei alese manual.');
+  add('duoEb', 'Kış 2026', 'Winter 2026', 'Zima 2026.', 'Iarna 2026');
+  add('duoH', 'İstanbul\'dan, kış için', 'From Istanbul, for winter', 'Iz Istanbula, za zimu', 'Din Istanbul, pentru iarnă');
   add('salonsGo', 'Salonları gezin', 'Explore the salons', 'Razgledajte salone', 'Explorați saloanele');
   add('soonEb', 'Yakında', 'Coming soon', 'Uskoro', 'În curând');
   add('atLook', 'Manken üzerinde', 'On the model', 'Na modelu', 'Pe model');
