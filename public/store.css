@@ -3690,3 +3690,7 @@ body.hero-in .floats{opacity:0!important;pointer-events:none!important}
 @media(min-width:861px) and (max-width:1100px){.hero.vitrin .vcats a{padding:0 11px;font-size:10px}}
 @media(max-height:520px){.htabs{display:none!important}}
 @media(min-width:861px) and (max-width:1180px){.hero.vitrin .vcats{visibility:hidden}}
+/* v101 · "İstanbul'dan, size": parlak gün batımında da okunur başlık */
+.lxduo::after{background:linear-gradient(180deg,rgba(10,7,5,0) 30%,rgba(10,7,5,.45) 62%,rgba(10,7,5,.82) 100%)!important}
+.lxduo figure img{filter:saturate(.92) brightness(.92)}
+.lxduotx h2{text-shadow:0 2px 24px rgba(0,0,0,.35)}
