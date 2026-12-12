@@ -182,6 +182,8 @@
     modeBtn();
     if ($('#menuPanel').hidden) $('#burger').setAttribute('aria-label', t('menu')); // yazı gizli, ekran okuyucu için ad
     $('#menuSrch span').textContent = t('srPh');
+    { const ic = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      $('#menuAcc').innerHTML = `<a href="${href('account')}">${ic('M12 12a4 4 0 100-8 4 4 0 000 8zM4.5 20c1.2-3.6 4.2-5.5 7.5-5.5s6.3 1.9 7.5 5.5')}<span>${ME ? t('menuAcc') : t('menuLogin')}</span></a><a href="${href('favorites')}">${ic('M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0112 7.3 4.3 4.3 0 0119.5 10c0 5.4-7.5 10-7.5 10z')}<span>${t('menuFav')}</span>${favs.length ? `<small>${favs.length}</small>` : ''}</a>`; }
     $('#srchBtn').setAttribute('aria-label', t('search')); $('#srchBtn2')?.setAttribute('aria-label', t('search')); $('#srchBtn').title = `${t('search')} (/)`;
     $('#toTop').setAttribute('aria-label', t('toTop')); $('#toTop .ftip').textContent = t('toTop');
     $('#menuNav').innerHTML = navLinks(rest);
@@ -1193,9 +1195,13 @@
     const colors = [...new Map(C.products.filter(colorKey).map((p) => [colorKey(p), p.color])).entries()];
     const sizes = SZ.filter((z) => C.products.some((p) => p.sizes.some((x) => x.size === z)));
     const ICF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/><circle cx="16" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="10" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
+    const ICG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>', ICB = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>';
+    let dens = store.get('vp-dens', 'a');
     host.innerHTML = `
+      <nav class="lxchips" id="lxChips" aria-label="${esc(t('fType'))}"></nav>
       <div class="ftool"><button type="button" class="fltbtn" id="fOpen" aria-haspopup="dialog">${ICF}<span>${t('fBtn')}</span><i id="fN"></i></button>
         <p class="caps muted fcount" id="count" aria-live="polite"></p>
+        <div class="lxdens" role="group" aria-label="${esc(t('lxView'))}"><button type="button" data-dens="a" aria-label="${esc(t('lxViewGrid'))}">${ICG}</button><button type="button" data-dens="b" aria-label="${esc(t('lxViewLarge'))}">${ICB}</button></div>
         <div class="fsort2"><button type="button" class="fsbtn" id="sortBtn" aria-haspopup="listbox" aria-expanded="false"><span class="fsl">${t('sortBy')}</span><b id="sortLbl">${t('sortFeat')}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><ul class="fsmenu" id="sortMenu" role="listbox" hidden>${[['feat', t('sortFeat')], ['new', t('sortNew')], ...(NOPRICE() ? [] : [['low', t('sortLow')], ['high', t('sortHigh')]])].map(([v, l]) => `<li role="option" tabindex="-1" data-sort="${v}" aria-selected="${v === 'feat'}">${l}</li>`).join('')}</ul></div></div>
       <div class="ftags" id="fTags"></div>
       <div class="grid" id="grid"></div>
@@ -1242,6 +1248,9 @@
       $('#count').textContent = soon ? '' : t('pieces', { n: l.length });
       $('#fN').textContent = n || ''; $('#fOpen').classList.toggle('on', n > 0);
       $('#fTags').innerHTML = tags();
+      { const avail = types.filter((ty) => base().some((p) => p.type === ty && match(p, 'type'))), one = F.type.size === 1 ? [...F.type][0] : '';
+        $('#lxChips').innerHTML = avail.length > 1 ? `<button type="button" data-chip="" class="${F.type.size ? '' : 'on'}">${t('filterAll')}</button>` + avail.map((ty) => `<button type="button" data-chip="${esc(ty)}" class="${one === ty ? 'on' : ''}">${esc(typeName(ty))}<small>${base().filter((p) => p.type === ty && match(p, 'type')).length}</small></button>`).join('') : ''; }
+      $('#grid').classList.toggle('dens-b', dens === 'b'); $$('[data-dens]', host).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.dens === dens)));
       const plain = !q && sort === 'feat' && !F.type.size && !F.color.size && !F.size.size && !F.price.size && l.length >= 6;
       const edI = (S().decor?.ed || {}).craft1 || (S().decor?.ed || {}).svc1, wa = (S().store?.whatsapp || '').replace(/\D/g, '');
       const edTile = plain && edI && l.length >= 9 ? `<a class="lxed" ${wa ? `href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener"` : `href="${href('visit')}"`}><img src="/uploads/${esc(edI)}" alt="" loading="lazy" decoding="async"><span><small class="caps">${t('service')}</small><b>${t('s1t')}</b><i class="caps">${t('waAsk')}</i></span></a>` : '';
@@ -1265,6 +1274,10 @@
       draw();
     });
     host.addEventListener('click', (e) => {
+      const ch = e.target.closest('[data-chip]');
+      if (ch) { F.type.clear(); if (ch.dataset.chip) F.type.add(ch.dataset.chip); draw(); ch.scrollIntoView?.({ block: 'nearest', inline: 'center', behavior: 'smooth' }); return; }
+      const dv = e.target.closest('[data-dens]');
+      if (dv) { dens = dv.dataset.dens; store.set('vp-dens', dens); draw(); return; }
       const b = e.target.closest('[data-rm]'); if (!b) return;
       const k = b.dataset.rm, v = b.dataset.v;
       if (k === 'all') { F.salon = lock || 'all'; ['type', 'color', 'size', 'price'].forEach((x) => F[x].clear()); q = ''; }

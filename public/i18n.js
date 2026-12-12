@@ -789,3 +789,14 @@ window.VP_FAQ = {"tr": [{"k": "made", "shop": false, "q": "Parçalarınız nered
   add('fHelpQ', 'Size nasıl yardımcı olabiliriz?', 'How can we help you?', 'Kako vam možemo pomoći?', 'Cu ce vă putem ajuta?');
   add('fCall', 'Bizi arayın', 'Call us', 'Nazovite nas', 'Sunați-ne');
 })();
+(() => {
+  const U = window.VP_UI;
+  const add = (k, tr, en, hr, ro) => { U[k] = { tr, en, hr, ro }; };
+  add('lxView', 'Görünüm', 'View', 'Prikaz', 'Vizualizare');
+  add('lxViewGrid', 'Izgara görünümü', 'Grid view', 'Mreža', 'Grilă');
+  add('lxViewLarge', 'Büyük görünüm', 'Large view', 'Veliki prikaz', 'Vizualizare mare');
+  add('menuLogin', 'Giriş yap', 'Sign in', 'Prijava', 'Autentificare');
+  add('menuAcc', 'Hesabım', 'My account', 'Moj račun', 'Contul meu');
+  add('menuFav', 'Favorilerim', 'My favourites', 'Moji favoriti', 'Favoritele mele');
+  add('heroSw', 'Vitrin seçimi', 'Showcase', 'Izlog', 'Vitrină');
+})();

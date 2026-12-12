@@ -3538,3 +3538,129 @@ body.hdr-hide .masthead,body.foot-in .masthead{transform:none!important}
 .lxl .grid>*{box-shadow:inset -1px -1px 0 var(--line)}
 .lxl .grid>.lxed{box-shadow:none}
 .lxl .grid{grid-auto-flow:row dense}
+/* v100 · ürünler: hızlı tür çipleri + görünüm yoğunluğu */
+.lxchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:clamp(18px,2.4vw,30px) max(3vw,16px) 16px;scroll-padding:0 16px}
+.lxchips::-webkit-scrollbar{display:none}
+.lxchips:empty{display:none}
+.lxchips button{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 18px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--ink);font:500 11px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;cursor:pointer;transition:background .25s,color .25s,border-color .25s}
+.lxchips button small{font-size:10px;letter-spacing:.04em;opacity:.5}
+.lxchips button:hover{border-color:var(--ink)}
+.lxchips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.lxchips button.on small{opacity:.7}
+.lxl .ftool{gap:clamp(10px,2vw,24px)}
+.lxl .ftool>.fsort2{margin-left:0}
+.lxdens{display:flex;gap:2px;margin-left:auto}
+.lxdens button{width:34px;height:34px;display:grid;place-items:center;border:0;background:none;color:var(--ink);opacity:.35;cursor:pointer;transition:opacity .25s}
+.lxdens button svg{width:17px;height:17px}
+.lxdens button[aria-pressed=true]{opacity:1}
+.lxl .grid.dens-b{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.lxl .grid.dens-b.lxfeat>.card:first-child{grid-column:auto;grid-row:auto}
+.lxl .grid.dens-b.lxfeat>.card:first-child .ca{aspect-ratio:4/5;flex:none}
+.lxl .grid.dens-b.lxfeat>.card:first-child>b{font:400 14px/1.4 var(--sans)!important}
+.lxl .grid.dens-b .card>b{font-size:15px!important}
+.lxl .grid.dens-b .card>.pr{font-size:14px!important}
+@media(min-width:1024px){.lxl .grid.dens-b{padding:0 max(6vw,40px);column-gap:0}}
+@media(max-width:600px){
+  .lxchips{padding:16px 16px 12px;gap:6px}
+  .lxchips button{min-height:34px;padding:0 14px;font-size:10.5px}
+  .lxl .grid.dens-b{grid-template-columns:1fr!important}
+  .lxl .grid.dens-b .lxed{grid-column:auto}
+  .lxdens button{width:30px;height:30px}
+}
+/* v100 · menü üstü: giriş + favoriler yan yana */
+.macc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 28px}
+.macc a{display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font:500 11px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;transition:border-color .25s,background .25s}
+.macc a:hover{border-color:var(--ink)}
+.macc svg{width:18px;height:18px;flex:none}
+.macc small{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--ink);color:var(--bg);font:600 10px/18px var(--sans);letter-spacing:0;text-align:center}
+@media(min-width:1024px){.macc{max-width:420px}}
+/* v100 · masaüstünde de belirgin hero geçişi (sağ alt, koyu cam) — yüzen düğmeler hero'da gizli */
+body.hero-in .floats{opacity:0!important;pointer-events:none!important}
+@media(min-width:601px){
+  .heroes .hdots{display:none!important}
+  .htabs{position:absolute;z-index:31;right:max(4vw,40px);bottom:clamp(22px,3.2vh,36px);display:grid;grid-template-columns:1fr 1fr;width:300px;padding:4px;border-radius:999px;background:rgba(14,10,8,.42);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);box-shadow:0 0 0 1px rgba(246,241,234,.22),0 12px 30px rgba(0,0,0,.25);color:#f6f1ea}
+  .htabs button{position:relative;z-index:1;min-height:40px;padding:0 14px;border:0;background:none;color:inherit;font:500 10.5px/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;white-space:nowrap;cursor:pointer;opacity:.7;transition:opacity .3s,color .3s}
+  .htabs button:hover{opacity:1}
+  .htabs button[aria-selected=true]{opacity:1;color:#120c09}
+  .htabs .hbar{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:#f6f1ea;transform:translateX(calc(var(--hk,0) * 100%));transition:transform .55s cubic-bezier(.3,1.3,.5,1)}
+}
+@media(min-width:601px) and (max-width:1100px){.htabs{left:50%;right:auto;transform:translateX(-50%);bottom:18px;width:260px}}
+@media(min-width:1101px){.hero.vitrin .vcats{justify-content:flex-start;padding-right:calc(300px + max(4vw,40px))}}
+@media(min-width:601px) and (max-width:1100px){.htabs{bottom:auto;top:calc(var(--mh,96px) + 14px)}}
+@media(min-width:601px){.hero.lux .scue,.hero.lux .hprog,.hero.lux .hbars{display:none!important}}
+/* v100 · açık modda footer: açık taş tonu (koyu blok yığılması biter) — koyu modda koyu kalır */
+:root:not([data-mode=dark]) .foot.lxf{background:#efe9e1;color:var(--ink)}
+:root:not([data-mode=dark]) .foot.lxf .lxfcols,:root:not([data-mode=dark]) .foot.lxf .lxfhelp,:root:not([data-mode=dark]) .foot.lxf .lxfc{border-color:rgba(22,17,14,.12)!important}
+:root:not([data-mode=dark]) .foot.lxf .lxfh{color:#8a6534!important}
+:root:not([data-mode=dark]) .foot.lxf .lxfc a{color:rgba(22,17,14,.82)}
+:root:not([data-mode=dark]) .foot.lxf .lxfc a:hover{color:var(--ink)}
+:root:not([data-mode=dark]) .foot.lxf .lxfaddr{color:rgba(22,17,14,.62)}
+:root:not([data-mode=dark]) .foot.lxf .lxfloc{color:var(--ink);border-color:rgba(22,17,14,.22)}
+:root:not([data-mode=dark]) .foot.lxf .lxflegal a{color:rgba(22,17,14,.58)}
+:root:not([data-mode=dark]) .foot.lxf .lxflegal a:hover{color:var(--ink)}
+:root:not([data-mode=dark]) .foot.lxf .lxfbar .note{color:rgba(22,17,14,.45)}
+:root:not([data-mode=dark]) .foot.lxf .lxfmark{color:var(--ink)}
+:root:not([data-mode=dark]) .foot.lxf .lxfhq{color:var(--ink)}
+:root:not([data-mode=dark]) .foot.lxf .lxfhb .btn.light{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
+:root:not([data-mode=dark]) .foot.lxf .lxfhb .btn.inv{color:var(--ink);border-color:rgba(22,17,14,.3)}
+:root:not([data-mode=dark]) .foot.lxf .lxfsoc a{color:var(--ink);border-color:rgba(22,17,14,.2)}
+:root:not([data-mode=dark]) .foot.lxf .lxfsoc a:hover{border-color:var(--ink)}
+@media(max-width:860px){:root:not([data-mode=dark]) .foot.lxf .lxfc summary{color:var(--ink)!important}:root:not([data-mode=dark]) .foot.lxf .lxfc summary::after{color:#8a6534}}
+
+/* v100 · Özel randevu (açık mod): fildişi zemin, solda metin, sağda çerçeveli portre — koyu modda önceki sinematik düzen */
+:root:not([data-mode=dark]) .appt2{background:var(--bg)!important;color:var(--ink)!important;height:auto!important;max-height:none!important;min-height:0!important;padding:clamp(72px,9vw,140px) max(5vw,20px)!important;border-top:1px solid var(--line)}
+:root:not([data-mode=dark]) .appt2 .a2in{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(40px,6vw,110px);align-items:center;max-width:1320px;margin:0 auto;height:auto}
+:root:not([data-mode=dark]) .appt2 .a2card{position:relative!important;inset:auto!important;width:100%!important;height:auto!important;aspect-ratio:4/5;max-height:78vh;order:2;overflow:hidden}
+:root:not([data-mode=dark]) .appt2 .a2card::after{background:linear-gradient(0deg,rgba(12,8,6,.35),rgba(12,8,6,0) 40%)!important}
+:root:not([data-mode=dark]) .appt2 .a2card .a2photo,:root:not([data-mode=dark]) .appt2 .a2card .a2photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+:root:not([data-mode=dark]) .appt2 .a2live{top:18px!important;left:18px!important;right:auto!important;bottom:auto!important}
+:root:not([data-mode=dark]) .appt2 .a2txt{height:auto;padding:0!important;max-width:520px!important;color:var(--ink)}
+:root:not([data-mode=dark]) .appt2 h2{color:var(--ink)!important;font-size:clamp(40px,4.4vw,68px)!important}
+:root:not([data-mode=dark]) .appt2 .a2eb{color:#8a6534!important}
+:root:not([data-mode=dark]) .appt2 .a2p{color:var(--mute)!important}
+:root:not([data-mode=dark]) .appt2 .a2steps{grid-template-columns:1fr!important;gap:0!important;margin:30px 0 36px!important}
+:root:not([data-mode=dark]) .appt2 .a2steps li{grid-template-columns:44px 1fr!important;align-items:baseline;padding:18px 0!important;border-top:1px solid var(--line)!important}
+:root:not([data-mode=dark]) .appt2 .a2steps li:last-child{border-bottom:1px solid var(--line)!important}
+:root:not([data-mode=dark]) .appt2 .a2steps b{color:#8a6534!important}
+:root:not([data-mode=dark]) .appt2 .a2steps strong{color:var(--ink)!important;font:400 19px/1.3 var(--serif)!important}
+:root:not([data-mode=dark]) .appt2 .a2cta .btn.light{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
+:root:not([data-mode=dark]) .appt2 .a2cta .btn.light *{color:var(--bg)!important}
+:root:not([data-mode=dark]) .appt2 .a2cta .ulink{color:var(--ink)!important;border-color:var(--ink)!important}
+@media(max-width:860px){
+  :root:not([data-mode=dark]) .appt2{padding:0 0 56px!important;border-top:0}
+  :root:not([data-mode=dark]) .appt2 .a2in{display:flex!important;flex-direction:column;gap:0}
+  :root:not([data-mode=dark]) .appt2 .a2card{order:-1;aspect-ratio:4/5;max-height:62svh}
+  :root:not([data-mode=dark]) .appt2 .a2txt{margin-top:0!important;padding:36px 20px 0!important;max-width:none!important}
+  :root:not([data-mode=dark]) .appt2 h2{font-size:40px!important}
+}
+@media(min-width:601px){.hero.lux .lxdots{left:50%!important;right:auto!important;transform:translateX(-50%);bottom:30px!important}}
+/* v100 · ana sayfa "Seçili parçalar" ve ürün sayfası önerileri: liste ile aynı lüks kart dili */
+:is(.featsec,.relsec) .card{gap:0!important}
+:is(.featsec,.relsec) .card .ca{margin:0 0 14px!important;background:#f3f0eb;aspect-ratio:4/5}
+:root[data-mode=dark] :is(.featsec,.relsec) .card .ca{background:#1a1410}
+:is(.featsec,.relsec) .card .ca img.full,:is(.featsec,.relsec) .card .ca .cswipe img{object-fit:cover!important;padding:0!important}
+:is(.featsec,.relsec) .card>small{display:none}
+:is(.featsec,.relsec) .card>b{font:400 13.5px/1.4 var(--sans)!important;letter-spacing:.01em}
+:is(.featsec,.relsec) .card>.pr{padding-top:4px;font:400 13px/1.3 var(--sans)!important;color:var(--mute)}
+:is(.featsec,.relsec) .card>.cvar small{display:none}
+:is(.featsec,.relsec) .card .tg{background:none!important;padding:0!important;left:14px!important;top:14px!important;font:500 9.5px/1 var(--sans)!important;letter-spacing:.22em!important;color:#16110e!important}
+:is(.featsec,.relsec) .card .cfav{background:none!important;box-shadow:none!important;border:0!important;backdrop-filter:none!important}
+:is(.featsec,.relsec) .card .cfav svg{color:#16110e}
+@media(max-width:600px){.floats #toTop{display:none!important}.floats :is(a,button){width:44px!important;height:44px!important}.floats :is(a,button) svg{width:19px!important;height:19px!important}}
+/* v100 · ürün detayı (masaüstü): büyük, alt alta akan galeri — ilk fotoğraf geniş, diğerleri ikili; bilgi sütunu sabit */
+@media(min-width:1024px){
+  .pp{grid-template-columns:minmax(0,1.5fr) minmax(360px,.72fr)!important;gap:clamp(40px,4.6vw,88px)!important}
+  .pp>.gal{position:static!important;top:auto!important}
+  .pp .gal .gtrack{display:grid!important;grid-template-columns:1fr 1fr;gap:4px;overflow:visible!important;scroll-snap-type:none!important;max-height:none!important;width:100%!important;touch-action:auto}
+  .pp .gal .gtrack>.gmain{grid-column:span 1;aspect-ratio:4/5!important;max-height:none!important;width:100%!important;padding:0!important;background:#f3f0eb!important}
+  .pp .gal .gtrack>.gmain:first-child{grid-column:1/-1;aspect-ratio:4/4.4!important}
+  .pp .gal .gtrack>.gmain:nth-child(even):last-child{grid-column:1/-1;aspect-ratio:4/4.4!important}
+  .pp .gal .gtrack>.gmain img{object-position:50% 18%}
+  :root[data-mode=dark] .pp .gal .gtrack>.gmain{background:#1a1410!important}
+  .pp .gal .gtrack>.gmain img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;padding:0!important;filter:none}
+  .pp .gal .gtrack>.gmain img.cut,.pp .gal .gtrack>.gmain svg{object-fit:contain;padding:6% 8% 0!important}
+  .pp .gal :is(.garr,.gcount,.gdots,.thumbs){display:none!important}
+  .pp>.pinfo{position:sticky!important;top:calc(var(--mh,96px) + 28px);align-self:start;padding-bottom:24px}
+  .pp .ptitle h1{font-size:clamp(28px,2.2vw,38px)}
+}
+@media(min-width:1024px){.pp .gal.multi .gtrack>.gmain:nth-child(odd):last-child:not(:first-child){grid-column:span 1;aspect-ratio:4/5!important}.pp .gal.multi .gtrack>.gmain:nth-child(even):last-child{grid-column:1/-1;aspect-ratio:4/4.4!important}}
