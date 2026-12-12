@@ -3347,3 +3347,10 @@ body.hdr-hide .masthead,body.foot-in .masthead{transform:none!important}
 @media(max-width:860px){.lxfc{padding:0!important;margin:0!important}.lxfc summary{padding:17px 0!important}.lxfc summary::after{font-size:20px;line-height:20px}}
 @media(max-width:600px){.nf4cta .btn{white-space:nowrap;padding:0 12px;letter-spacing:.14em}}
 @media(max-width:860px){body.ft-in .floats{opacity:0;pointer-events:none}}
+/* v95 · çerez bildirimi: zarif kart */
+.cookie{left:24px!important;right:auto!important;bottom:24px!important;transform:none!important;max-width:420px!important;padding:22px 22px 20px!important;border:1px solid var(--line)!important;border-radius:16px!important;background:var(--bg)!important;box-shadow:0 24px 60px rgba(0,0,0,.16)!important;display:grid!important;gap:14px!important}
+.cookie[hidden]{display:none!important}
+.cookie p{margin:0!important;font-size:13.5px!important;line-height:1.6!important;color:var(--mute)}
+.cookie p a{color:var(--ink)}
+.cookie .btn{justify-self:start;min-height:44px;border-radius:999px;padding:0 26px}
+@media(max-width:600px){.cookie{left:12px!important;right:12px!important;bottom:12px!important;max-width:none!important}.cookie .btn{justify-self:stretch}}
