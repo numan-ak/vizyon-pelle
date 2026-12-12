@@ -3243,3 +3243,107 @@ body.hdr-hide .masthead,body.foot-in .masthead{transform:none!important}
 .lxfmark span{font-size:calc((100vw - 2 * max(4vw,20px)) / 7.9)!important;letter-spacing:.02em!important}
 @media(max-width:600px){.lxfmark span{font-size:calc((100vw - 40px) / 7.9)!important}}
 @media(max-width:600px){.lxfmark span{font-size:calc((100vw - 40px) / 8.8)!important}}
+/* v95 · mobil "Bir manto nasıl doğar" masaüstündeki gibi: üstte sabit kadraj, adımlar kaydıkça fotoğraf değişir */
+@media(max-width:860px){
+  .lxtale .lxtw{display:block!important;padding:0}
+  .lxtale .lxtx{display:block!important;padding:0 20px}
+  .lxtale .lxth{padding:0 0 22px!important}
+  .lxtale .lxtfig{display:block!important;position:sticky;top:calc(var(--mh,96px) + 6px);z-index:2;width:auto;height:50svh;max-height:480px;margin:0 20px}
+  .lxtale .lxtfig .lxtcap{display:block!important;font-size:24px;bottom:30px}
+  .lxtale .lxtli{display:none!important}
+  .lxtale .lxtsteps{display:block!important;padding:0!important;margin:18px 0 0}
+  .lxtale .lxtsteps li{display:grid!important;grid-template-columns:40px 1fr;min-height:44svh!important;padding:22px 0!important;border-top:1px solid var(--line)!important;opacity:.3!important;transition:opacity .5s}
+  .lxtale .lxtsteps li.on{opacity:1!important}
+  .lxtale .lxtsteps li>.n{display:block!important}
+  .lxtale .lxtsteps li>div{opacity:1!important;transform:none!important}
+  .lxtale .lxtsteps li:last-child{min-height:30svh!important}
+  .lxtale .lxtx>.ulink{display:inline-flex;margin:20px 0 0!important}
+}
+/* v95 · header aralıkları sıkı ve düzenli */
+@media(min-width:1024px){
+  header.top .hl{gap:18px!important}
+  header.top .tools{gap:2px!important}
+  .hcontact{margin-right:10px}
+  header.top .tools .iconbtn,header.top .tools #bagBtn{width:38px!important}
+}
+@media(max-width:600px){
+  header.top{min-height:56px!important;padding:0 8px!important;gap:0!important;grid-template-columns:76px 1fr 76px!important}
+  header.top .hl,header.top .tools{gap:0!important}
+  header.top .menubtn,html header.top .hl .srbtn2,header.top .tools .iconbtn,header.top .tools #bagBtn{width:38px!important;height:44px!important;margin:0!important}
+  header.top .menubtn svg{width:22px!important;height:22px!important}
+  html header.top .hl .srbtn2 svg,header.top .tools .iconbtn svg{width:20px!important;height:20px!important}
+  header.top .logo{justify-self:center}
+  header.top .logo .lw{font-size:20px!important;letter-spacing:.08em}
+  header.top .tools{justify-content:flex-end}
+}
+/* v95 · şık sıralama menüsü */
+.fsort,.fsort2{position:relative}
+.fsbtn{display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 16px 0 20px;border:1px solid color-mix(in srgb,var(--ink) 22%,transparent);border-radius:999px;background:transparent;color:var(--ink);font:400 14px/1 var(--sans);cursor:pointer;transition:border-color .25s,box-shadow .25s}
+.fsbtn:hover,.fsbtn[aria-expanded=true]{border-color:var(--ink);box-shadow:0 6px 20px rgba(0,0,0,.06)}
+.fsbtn .fsl{color:var(--mute)}
+.fsbtn b{font-weight:500}
+.fsbtn svg{width:16px;height:16px;transition:transform .25s}
+.fsbtn[aria-expanded=true] svg{transform:rotate(180deg)}
+.fsmenu{position:absolute;right:0;top:calc(100% + 8px);z-index:30;min-width:230px;margin:0;padding:8px;list-style:none;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.12);animation:fsin .18s ease}
+@keyframes fsin{from{opacity:0;transform:translateY(-4px)}}
+.fsmenu li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:9px;font-size:14px;cursor:pointer;outline:none}
+.fsmenu li:hover,.fsmenu li:focus{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.fsmenu li[aria-selected=true]{font-weight:500}
+.fsmenu li[aria-selected=true]::after{content:'';width:6px;height:6px;border-radius:50%;background:var(--ink)}
+@media(max-width:600px){.fsbtn .fsl{display:none}.fsbtn{padding:0 14px 0 16px}.fsmenu{right:0;min-width:210px}}
+/* v95 · 404: sakin, açık zemin */
+.nf4{min-height:calc(100svh - 100px);display:grid;align-content:center;justify-items:center;gap:clamp(40px,7vh,80px);padding:clamp(60px,10vh,120px) 20px;text-align:center;background:var(--bg)}
+.nf4in{display:grid;justify-items:center;gap:14px;max-width:640px}
+.nf4n{margin:0;font:400 clamp(80px,14vw,180px)/.85 var(--serif);letter-spacing:.04em;color:transparent;-webkit-text-stroke:1px color-mix(in srgb,var(--ink) 55%,transparent)}
+.nf4in h1{margin:6px 0 0;font:400 clamp(30px,3.6vw,48px)/1.1 var(--serif)}
+.nf4p{margin:0;max-width:42ch;color:var(--mute);font-size:15.5px;line-height:1.65}
+.nf4cta{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:10px}
+.nf4sal{display:grid;grid-template-columns:repeat(4,minmax(0,200px));gap:14px;justify-content:center;width:100%}
+.nf4sal a{display:grid;gap:10px;color:var(--ink);text-decoration:none}
+.nf4sal span{display:block;aspect-ratio:3/4;overflow:hidden;background:var(--stone)}
+.nf4sal img{width:100%;height:100%;object-fit:cover;transition:transform 1s cubic-bezier(.2,.7,.2,1)}
+.nf4sal a:hover img{transform:scale(1.05)}
+.nf4sal b{font:400 17px/1.2 var(--serif)}
+@media(max-width:600px){.nf4sal{grid-template-columns:1fr 1fr;gap:10px}.nf4cta{width:100%}.nf4cta .btn{flex:1}}
+/* v95 · metin sayfaları: fotoğraflı başlık, içindekiler, rahat okuma */
+.lxph{min-height:clamp(240px,38vh,420px);display:grid;align-content:end;justify-items:center;text-align:center;padding-bottom:clamp(36px,6vh,64px)!important}
+.lxph h1{font-size:clamp(38px,5vw,68px)!important}
+.lglw{display:grid;grid-template-columns:240px minmax(0,760px);gap:clamp(32px,6vw,96px);max-width:1180px;margin:0 auto;padding:0 max(4vw,20px)}
+.lgltoc{position:sticky;top:calc(var(--mh,96px) + 30px);align-self:start;display:grid;gap:2px;border-left:1px solid var(--line)}
+.lgltoc a{padding:9px 0 9px 18px;margin-left:-1px;border-left:1px solid transparent;color:var(--mute);text-decoration:none;font-size:13.5px;line-height:1.4}
+.lgltoc a:hover{color:var(--ink)}
+.lgltoc a.on{color:var(--ink);border-left-color:var(--ink)}
+.page.legal{max-width:none!important;margin:0!important;padding:0!important}
+.page.legal .eb,.page.legal>h1{display:none}
+.lgs{padding:28px 0;border-bottom:1px solid var(--line);scroll-margin-top:calc(var(--mh,96px) + 20px)}
+.lgs:first-child{padding-top:0}
+.lgs h2{margin:0 0 12px!important;font:400 clamp(22px,2vw,28px)/1.2 var(--serif)!important}
+.lgs p{margin:0;font-size:15.5px;line-height:1.8;color:color-mix(in srgb,var(--ink) 80%,transparent)}
+.band.lgl,.band.lxfaq{padding-top:clamp(48px,7vw,96px)}
+@media(max-width:860px){.lglw{grid-template-columns:1fr}.lgltoc{display:none}}
+.lxfaq .faqp{text-align:center;margin:0 auto 32px;max-width:48ch}
+.lxfaq .faql{border-top:1px solid var(--line)}
+.faqend{background:var(--night);color:var(--ivory);text-align:center;display:grid;justify-items:center;gap:14px;padding:clamp(64px,9vw,120px) 20px;margin-top:clamp(48px,7vw,96px)}
+.faqend .eb{color:#c9a96e!important;margin:0}
+.faqend h2{margin:0;color:var(--ivory);font:400 clamp(28px,3.4vw,44px)/1.15 var(--serif);max-width:20ch}
+.faqend .btn{display:inline-flex;align-items:center;gap:10px;margin-top:8px}.faqend .btn svg{width:18px;height:18px}
+/* v95 · footer sütunları: masaüstünde açık, telefonda dokununca açılan bölümler */
+.lxfc summary{list-style:none;cursor:default}
+.lxfc summary::-webkit-details-marker{display:none}
+@media(min-width:861px){.lxfc summary{pointer-events:none}}
+@media(max-width:860px){
+  .lxfcols{display:block!important;padding-bottom:8px!important}
+  .lxfc{border-bottom:1px solid rgba(246,241,234,.14)}
+  .lxfc summary{display:flex;align-items:center;justify-content:space-between;padding:20px 0;margin:0!important;cursor:pointer;font-size:11px!important;color:var(--ivory)!important}
+  .lxfc summary::after{content:'+';font:300 22px/1 var(--sans);letter-spacing:0;color:#c9a96e}
+  .lxfc[open] summary::after{content:'–'}
+  .lxfc nav,.lxfc .lxfaddr{padding-bottom:6px}
+  .lxfc nav{gap:14px;padding-bottom:22px}
+  .lxfc a{font-size:15px}
+  .lxfbar{gap:18px;padding:26px 0 10px}
+  .lxflegal{gap:10px 18px}
+  .lxfmark{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+}
+@media(max-width:860px){.lxfc{padding:0!important;margin:0!important}.lxfc summary{padding:17px 0!important}.lxfc summary::after{font-size:20px;line-height:20px}}
+@media(max-width:600px){.nf4cta .btn{white-space:nowrap;padding:0 12px;letter-spacing:.14em}}
+@media(max-width:860px){body.ft-in .floats{opacity:0;pointer-events:none}}

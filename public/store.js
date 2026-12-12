@@ -193,13 +193,14 @@
     $('#flinks').innerHTML = `<a href="${href('faq')}">${t('faqH')}</a>` + (SHOW() ? ['imprint', 'privacy', 'cookies', 'accessibility'] : ['imprint', 'terms', 'privacy', 'withdrawal', 'shipping', 'accessibility', 'cookies']).map((k) => `<a href="${href('legal/' + k)}">${t('l_' + k)}</a>`).join('') + (S().ga ? `<a href="#" class="ckopen">${t('ckPrefs')}</a>` : '');
     { // footer: dört sütun bağlantı, altta dil/para + yasal, en altta büyük marka yazısı
       const waU = `https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}`, ext = ' target="_blank" rel="noopener"';
-      const col = (h, links) => `<div class="lxfc"><p class="caps lxfh">${h}</p><nav>${links.join('')}</nav></div>`;
+      const wide = matchMedia('(min-width:861px)').matches, col = (h, links) => `<details class="lxfc"${wide ? ' open' : ''}><summary class="caps lxfh">${h}</summary><nav>${links.join('')}</nav></details>`;
       $('#lxfCols').innerHTML = col(t('fHelp'), [`<a href="${href('faq')}">${t('faqH')}</a>`, `<a href="${href('visit')}">${t('visitH')}</a>`, `<a href="${waU}"${ext}>WhatsApp · ${esc(st.phone)}</a>`, st.email ? `<a href="mailto:${esc(st.email)}">${esc(st.email)}</a>` : '', SHOW() ? '' : `<a href="${href('legal/shipping')}">${t('l_shipping')}</a><a href="${href('withdraw')}">${t('withdrawBtn')}</a>`])
         + col(t('fServices'), [`<a href="${waU}"${ext}>${t('apptH')}</a>`, `<a href="${waU}"${ext}>${t('s1t')}</a>`, `<a href="${waU}"${ext}>${t('s2t')}</a>`, `<a href="${waU}"${ext}>${t('s3t')}</a>`])
         + col(t('fColl'), [`<a href="${href('shop')}">${t('shopAll')}</a>`, ...SALON_IDS.map((id) => `<a href="${href('salon/' + id)}">${esc(salonName(id))}</a>`)])
-        + `<div class="lxfc"><p class="caps lxfh">${t('fBoutique')}</p><p class="lxfaddr">${esc(st.address)}</p><p class="lxfaddr">${hoursHtml(st)}</p><nav><a href="${mapsUrl(st.address)}"${ext}>${t('directions')}</a>${st.instagram ? `<a href="https://instagram.com/${esc(st.instagram)}"${ext}>Instagram · @${esc(st.instagram)}</a>` : ''}</nav></div>`;
+        + `<details class="lxfc"${wide ? ' open' : ''}><summary class="caps lxfh">${t('fBoutique')}</summary><p class="lxfaddr">${esc(st.address)}</p><p class="lxfaddr">${hoursHtml(st)}</p><nav><a href="${mapsUrl(st.address)}"${ext}>${t('directions')}</a>${st.instagram ? `<a href="https://instagram.com/${esc(st.instagram)}"${ext}>Instagram · @${esc(st.instagram)}</a>` : ''}</nav></details>`;
       $('#fLoc').innerHTML = `<span class="lgflag" aria-hidden="true">${FLAG[lang] || ''}</span><span>${esc(LG[lang]?.name || lang.toUpperCase())} · ${esc(cur)}</span>`;
       $('#fLoc').onclick = () => $('#burger').click();
+      if (!window.__ftIo) { window.__ftIo = new IntersectionObserver(([e]) => document.body.classList.toggle('ft-in', e.isIntersecting), { threshold: 0.05 }); window.__ftIo.observe($('.lxfmark')); } // telefonda footer görününce yüzen düğmeler çekilir
     }
     const wa = `https://wa.me/${st.whatsapp.replace(/\D/g, '')}`, ig = `https://instagram.com/${st.instagram}`;
     $('#fWa').href = wa; $('#fWa').setAttribute('aria-label', `${t('fWa')}: ${st.phone}`); $('#fWa .ftip').textContent = t('fWa');
@@ -592,7 +593,6 @@
       <p class="hdots" aria-hidden="true"><i></i><i></i></p>
       <div class="htabs" role="tablist"><button type="button" role="tab" data-h="0"></button><button type="button" role="tab" data-h="1"></button><i class="hbar" aria-hidden="true"></i></div>
       </div>
-      <section class="trust">${trust.map(([a, b]) => `<div><p class="caps" style="margin:0">${t(a)}</p><p>${t(b)}</p></div>`).join('')}</section>
       <section class="tilesec" id="salonlar" aria-labelledby="slH"><h2 id="slH" class="vh">${t('salonsH')}</h2><div class="tiles ${dark ? 'dk' : ''}">${SALON_IDS.map((id, i) => `<a class="tile${salonRep[id]?.id ? ' own' : ''}" style="--i:${i}" data-salon="${id}" href="${href('salon/' + id)}"><span class="tart">${media(salonRep[id])}</span><span class="tcap"><span><h3>${esc(salonName(id))}</h3><p>${esc(salonNote(id))}</p></span><span class="ulink">${salonList(id).length ? t('shopNow') : t('soonEb')}</span></span></a>`).join('')}</div></section>
       ${oc && occPicks.length ? `<section class="band occsec" aria-labelledby="ocH"><div class="wrap"><div class="shead"><div><p class="caps eb"><span class="occico" aria-hidden="true">${ORN[oc.id](ORNC[oc.id][1])}</span>${t('occName_' + oc.id)}</p><h2 id="ocH">${t('occStrip_' + oc.id)}</h2><p class="muted" style="margin:6px 0 0">${t('occStripP')}</p></div><div class="row" style="display:flex;gap:24px;align-items:center"><div class="arrows"><button type="button" id="oPrev" aria-label="${esc(t('prev'))}">${arrowSvg('M15 5l-7 7 7 7')}</button><button type="button" id="oNext" aria-label="${esc(t('next'))}">${arrowSvg('M9 5l7 7-7 7')}</button></div></div></div>
         <div class="carousel" id="ocar">${occPicks.map(cardHtml).join('')}</div></div></section>` : ''}
@@ -620,8 +620,7 @@
         <aside class="a2card"><span class="a2live"><i aria-hidden="true"></i>${t('apptLive')}</span>${edImg('appt') ? `<span class="a2fig a2photo" aria-hidden="true"><img src="/uploads/${esc(smallOf(edImg('appt')))}" alt="" loading="lazy" decoding="async"></span>` : ''}
           <div class="a2addr"><p class="caps">${t('visitH')}</p><p>${esc(st.address)}</p><p>${hoursHtml(st)}</p><p class="a2near">${t('nearTram')}</p></div></aside>
       </div></section>
-      ${visitHtml()}`;
-    fitMap(); bindMap();
+      `;
     const ocar = $('#ocar'); if (ocar) { const os = () => ocar.clientWidth * 0.8; $('#oPrev').onclick = () => ocar.scrollBy({ left: -os(), behavior: 'smooth' }); $('#oNext').onclick = () => ocar.scrollBy({ left: os(), behavior: 'smooth' }); }
     const car = $('#car'), step = () => car.clientWidth * 0.8;
     $('#cPrev').onclick = () => car.scrollBy({ left: -step(), behavior: 'smooth' });
@@ -634,7 +633,7 @@
     const rooms = [];
     // iki hero yan yana: sağ/sol tuşlarıyla geçilir (vitrin ↔ tilki)
     {
-      const hs = $('#heroes'), tr = $('.htrack', hs), n = $$('.htrack>.hero', hs).length, names = [t('vitrinH'), hT];
+      const hs = $('#heroes'), tr = $('.htrack', hs), n = $$('.htrack>.hero', hs).length, names = [t('vitrinH'), t('heroTab')];
       let cur = 0;
       const show = (i) => {
         cur = (i + n) % n; tr.style.transform = `translateX(${-cur * 100}%)`;
@@ -675,7 +674,7 @@
       const pick = (k) => { lis.forEach((l, j) => l.classList.toggle('on', j === k)); ims.forEach((m, j) => m.classList.toggle('on', j === k)); if (no) no.textContent = '0' + (k + 1); if (cap) cap.textContent = t('tale' + (k + 1) + 't'); if (bar) bar.style.transform = `scaleX(${(k + 1) / lis.length})`; };
       const dots = $$('.lxtdots i', tl), ol = $('.lxtsteps', tl), NARROW = matchMedia('(max-width:860px)');
       if (lis.length) {
-        const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting && !NARROW.matches) pick(+e.target.dataset.k); }), { rootMargin: '-45% 0px -45% 0px' }); lis.forEach((l) => io.observe(l));
+        const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) pick(+e.target.dataset.k); }), { rootMargin: NARROW.matches ? '-68% 0px -22% 0px' : '-45% 0px -45% 0px' }); lis.forEach((l) => io.observe(l));
         // telefonda adımlar yana kaydırılan kartlar: görünen kart etkin, noktalar ilerler
         const onX = () => { if (!NARROW.matches) return; const k = Math.max(0, Math.min(lis.length - 1, Math.round(ol.scrollLeft / Math.max(1, lis[0].offsetWidth + 12)))); pick(k); dots.forEach((d, j) => d.classList.toggle('on', j === k)); };
         // telefonda adımlar alt alta: aşağı kaydırdıkça her adımın fotoğrafı yumuşakça belirir
@@ -1189,7 +1188,7 @@
     host.innerHTML = `
       <div class="ftool"><button type="button" class="fltbtn" id="fOpen" aria-haspopup="dialog">${ICF}<span>${t('fBtn')}</span><i id="fN"></i></button>
         <p class="caps muted fcount" id="count" aria-live="polite"></p>
-        <label class="fsort"><span class="caps">${t('sort')}</span><select id="sort"><option value="feat">${t('sortFeat')}</option><option value="new">${t('sortNew')}</option>${NOPRICE() ? '' : `<option value="low">${t('sortLow')}</option><option value="high">${t('sortHigh')}</option>`}</select></label></div>
+        <div class="fsort2"><button type="button" class="fsbtn" id="sortBtn" aria-haspopup="listbox" aria-expanded="false"><span class="fsl">${t('sortBy')}</span><b id="sortLbl">${t('sortFeat')}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><ul class="fsmenu" id="sortMenu" role="listbox" hidden>${[['feat', t('sortFeat')], ['new', t('sortNew')], ...(NOPRICE() ? [] : [['low', t('sortLow')], ['high', t('sortHigh')]])].map(([v, l]) => `<li role="option" tabindex="-1" data-sort="${v}" aria-selected="${v === 'feat'}">${l}</li>`).join('')}</ul></div></div>
       <div class="ftags" id="fTags"></div>
       <div class="grid" id="grid"></div>
       <div class="fpanel" id="fPanel" role="dialog" aria-modal="true" aria-labelledby="fH" hidden><div class="fbg" data-fclose></div><aside class="fbox">
@@ -1262,7 +1261,12 @@
       if (!q && !lock) history.replaceState(history.state, '', href('shop'));
       draw();
     });
-    $('#sort').onchange = (e) => { sort = e.target.value; draw(); };
+    { const sb = $('#sortBtn'), sm = $('#sortMenu');
+      const close = () => { sm.hidden = true; sb.setAttribute('aria-expanded', 'false'); };
+      sb.onclick = (e) => { e.stopPropagation(); const open = sm.hidden; sm.hidden = !open; sb.setAttribute('aria-expanded', String(open)); if (open) $('[aria-selected="true"]', sm)?.focus(); };
+      sm.onclick = (e) => { const li = e.target.closest('[data-sort]'); if (!li) return; sort = li.dataset.sort; $$('[data-sort]', sm).forEach((x) => x.setAttribute('aria-selected', x === li)); $('#sortLbl').textContent = li.textContent; close(); draw(); sb.focus(); };
+      sm.onkeydown = (e) => { const items = $$('[data-sort]', sm), k = items.indexOf(document.activeElement); if (e.key === 'ArrowDown') { e.preventDefault(); items[Math.min(items.length - 1, k + 1)].focus(); } else if (e.key === 'ArrowUp') { e.preventDefault(); items[Math.max(0, k - 1)].focus(); } else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); document.activeElement.click(); } else if (e.key === 'Escape') { e.stopPropagation(); close(); sb.focus(); } };
+      if (!window.__fsC) { window.__fsC = 1; document.addEventListener('click', (e) => { if (!e.target.closest('.fsort2')) { const m = $('#sortMenu'); if (m) { m.hidden = true; $('#sortBtn')?.setAttribute('aria-expanded', 'false'); } } }); } }
     draw();
     return () => document.body.classList.remove('f-open');
   }
@@ -2070,13 +2074,16 @@
   }
 
   /* ---------- SSS ---------- */
+  // metin sayfaları için fotoğraflı sade başlık bandı
+  const textHero = (eb, h, img) => `<header class="phead lxph${img ? ' pban' : ''}"${img ? ` style="--pb:url('/uploads/${esc(img)}')"` : ''}><p class="caps eb">${eb}</p><h1>${h}</h1></header>`;
   function faq() {
     title(t('faqH'));
     const st = S().store, list = (window.VP_FAQ?.[lang] || window.VP_FAQ?.en || []).filter((x) => !x.shop || !SHOW());
     const fill = (x) => esc(x).replace('{days}', esc(days()));
-    V.innerHTML = `<div class="band"><div class="page faq" style="max-width:820px"><p class="caps eb">${t('service')}</p><h1>${t('faqH')}</h1><p class="muted faqp">${t('faqP')}</p>
+    const D = S().decor || {};
+    V.innerHTML = `${textHero(t('service'), t('faqH'), (D.ed || {}).svc1 || (D.page || {}).visit)}<div class="band lxfaq"><div class="page faq" style="max-width:820px"><p class="muted faqp">${t('faqP')}</p>
       <div class="faql">${list.map((x, i) => `<details class="faqi"${i === 0 ? ' open' : ''}><summary><span>${esc(x.q)}</span><i aria-hidden="true"></i></summary><p>${fill(x.a)}</p></details>`).join('')}</div>
-      ${st.whatsapp ? `<p class="faqcta"><a class="btn" href="https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">${t('faqAsk')}</a></p>` : ''}</div></div>`;
+      </div></div>${st.whatsapp ? `<section class="faqend"><p class="caps eb">${t('service')}</p><h2>${t('faqAsk')}</h2><a class="btn light" href="https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">${waIcon}<span>WhatsApp</span></a></section>` : ''}`;
     return null;
   }
   /* ---------- legal pages ---------- */
@@ -2088,7 +2095,17 @@
     // boş kalan bilgi satırları (ör. henüz girilmemiş vergi no) hiç gösterilmez
     const fill = (x) => x.split('<br>').filter((ln) => !/\{(\w+)\}/.test(ln) || ln.replace(/\{(\w+)\}/g, (_, k) => (k === 'shiptable' ? 'x' : vars[k] || '')).replace(/[^:]*:\s*$/, '').trim()).join('<br>').replace(/\{(\w+)\}/g, (_, k) => (k === 'shiptable' ? ztab : esc(vars[k] ?? '')));
     const secs = window.VP_LEGAL[page][lang] || window.VP_LEGAL[page].en;
-    V.innerHTML = `<div class="band"><div class="page legal" style="max-width:780px"><p class="caps eb">${t('legalH')}</p><h1>${t('l_' + page)}</h1>${secs.map(([h, p]) => `<h2>${esc(h)}</h2><p>${fill(p)}</p>`).join('')}${page === 'withdrawal' ? `<p style="margin-top:28px"><a class="btn" href="${href('withdraw')}">${t('withdrawBtn')}</a></p>` : ''}</div></div>`;
+    const D = S().decor || {};
+    V.innerHTML = `${textHero(t('legalH'), t('l_' + page), (D.ed || {}).quote || (D.page || {}).shop)}<div class="band lgl"><div class="lglw">
+      ${secs.length > 2 ? `<nav class="lgltoc" aria-label="${esc(t('l_' + page))}">${secs.map(([h], i) => `<a href="#lg${i}" data-lg="${i}">${esc(h)}</a>`).join('')}</nav>` : '<span></span>'}
+      <article class="page legal">${secs.map(([h, p], i) => `<section class="lgs" id="lg${i}"><h2>${esc(h)}</h2><p>${fill(p)}</p></section>`).join('')}${page === 'withdrawal' ? `<p style="margin-top:28px"><a class="btn" href="${href('withdraw')}">${t('withdrawBtn')}</a></p>` : ''}</article></div></div>`;
+    const toc = $('.lgltoc');
+    if (toc) {
+      toc.onclick = (e) => { const a = e.target.closest('[data-lg]'); if (!a) return; e.preventDefault(); $('#lg' + a.dataset.lg)?.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' }); };
+      const io = new IntersectionObserver((es) => es.forEach((x) => { if (x.isIntersecting) $$('[data-lg]', toc).forEach((a) => a.classList.toggle('on', a.dataset.lg === x.target.id.slice(2))); }), { rootMargin: '-30% 0px -60% 0px' });
+      $$('.lgs').forEach((x) => io.observe(x));
+      return () => io.disconnect();
+    }
     return null;
   }
   /* 404: karanlık odada tek spot, boş bir askı ve ışıkta süzülen duman. */
@@ -2097,12 +2114,10 @@
      Telefon eğilince (destekleyen cihazlarda) taneler hafifçe o yöne kayar. Hareketi azalt açıksa sabit çizilir. */
   function notFound() {
     title('404');
-    const D = S().decor || {}, bg = (D.hero || {}).a || (D.hero || {}).vit || (D.ed || {}).duo1;
-    const sm = (f) => String(f).replace(/\.(webp|jpg|png)$/, '-s.$1');
-    V.innerHTML = `<section class="nf3${bg ? ' hasbg' : ''}">${bg ? `<img class="nf3bg" src="/uploads/${esc(bg)}" srcset="/uploads/${esc(sm(bg))} 640w, /uploads/${esc(bg)} 1800w" sizes="100vw" alt="" fetchpriority="high">` : ''}
-      <div class="nf3in"><p class="caps eb">404</p><h1>${t('nfT')}</h1><p class="nf3p">${t('nfP')}</p>
-        <div class="nf3cta"><a class="btn light" href="${href('shop')}">${t('nfShop')}</a><a class="btn ghost inv" href="${href('')}">${t('nfHome')}</a></div></div>
-      <nav class="nf3sal" aria-label="${esc(t('salons'))}">${SALON_IDS.map((id) => { const im = (D.salon || {})[id] || salonList(id).find((p) => p.images.length && !isCut(p.images[0]))?.images[0]; return `<a href="${href('salon/' + id)}"><span>${im ? `<img src="/uploads/${esc(sm(im))}" alt="" loading="lazy" onerror="this.onerror=null;this.src='/uploads/${esc(im)}'">` : ''}</span><b>${esc(salonName(id))}</b></a>`; }).join('')}</nav></section>`;
+    const D = S().decor || {}, sm = (f) => String(f).replace(/\.(webp|jpg|png)$/, '-s.$1');
+    V.innerHTML = `<section class="nf4"><div class="nf4in"><p class="nf4n" aria-hidden="true">404</p><h1>${t('nfT')}</h1><p class="nf4p">${t('nfP')}</p>
+        <div class="nf4cta"><a class="btn" href="${href('shop')}">${t('nfShop')}</a><a class="btn ghost" href="${href('')}">${t('nfHome')}</a></div></div>
+      <nav class="nf4sal" aria-label="${esc(t('salons'))}">${SALON_IDS.map((id) => { const im = (D.salon || {})[id] || salonList(id).find((p) => p.images.length && !isCut(p.images[0]))?.images[0]; return `<a href="${href('salon/' + id)}"><span>${im ? `<img src="/uploads/${esc(sm(im))}" alt="" loading="lazy" onerror="this.onerror=null;this.src='/uploads/${esc(im)}'">` : ''}</span><b>${esc(salonName(id))}</b></a>`; }).join('')}</nav></section>`;
     return null;
   }
 
