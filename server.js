@@ -311,7 +311,7 @@ function userOf(req) {
   const t = cookies(req).vp_u; if (!t || t.length !== 64) return null;
   const s = db.prepare('SELECT user_id, expires FROM user_sessions WHERE token = ?').get(tokHash(t));
   if (!s || s.expires < Date.now()) return null;
-  return db.prepare('SELECT id, email, name, lang, favs, created_at FROM users WHERE id = ?').get(s.user_id) || null;
+  return db.prepare('SELECT id, email, name, lang, favs, created_at, phone, pw_set FROM users WHERE id = ?').get(s.user_id) || null;
 }
 function userSession(uid) {
   const token = crypto.randomBytes(32).toString('hex');
@@ -323,7 +323,99 @@ function userSession(uid) {
 const USER_OUT = `vp_u=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${HTTPS ? '; Secure' : ''}`;
 // yalnız var olan ürün kimlikleri, tekrarsız, en çok 200
 const cleanFavs = (a) => { const ids = new Set(db.prepare('SELECT id FROM products').all().map((r) => String(r.id))); return [...new Set((Array.isArray(a) ? a : []).map(String).filter((x) => ids.has(x)))].slice(0, 200); };
-const meOut = (u) => (u ? { user: { name: u.name, email: u.email, since: u.created_at.slice(0, 10) }, favs: JSON.parse(u.favs || '[]') } : { user: null, favs: [] });
+const realMail = (e) => (EMAIL_OK.test(e || '') ? e : '');
+const meOut = (u) => (u ? { user: { name: u.name, email: realMail(u.email), phone: u.phone || '', pw: u.pw_set !== 0, since: u.created_at.slice(0, 10) }, favs: JSON.parse(u.favs || '[]') } : { user: null, favs: [] });
+
+/* ---------------- Google, Apple ve telefonla (SMS kodu) giriş ----------------
+   Anahtarlar Railway değişkenlerinden okunur; eksik olan sağlayıcının düğmesi mağazada hiç görünmez.
+   Google: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET (yönlendirme adresi: <SITE_URL>/auth/google/callback)
+   Apple:  APPLE_CLIENT_ID (Services ID), APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_PRIVATE_KEY (.p8 içeriği) (dönüş: <SITE_URL>/auth/apple/callback)
+   SMS:    SMS_PROVIDER=netgsm (NETGSM_USER, NETGSM_PASS, NETGSM_HEADER) ya da twilio (TWILIO_SID, TWILIO_TOKEN, TWILIO_FROM) */
+const ENV = process.env;
+function smsProvider() {
+  const pv = (ENV.SMS_PROVIDER || '').toLowerCase();
+  if (pv === 'netgsm' && ENV.NETGSM_USER && ENV.NETGSM_PASS && ENV.NETGSM_HEADER) return 'netgsm';
+  if (pv === 'twilio' && ENV.TWILIO_SID && ENV.TWILIO_TOKEN && ENV.TWILIO_FROM) return 'twilio';
+  return '';
+}
+const AUTH = { google: !!(ENV.GOOGLE_CLIENT_ID && ENV.GOOGLE_CLIENT_SECRET), apple: !!(ENV.APPLE_CLIENT_ID && ENV.APPLE_TEAM_ID && ENV.APPLE_KEY_ID && ENV.APPLE_PRIVATE_KEY), phone: !!smsProvider() };
+const jwtBody = (t) => { try { return JSON.parse(Buffer.from(String(t).split('.')[1], 'base64url').toString('utf8')); } catch { return null; } };
+const normPhone = (v) => { let d = String(v || '').replace(/[^\d+]/g, ''); if (d.startsWith('+')) d = d.slice(1); else if (d.startsWith('00')) d = d.slice(2); else if (d.startsWith('0') && d.length === 11) d = '90' + d.slice(1); else if (d.length === 10 && d.startsWith('5')) d = '90' + d; return /^[1-9]\d{9,14}$/.test(d) ? '+' + d : ''; };
+function newUserRow({ email, name, lang, phone = null, google = null, apple = null }) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  return db.prepare('INSERT INTO users (email, name, salt, hash, lang, favs, created_at, phone, google_sub, apple_sub, pw_set) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)').run(email, name, salt, hashPw(crypto.randomBytes(24).toString('hex'), salt), lang, '[]', now(), phone, google, apple).lastInsertRowid;
+}
+// sağlayıcı kimliğiyle bulunur; yoksa doğrulanmış e-postayla mevcut hesaba bağlanır; o da yoksa yeni hesap açılır
+function socialUser(kind, { sub, email, verified, name, lang }) {
+  const col = kind === 'google' ? 'google_sub' : 'apple_sub';
+  let u = db.prepare(`SELECT id FROM users WHERE ${col} = ?`).get(sub);
+  if (u) return u.id;
+  email = String(email || '').toLowerCase().trim();
+  if (email && verified && EMAIL_OK.test(email)) { u = db.prepare('SELECT id FROM users WHERE email = ?').get(email); if (u) { db.prepare(`UPDATE users SET ${col} = ? WHERE id = ?`).run(sub, u.id); return u.id; } }
+  const id = newUserRow({ email: email && EMAIL_OK.test(email) ? email : `${kind}:${sub}`, name: String(name || '').slice(0, 80) || (email ? email.split('@')[0] : 'Vizyon Pelle'), lang, [kind]: sub });
+  if (email && EMAIL_OK.test(email)) mail(email, mt('welcomeSubject', lang), mt('welcomeBody', lang, { name: esc(name || ''), link: esc(`${SITE_URL}/${lang}/favorites`) }), lang);
+  return id;
+}
+async function sendSms(to, text) {
+  const pv = smsProvider();
+  if (pv === 'netgsm') {
+    const q = new URLSearchParams({ usercode: ENV.NETGSM_USER, password: ENV.NETGSM_PASS, gsmno: to.replace(/^\+/, ''), message: text, msgheader: ENV.NETGSM_HEADER, dil: 'TR' });
+    const r = await fetch('https://api.netgsm.com.tr/sms/send/get/?' + q, { signal: AbortSignal.timeout(10000) }); const t = (await r.text()).trim();
+    if (!/^(00|01|02)/.test(t)) throw new Error('netgsm ' + t.slice(0, 40));
+    return;
+  }
+  if (pv === 'twilio') {
+    const r = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${ENV.TWILIO_SID}/Messages.json`, { method: 'POST', signal: AbortSignal.timeout(10000), headers: { Authorization: 'Basic ' + Buffer.from(`${ENV.TWILIO_SID}:${ENV.TWILIO_TOKEN}`).toString('base64'), 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ To: to, From: ENV.TWILIO_FROM, Body: text }) });
+    if (!r.ok) throw new Error('twilio ' + r.status);
+    return;
+  }
+  throw new Error('no_sms');
+}
+const SMS_TEXT = { tr: 'Vizyon Pelle giriş kodunuz: {c}. Kod 10 dakika geçerlidir.', en: 'Your Vizyon Pelle sign-in code: {c}. Valid for 10 minutes.', hr: 'Vaš Vizyon Pelle kod za prijavu: {c}. Vrijedi 10 minuta.', ro: 'Codul dvs. Vizyon Pelle: {c}. Valabil 10 minute.' };
+function rawBody(req, limit) { return new Promise((resolve, reject) => { let size = 0; const ch = []; req.on('data', (c) => { size += c.length; if (size > limit) { reject(new Error('too_large')); req.destroy(); } else ch.push(c); }); req.on('end', () => resolve(Buffer.concat(ch).toString('utf8'))); req.on('error', reject); }); }
+function appleSecret() {
+  const enc = (o) => Buffer.from(JSON.stringify(o)).toString('base64url'), iat = Math.floor(Date.now() / 1000);
+  const data = `${enc({ alg: 'ES256', kid: ENV.APPLE_KEY_ID })}.${enc({ iss: ENV.APPLE_TEAM_ID, iat, exp: iat + 300, aud: 'https://appleid.apple.com', sub: ENV.APPLE_CLIENT_ID })}`;
+  const sig = crypto.sign('sha256', Buffer.from(data), { key: ENV.APPLE_PRIVATE_KEY.replace(/\\n/g, '\n'), dsaEncoding: 'ieee-p1363' });
+  return `${data}.${sig.toString('base64url')}`;
+}
+async function socialAuth(req, res, url) {
+  const p = url.pathname, base = SITE_URL || `https://${req.headers.host}`;
+  const go = (loc, cookie) => { res.writeHead(302, { Location: loc, 'Cache-Control': 'no-store', ...(cookie ? { 'Set-Cookie': cookie } : {}) }); res.end(); };
+  const [, , kind, step] = p.split('/');
+  if (!['google', 'apple'].includes(kind) || !AUTH[kind]) return go('/');
+  if (!step) { // başlat: rastgele durum çerezi (CSRF), dil
+    if (limited(req, 'oauth', 30, 900_000)) return go('/');
+    const lang = LANGS.includes(url.searchParams.get('lang')) ? url.searchParams.get('lang') : 'tr', st = crypto.randomBytes(16).toString('hex');
+    const ck = `vp_oa=${st}.${lang}; HttpOnly; Path=/auth/; Max-Age=600${HTTPS ? '; Secure; SameSite=None' : '; SameSite=Lax'}`;
+    if (kind === 'google') return go('https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: ENV.GOOGLE_CLIENT_ID, redirect_uri: `${base}/auth/google/callback`, response_type: 'code', scope: 'openid email profile', state: st, prompt: 'select_account' }), ck);
+    return go('https://appleid.apple.com/auth/authorize?' + new URLSearchParams({ client_id: ENV.APPLE_CLIENT_ID, redirect_uri: `${base}/auth/apple/callback`, response_type: 'code', response_mode: 'form_post', scope: 'name email', state: st }), ck);
+  }
+  if (step !== 'callback') return go('/');
+  const [st0, lang0] = String(cookies(req).vp_oa || '').split('.'), lang = LANGS.includes(lang0) ? lang0 : 'tr';
+  const clear = `vp_oa=; HttpOnly; Path=/auth/; Max-Age=0${HTTPS ? '; Secure; SameSite=None' : '; SameSite=Lax'}`;
+  const fail2 = () => go(`/${lang}/account?err=social`, clear);
+  try {
+    let q = url.searchParams;
+    if (req.method === 'POST') q = new URLSearchParams(await rawBody(req, 20_000));
+    if (!st0 || q.get('state') !== st0 || !q.get('code')) return fail2();
+    let info;
+    if (kind === 'google') {
+      const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', signal: AbortSignal.timeout(10000), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ code: q.get('code'), client_id: ENV.GOOGLE_CLIENT_ID, client_secret: ENV.GOOGLE_CLIENT_SECRET, redirect_uri: `${base}/auth/google/callback`, grant_type: 'authorization_code' }) });
+      const j = await r.json(), b = j.id_token && jwtBody(j.id_token);
+      if (!b || b.aud !== ENV.GOOGLE_CLIENT_ID || !/accounts\.google\.com$/.test(b.iss || '') || !b.sub) return fail2();
+      info = { sub: String(b.sub), email: b.email, verified: b.email_verified === true || b.email_verified === 'true', name: b.name || b.given_name };
+    } else {
+      const r = await fetch('https://appleid.apple.com/auth/token', { method: 'POST', signal: AbortSignal.timeout(10000), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ code: q.get('code'), client_id: ENV.APPLE_CLIENT_ID, client_secret: appleSecret(), redirect_uri: `${base}/auth/apple/callback`, grant_type: 'authorization_code' }) });
+      const j = await r.json(), b = j.id_token && jwtBody(j.id_token);
+      if (!b || b.aud !== ENV.APPLE_CLIENT_ID || b.iss !== 'https://appleid.apple.com' || !b.sub) return fail2();
+      let nm = ''; try { const u0 = JSON.parse(q.get('user') || '{}'); nm = [u0.name?.firstName, u0.name?.lastName].filter(Boolean).join(' '); } catch {}
+      info = { sub: String(b.sub), email: b.email, verified: b.email_verified === true || b.email_verified === 'true', name: nm };
+    }
+    const id = socialUser(kind, { ...info, lang });
+    res.writeHead(302, { Location: `/${lang}/account?welcome=1`, 'Cache-Control': 'no-store', 'Set-Cookie': [userSession(id), clear] }); res.end();
+  } catch (e) { console.error('oauth', kind, e.message); return fail2(); }
+}
 const DUMMY_SALT = crypto.randomBytes(16).toString('hex'), DUMMY_HASH = hashPw('x', DUMMY_SALT);
 const pwOk = (u, pw) => { const h = Buffer.from(hashPw(String(pw || ''), u ? u.salt : DUMMY_SALT), 'hex'); return crypto.timingSafeEqual(h, Buffer.from(u ? u.hash : DUMMY_HASH, 'hex')) && !!u; };
 const pwValid = (pw) => typeof pw === 'string' && pw.length >= 8 && pw.length <= 200;
@@ -348,7 +440,7 @@ function popular() {
   return out;
 }
 // Vitrin görselleri (stok fotoğraf ya da yükleme): salon kutuları, malzeme kartları, atölye arka planı. Değer = uploads içindeki dosya adı.
-const DECOR_KEYS = { hero: ['a', 'b', 'c'], salon: ['mink', 'leather', 'accessories', 'new'], mat: ['mink', 'fox', 'leather'], ed: ['craft1', 'craft2', 'quote', 'story', 'appt'], page: ['shop', 'visit'], atelier: ['bg'] };
+const DECOR_KEYS = { hero: ['vit', 'a', 'b', 'c'], salon: ['mink', 'leather', 'accessories', 'new'], mat: ['mink', 'fox', 'leather'], ed: ['step1', 'step2', 'step3', 'step4', 'craft1', 'craft2', 'quote', 'story', 'appt'], page: ['shop', 'visit', 'account'], atelier: ['bg'] };
 const decorOf = (s = settings()) => { const d = s.decor || {}, ok = (f) => typeof f === 'string' && /^[a-z0-9-]+\.(webp|jpg|png)$/.test(f) && fs.existsSync(path.join(UPLOADS, f)); const out = {}; for (const [g, ks] of Object.entries(DECOR_KEYS)) { out[g] = {}; for (const k of ks) if (ok(d[g]?.[k])) out[g][k] = d[g][k]; } return out; };
 function catalog(preview = null) {
   const s = settings(), at = now(), show = saleOf(s).mode === 'showcase', camps = show ? [] : campaigns(); // sergide indirim/kampanya yok: liste fiyatı
@@ -454,9 +546,9 @@ function renderStore(req, res, lang, rest, forceStatus) {
     let vit = cat.products.filter((p) => p.featured && cutOk(p));
     if (vit.length < 5) vit = [...vit, ...cat.products.filter((p) => !p.featured && cutOk(p))];
     if (!vit.length) { vit = cat.products.filter((p) => p.featured); if (vit.length < 5) vit = [...vit, ...cat.products.filter((p) => !p.featured && p.is_new), ...cat.products.filter((p) => !p.featured && !p.is_new)]; }
-    const hz = cat.settings.decor?.hero?.a; // açılış fotoğrafı varsa sayfanın en büyük öğesi odur
+    const hz = cat.settings.decor?.hero?.vit || cat.settings.decor?.hero?.a; // açılış fotoğrafı varsa sayfanın en büyük öğesi odur
     if (hz) head += `<link rel="preload" as="image" href="/uploads/${esc(hz)}" imagesrcset="/uploads/${esc(hz.replace(/\.(webp|jpg|png)$/, '-s.$1'))} 640w, /uploads/${esc(hz)} 1800w" imagesizes="100vw" fetchpriority="high">`;
-    const p0 = hz ? null : vit[0], f = p0?.images?.[0], t0 = p0?.thumbs?.[0];
+    const p0 = hz && !cat.settings.decor?.hero?.vit ? null : vit[0], f = p0?.images?.[0], t0 = p0?.thumbs?.[0];
     if (f) head += t0 && t0 !== f
       ? `<link rel="preload" as="image" href="/uploads/${esc(t0)}" imagesrcset="/uploads/${esc(t0)} 640w, /uploads/${esc(f)} 1600w" imagesizes="(max-width: 700px) 50vw, 26vw" fetchpriority="high">`
       : `<link rel="preload" as="image" href="/uploads/${esc(f)}" fetchpriority="high">`;
@@ -703,7 +795,32 @@ async function api(req, res, url) {
     } catch (e) { if (e.client) return json(res, 400, { error: e.client, id: e.id, size: e.size }); throw e; }
   }
   /* Müşteri hesabı ve favoriler */
-  if (p === '/api/me' && m === 'GET') return json(res, 200, meOut(userOf(req)), { 'Cache-Control': 'no-store' });
+  if (p === '/api/me' && m === 'GET') return json(res, 200, { ...meOut(userOf(req)), auth: AUTH }, { 'Cache-Control': 'no-store' });
+  if (p === '/api/account/phone/start' && m === 'POST') {
+    if (!AUTH.phone) return fail(res, 404, 'not_found');
+    const b = await readBody(req, 5_000), phone = normPhone(b.phone), lang = LANGS.includes(b.lang) ? b.lang : 'tr';
+    if (!phone) return fail(res, 400, 'invalid_phone');
+    if (limited(req, 'sms', 6, 3_600_000) || limitedKey('sms|' + phone, 3, 900_000)) return fail(res, 429, 'rate_limited'); // SMS kötüye kullanımına karşı
+    const code = String(crypto.randomInt(100000, 1000000));
+    db.prepare('INSERT OR REPLACE INTO phone_codes (phone, hash, expires, tries) VALUES (?, ?, ?, 0)').run(phone, tokHash(phone + '|' + code), Date.now() + 600_000);
+    try { await sendSms(phone, SMS_TEXT[lang].replace('{c}', code)); } catch (e) { console.error('sms', e.message); return fail(res, 502, 'sms_failed'); }
+    return json(res, 200, { ok: true, phone, isNew: !db.prepare('SELECT id FROM users WHERE phone = ?').get(phone) });
+  }
+  if (p === '/api/account/phone/verify' && m === 'POST') {
+    if (!AUTH.phone) return fail(res, 404, 'not_found');
+    const b = await readBody(req, 20_000), phone = normPhone(b.phone), code = String(b.code || '').replace(/\D/g, ''), lang = LANGS.includes(b.lang) ? b.lang : 'tr';
+    if (limited(req, 'smsv', 20, 900_000)) return fail(res, 429, 'rate_limited');
+    const row = phone && db.prepare('SELECT * FROM phone_codes WHERE phone = ?').get(phone);
+    if (!row || row.expires < Date.now() || row.tries >= 5) { if (row) db.prepare('DELETE FROM phone_codes WHERE phone = ?').run(phone); return fail(res, 400, 'code_expired'); }
+    const ok = code.length === 6 && crypto.timingSafeEqual(Buffer.from(tokHash(phone + '|' + code), 'hex'), Buffer.from(row.hash, 'hex'));
+    if (!ok) { db.prepare('UPDATE phone_codes SET tries = tries + 1 WHERE phone = ?').run(phone); return fail(res, 400, 'bad_code'); }
+    let u = db.prepare('SELECT * FROM users WHERE phone = ?').get(phone);
+    if (!u) { const name = str(b.name, 80).trim(); if (!name) return fail(res, 400, 'name_required'); u = db.prepare('SELECT * FROM users WHERE id = ?').get(newUserRow({ email: 'tel:' + phone, name, lang, phone })); }
+    db.prepare('DELETE FROM phone_codes WHERE phone = ?').run(phone);
+    const favs = cleanFavs([...JSON.parse(u.favs || '[]'), ...(Array.isArray(b.favs) ? b.favs : [])]);
+    db.prepare('UPDATE users SET favs = ? WHERE id = ?').run(JSON.stringify(favs), u.id);
+    return json(res, 200, meOut({ ...u, favs: JSON.stringify(favs) }), { 'Set-Cookie': userSession(u.id) });
+  }
   if (p === '/api/account/register' && m === 'POST') {
     if (limited(req, 'reg', 8, 3_600_000)) return fail(res, 429, 'rate_limited');
     const b = await readBody(req, 20_000), email = str(b.email, 160).toLowerCase().trim(), name = str(b.name, 80).trim();
@@ -759,15 +876,15 @@ async function api(req, res, url) {
     if (p === '/api/account/password' && m === 'PUT') {
       if (limited(req, 'upw', 8, 900_000)) return fail(res, 429, 'rate_limited');
       const b = await readBody(req, 5_000), full = db.prepare('SELECT * FROM users WHERE id = ?').get(u.id);
-      if (!pwOk(full, b.current)) return fail(res, 401, 'bad_password');
+      if (full.pw_set !== 0 && !pwOk(full, b.current)) return fail(res, 401, 'bad_password'); // Google/Apple/telefonla açılan hesap ilk şifresini mevcut şifre sormadan belirler
       if (!pwValid(b.next)) return fail(res, 400, 'weak_password');
-      const salt = crypto.randomBytes(16).toString('hex'); db.prepare('UPDATE users SET salt = ?, hash = ? WHERE id = ?').run(salt, hashPw(b.next, salt), u.id);
+      const salt = crypto.randomBytes(16).toString('hex'); db.prepare('UPDATE users SET salt = ?, hash = ?, pw_set = 1 WHERE id = ?').run(salt, hashPw(b.next, salt), u.id);
       db.prepare('DELETE FROM user_sessions WHERE user_id = ?').run(u.id); // diğer cihazlardaki oturumlar kapanır
       return json(res, 200, { ok: true }, { 'Set-Cookie': userSession(u.id) });
     }
     if (p === '/api/account/delete' && m === 'POST') { // KVKK / GDPR: hesap ve favoriler kalıcı silinir
       const b = await readBody(req, 5_000), full = db.prepare('SELECT * FROM users WHERE id = ?').get(u.id);
-      if (!pwOk(full, b.password)) return fail(res, 401, 'bad_password');
+      if (full.pw_set !== 0 ? !pwOk(full, b.password) : b.confirm !== true) return fail(res, 401, 'bad_password');
       db.prepare('DELETE FROM user_sessions WHERE user_id = ?').run(u.id); db.prepare('DELETE FROM pw_resets WHERE user_id = ?').run(u.id); db.prepare('DELETE FROM users WHERE id = ?').run(u.id);
       return json(res, 200, { ok: true }, { 'Set-Cookie': USER_OUT });
     }
@@ -1246,6 +1363,7 @@ const server = http.createServer(async (req, res) => {
     if (SITE_HOST && host && host !== SITE_HOST && (host === 'www.' + SITE_HOST || host.endsWith('.up.railway.app')) && (req.method === 'GET' || req.method === 'HEAD')) {
       res.writeHead(301, { Location: SITE_URL + req.url, 'Cache-Control': 'public, max-age=3600' }); return res.end();
     }
+    if (p.startsWith('/auth/')) return await socialAuth(req, res, url);
     if (p.startsWith('/api/')) return await api(req, res, url);
     if (p.startsWith('/assets/')) { const f = safeJoin(PUB, p.slice(8)); return f ? serveFile(res, f, url.searchParams.has('v') ? 'public, max-age=31536000, immutable' : 'no-cache', req) : notFoundPage(req, res); }
     if (p.startsWith('/uploads/src/')) return notFoundPage(req, res); // özgün fotoğraflar yayınlanmaz
