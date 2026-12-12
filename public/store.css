@@ -3437,3 +3437,12 @@ body.hdr-hide .masthead,body.foot-in .masthead{transform:none!important}
   .lxfmark span{font-size:calc((100vw - 40px) / 9.6)!important}
 }
 @media(max-width:860px){body.ap-in .floats{opacity:0;pointer-events:none}.foot.lxf{padding-top:32px!important}}
+/* v98 · İ/Ş/Ç gibi harflerin noktası ve çengeli animasyon kutusunda kesilmesin */
+.hero :is(h1,h2) .ln,.vtxt .vth .ln{padding-top:.16em!important;margin-top:-.16em!important;padding-bottom:.14em!important;margin-bottom:-.14em!important}
+/* v98 · tablette "beğenebilirsiniz" dört kart tek satırda; SSS'de footer yardım bandıyla çakışan koyu WhatsApp bandı yerine açık, ince bir şerit */
+@media(min-width:601px) and (max-width:1023px){.relsec .grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px}.relsec .card .nm,.relsec .card h3{font-size:14px}}
+.faqend{background:transparent!important;color:var(--ink)!important;border-top:1px solid var(--line);padding:clamp(36px,5vw,56px) 20px!important;margin-top:clamp(40px,6vw,72px)!important}
+.faqend h2{color:var(--ink)!important;font-size:clamp(26px,2.6vw,34px)!important}
+.faqend .eb{color:var(--acc)!important}
+.faqend .btn.light{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
+.floats{transition:opacity .35s ease}body.ft-in .floats{opacity:0;pointer-events:none}

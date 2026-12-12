@@ -203,7 +203,7 @@
         + `<details class="lxfc"${wide ? ' open' : ''}><summary class="caps lxfh">${t('fBoutique')}</summary><p class="lxfaddr">${esc(st.address)}</p><p class="lxfaddr">${hoursHtml(st)}</p><nav><a href="${mapsUrl(st.address)}"${ext}>${t('directions')}</a>${st.instagram ? `<a href="https://instagram.com/${esc(st.instagram)}"${ext}>Instagram · @${esc(st.instagram)}</a>` : ''}</nav></details>`;
       $('#fLoc').innerHTML = `<span class="lgflag" aria-hidden="true">${FLAG[lang] || ''}</span><span>${esc(LG[lang]?.name || lang.toUpperCase())} · ${esc(cur)}</span>`;
       $('#fLoc').onclick = () => $('#burger').click();
-      if (!window.__ftIo) { window.__ftIo = new IntersectionObserver(([e]) => document.body.classList.toggle('ft-in', e.isIntersecting), { threshold: 0.05 }); window.__ftIo.observe($('.lxfmark')); } // telefonda footer görününce yüzen düğmeler çekilir
+      if (!window.__ftIo) { window.__ftIo = new IntersectionObserver(([e]) => document.body.classList.toggle('ft-in', e.isIntersecting), { threshold: 0.05 }); window.__ftIo.observe($('footer.lxf')); } // telefonda footer görününce yüzen düğmeler çekilir
     }
     const wa = `https://wa.me/${st.whatsapp.replace(/\D/g, '')}`, ig = `https://instagram.com/${st.instagram}`;
     $('#fWa').href = wa; $('#fWa').setAttribute('aria-label', `${t('fWa')}: ${st.phone}`); $('#fWa .ftip').textContent = t('fWa');
@@ -523,6 +523,8 @@
   }
 
   const arrowSvg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="${d}"/></svg>`;
+  // CSP satır içi olaylara izin vermez: data-fb'li görsel yüklenemezse büyük sürüme geç
+  document.addEventListener('error', (e) => { const im = e.target; if (im && im.tagName === 'IMG' && im.dataset.fb && im.src.indexOf(im.dataset.fb) < 0) { im.src = im.dataset.fb; delete im.dataset.fb; } }, true);
   function home() {
     title('');
     const h = S().hero || {}, hT = h.title?.[lang] || t('heroT'), hP = h.text?.[lang] || t('heroP');
@@ -1118,7 +1120,7 @@
       const picks = [...C.products.filter((p) => p.featured), ...C.products.filter((p) => !p.featured && p.is_new), ...C.products.filter((p) => !p.featured && !p.is_new)].slice(0, 6);
       body.innerHTML = `${pop.length ? `<section class="srsec"><p class="caps srh">${t('srPopular')}</p><div class="srchips srpop2">${pop.map(([x, real], i) => `<a href="${href('shop')}?q=${encodeURIComponent(x)}" data-q="${esc(x)}">${real && i < 3 ? tr : ''}${esc(x)}</a>`).join('')}</div></section>` : ''}
         ${rec.length ? `<section class="srsec"><div class="srhrow"><p class="caps srh">${t('srRecent')}</p><button type="button" class="lnk srclr" data-clear>${t('srClear')}</button></div><div class="srchips">${rec.map((x) => `<button type="button" data-q="${esc(x)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>${esc(x)}</button>`).join('')}</div></section>` : ''}
-        <section class="srsec"><p class="caps srh">${t('salons')}</p><div class="srsal2">${SALON_IDS.map((id, i) => { const r = rep(id); return `<a href="${href('salon/' + id)}" data-sr id="sr-s${i}" data-n="1"><span class="srth">${(S().decor?.salon || {})[id] ? `<img src="/uploads/${esc(String(S().decor.salon[id]).replace(/\.(webp|jpg|png)$/, '-s.$1'))}" alt="" loading="lazy" onerror="this.onerror=null;this.src='/uploads/${esc(S().decor.salon[id])}'">` : r ? art(r) : ''}</span><span class="srsx"><b>${esc(salonName(id))}</b><small>${(() => { const n = C.products.filter((p) => inSalon(p, id)).length; return n ? t('srCount', { n }) : t('soonEb'); })()}</small></span><svg class="srar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>`; }).join('')}</div></section>
+        <section class="srsec"><p class="caps srh">${t('salons')}</p><div class="srsal2">${SALON_IDS.map((id, i) => { const r = rep(id); return `<a href="${href('salon/' + id)}" data-sr id="sr-s${i}" data-n="1"><span class="srth">${(S().decor?.salon || {})[id] ? `<img src="/uploads/${esc(String(S().decor.salon[id]).replace(/\.(webp|jpg|png)$/, '-s.$1'))}" alt="" loading="lazy" data-fb="/uploads/${esc(S().decor.salon[id])}">` : r ? art(r) : ''}</span><span class="srsx"><b>${esc(salonName(id))}</b><small>${(() => { const n = C.products.filter((p) => inSalon(p, id)).length; return n ? t('srCount', { n }) : t('soonEb'); })()}</small></span><svg class="srar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>`; }).join('')}</div></section>
         ${picks.length ? `<section class="srsec"><div class="srhrow"><p class="caps srh">${t('featured')}</p><a class="lnk srclr" href="${href('shop')}" data-sr id="sr-all" data-n="1">${t('viewAll')}</a></div><div class="srpicks">${picks.map((p) => `<a href="${href('p/' + p.slug)}"><span class="srpth">${art(p)}</span><b>${esc(L(p, 'name'))}</b>${NOPRICE() ? '' : `<small>${priceHtml(p)}</small>`}</a>`).join('')}</div></section>` : ''}`;
       srFx?.hits(-1); return;
     }
@@ -1654,7 +1656,7 @@
           </div>
         </div>
       </div>
-      ${related.length ? `<section style="margin-top:clamp(56px,8vw,112px)"><div class="shead"><h2>${t('related')}</h2><a class="caps ulink" href="${href('salon/' + p.salon)}">${t('backSalon')}</a></div><div class="grid">${related.map(cardHtml).join('')}</div></section>` : ''}
+      ${related.length ? `<section class="relsec" style="margin-top:clamp(56px,8vw,112px)"><div class="shead"><h2>${t('related')}</h2><a class="caps ulink" href="${href('salon/' + p.salon)}">${t('backSalon')}</a></div><div class="grid">${related.map(cardHtml).join('')}</div></section>` : ''}
     </div></div>`;
     // mobil: asıl "Sepete ekle" ekrandan çıkınca altta ince satın alma çubuğu (ad, beden, fiyat, sepete ekle)
     $('.sbuy')?.remove();
@@ -2121,7 +2123,7 @@
     const D = S().decor || {}, sm = (f) => String(f).replace(/\.(webp|jpg|png)$/, '-s.$1');
     V.innerHTML = `<section class="nf4"><div class="nf4in"><p class="nf4n" aria-hidden="true">404</p><h1>${t('nfT')}</h1><p class="nf4p">${t('nfP')}</p>
         <div class="nf4cta"><a class="btn" href="${href('shop')}">${t('nfShop')}</a><a class="btn ghost" href="${href('')}">${t('nfHome')}</a></div></div>
-      <nav class="nf4sal" aria-label="${esc(t('salons'))}">${SALON_IDS.map((id) => { const im = (D.salon || {})[id] || salonList(id).find((p) => p.images.length && !isCut(p.images[0]))?.images[0]; return `<a href="${href('salon/' + id)}"><span>${im ? `<img src="/uploads/${esc(sm(im))}" alt="" loading="lazy" onerror="this.onerror=null;this.src='/uploads/${esc(im)}'">` : ''}</span><b>${esc(salonName(id))}</b></a>`; }).join('')}</nav></section>`;
+      <nav class="nf4sal" aria-label="${esc(t('salons'))}">${SALON_IDS.map((id) => { const im = (D.salon || {})[id] || salonList(id).find((p) => p.images.length && !isCut(p.images[0]))?.images[0]; return `<a href="${href('salon/' + id)}"><span>${im ? `<img src="/uploads/${esc(sm(im))}" alt="" loading="lazy" data-fb="/uploads/${esc(im)}">` : ''}</span><b>${esc(salonName(id))}</b></a>`; }).join('')}</nav></section>`;
     return null;
   }
 
