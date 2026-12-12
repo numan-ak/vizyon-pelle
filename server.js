@@ -440,7 +440,7 @@ function popular() {
   return out;
 }
 // Vitrin görselleri (stok fotoğraf ya da yükleme): salon kutuları, malzeme kartları, atölye arka planı. Değer = uploads içindeki dosya adı.
-const DECOR_KEYS = { hero: ['vit', 'a', 'b', 'c'], salon: ['mink', 'leather', 'accessories', 'new'], mat: ['mink', 'fox', 'leather'], ed: ['step1', 'step2', 'step3', 'step4', 'craft1', 'craft2', 'quote', 'story', 'appt'], page: ['shop', 'visit', 'account'], atelier: ['bg'] };
+const DECOR_KEYS = { hero: ['vit', 'a', 'b', 'c'], salon: ['mink', 'leather', 'accessories', 'new'], mat: ['mink', 'fox', 'leather'], ed: ['step1', 'step2', 'step3', 'step4', 'duo1', 'duo2', 'craft1', 'craft2', 'quote', 'story', 'appt'], page: ['shop', 'visit', 'account'], atelier: ['bg'] };
 const decorOf = (s = settings()) => { const d = s.decor || {}, ok = (f) => typeof f === 'string' && /^[a-z0-9-]+\.(webp|jpg|png)$/.test(f) && fs.existsSync(path.join(UPLOADS, f)); const out = {}; for (const [g, ks] of Object.entries(DECOR_KEYS)) { out[g] = {}; for (const k of ks) if (ok(d[g]?.[k])) out[g][k] = d[g][k]; } return out; };
 function catalog(preview = null) {
   const s = settings(), at = now(), show = saleOf(s).mode === 'showcase', camps = show ? [] : campaigns(); // sergide indirim/kampanya yok: liste fiyatı
