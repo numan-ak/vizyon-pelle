@@ -647,7 +647,7 @@
         $('.hnext', hs).setAttribute('aria-label', t('nextHero', { name: nn })); $('.hnext .hsl', hs).textContent = nn;
         $$('.hdots i', hs).forEach((d, k) => d.classList.toggle('on', k === cur));
         $$('.htabs [data-h]', hs).forEach((d, k) => { d.setAttribute('aria-selected', k === cur); d.textContent = names[k]; }); hs.style.setProperty('--hk', cur);
-        $$('.htrack>.hero', hs).forEach((h, k) => h.toggleAttribute('inert', k !== cur)); hs.dataset.cur = cur; heroDark = $$('.htrack>.hero', hs)[cur]?.classList.contains('lux') || false; updateMast();
+        $$('.htrack>.hero', hs).forEach((h, k) => h.toggleAttribute('inert', k !== cur)); hs.dataset.cur = cur; { const hh = $$('.htrack>.hero', hs)[cur]; heroDark = !!hh && (hh.classList.contains('lux') || hh.classList.contains('hasbg')); } updateMast();
       };
       $('.hprev', hs).onclick = () => { show(cur - 1); }; $('.hnext', hs).onclick = () => { show(cur + 1); };
       // mobil: parmakla sağa/sola kaydırınca hero değişir (askı vitrini kendi sürüklemesini kullanır)
@@ -687,6 +687,7 @@
         void onX;
         rooms.push({ stop: () => io.disconnect() }); pick(0);
       } }
+    { const hz = $('.heroes'); if (hz) { const io = new IntersectionObserver(([e]) => document.body.classList.toggle('hero-in', e.intersectionRatio > 0.35), { threshold: [0, 0.35, 0.6] }); io.observe(hz); rooms.push({ stop() { io.disconnect(); document.body.classList.remove('hero-in'); } }); } } // telefonda hero ekrandayken yüzen düğmeler hero düğmeleriyle çakışmasın
     { const ap = $('.appt2'); if (ap) { const io = new IntersectionObserver(([e]) => document.body.classList.toggle('ap-in', e.isIntersecting), { threshold: 0.25 }); io.observe(ap); rooms.push({ stop() { io.disconnect(); document.body.classList.remove('ap-in'); } }); } } // telefonda randevu bölümündeyken yüzen düğmeler CTA'yı örtmez
     rooms.push(turntable(vit));
     if (window.VPFur && !occ()) rooms.push(VPFur.heroScene($('#vitrin'), { forest: false, density: MOB.matches ? 0.22 : 0.38 })); // sade: daha az süzülen tüy // özel gün açıksa yerini temanın süzülen parçaları alır // vitrinde süzülen tilki tüyleri
@@ -1181,6 +1182,7 @@
   // ürün listesi + şık filtre paneli; salon sayfasında salon sabit (lock)
   function listing(host, lock, q0) {
     let q = q0 || '', sort = 'feat';
+    host.classList.add('lxl'); host.closest('.band')?.classList.add('lxlband');
     // filtre durumu: salon (tek), tür / renk / beden / fiyat (çoklu)
     const F = { salon: lock || 'all', type: new Set(), color: new Set(), size: new Set(), price: new Set() };
     const SZ = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', 'ONE'];
@@ -1240,7 +1242,12 @@
       $('#count').textContent = soon ? '' : t('pieces', { n: l.length });
       $('#fN').textContent = n || ''; $('#fOpen').classList.toggle('on', n > 0);
       $('#fTags').innerHTML = tags();
-      $('#grid').innerHTML = l.map(cardHtml).join('') || (soon ? `<div class="gsoon"><p class="caps eb">${t('soonEb')}</p><h3>${esc(salonName(F.salon))}</h3><p>${t('atSoon')}</p><a class="btn ghost" href="https://wa.me/${esc(S().store.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">WhatsApp</a></div>` : `<div class="gsoon"><h3>${t('noMatch')}</h3><button type="button" class="btn ghost" data-rm="all">${t('fClear')}</button></div>`);
+      const plain = !q && sort === 'feat' && !F.type.size && !F.color.size && !F.size.size && !F.price.size && l.length >= 6;
+      const edI = (S().decor?.ed || {}).craft1 || (S().decor?.ed || {}).svc1, wa = (S().store?.whatsapp || '').replace(/\D/g, '');
+      const edTile = plain && edI && l.length >= 9 ? `<a class="lxed" ${wa ? `href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener"` : `href="${href('visit')}"`}><img src="/uploads/${esc(edI)}" alt="" loading="lazy" decoding="async"><span><small class="caps">${t('service')}</small><b>${t('s1t')}</b><i class="caps">${t('waAsk')}</i></span></a>` : '';
+      $('#grid').classList.toggle('lxfeat', plain);
+      $('#grid').innerHTML = (l.length ? l.map((p, i) => cardHtml(p) + (i === 7 ? edTile : '')).join('') : '') || (soon ? `<div class="gsoon"><p class="caps eb">${t('soonEb')}</p><h3>${esc(salonName(F.salon))}</h3><p>${t('atSoon')}</p><a class="btn ghost" href="https://wa.me/${esc(S().store.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">WhatsApp</a></div>` : `<div class="gsoon"><h3>${t('noMatch')}</h3><button type="button" class="btn ghost" data-rm="all">${t('fClear')}</button></div>`);
+      if (plain) { const c0 = $('#grid .card'); c0 && $$('img', c0).forEach((im) => { const fsrc = im.getAttribute('src'); if (/-s\.(webp|jpg|png)$/.test(fsrc)) im.src = fsrc.replace(/-s\.(webp|jpg|png)$/, '.$1'); }); }
       if (!$('#fPanel').hidden) { $('#fBody').innerHTML = body(); $('#fGo').textContent = t('fShow', { n: l.length }); }
       favPaint();
     };
