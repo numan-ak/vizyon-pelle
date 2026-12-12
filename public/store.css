@@ -3134,3 +3134,14 @@ body.hdr-hide .masthead,body.foot-in .masthead{transform:none!important}
 .band.story{height:auto!important;min-height:0!important;padding-top:clamp(64px,9vw,130px)!important;padding-bottom:clamp(64px,9vw,130px)!important;align-content:start}
 :root[data-mode=dark] .card .ca img.full,:root[data-mode=dark] .lxm .lxmfig img{filter:brightness(.9)}
 @media(max-width:860px){.sbuy .sbtx{flex:1;min-width:0}.sbuy .sbtx b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sbuy .btn{flex:none;white-space:nowrap;padding:0 14px;gap:8px}.sbuy .btn svg{width:17px;height:17px;flex:none}.sbuy .sbth{flex:none}}
+.occwel.out{animation-duration:.42s!important}
+/* koyu mod ürün kartları: koyu zemin, fotoğraf hafif kısık */
+:root[data-mode=dark] .card .ca{background:#1b1511}
+:root[data-mode=dark] .card .ca img.full,:root[data-mode=dark] .card .ca img.alt{filter:brightness(.84) contrast(1.04)}
+:root[data-mode=dark] .card .ca .cutfig img{filter:none}
+/* salon kutuları: kademeli kayma yerine birlikte yumuşak belirme */
+.tiles .tile{animation-delay:0s!important;transition-delay:0s!important}
+.tiles .tile,.tiles .tile .tart{transform:none!important}
+.tiles.reveal .tile{clip-path:none!important;opacity:0;transition:opacity 1s ease!important}
+.tiles.reveal.in .tile{opacity:1}
+.tiles.reveal .tile .tart{opacity:1!important;transition:none!important}

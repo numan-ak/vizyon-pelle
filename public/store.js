@@ -224,7 +224,7 @@
     const z = zone(guessCountry());
     const sale = (S().campaigns || []).map((c) => t('annSale', { title: c.title?.[lang] || t('saleDefault'), pct: c.pct }));
     const om0 = occMsg(), om = SHOW() ? '' : om0; $('#announce').classList.toggle('occ', !!om0); // sergide hediye paketi gibi satış mesajı yok, tema rengi kalır
-    const msgs = (SHOW() ? [t('annShow'), t('announce3')] : [om, ...sale, t('announce1'), z.fee ? (z.free ? t('annFree', { amount: money(conv(z.free)) }) : '') : t('annFreeAll'), t('announce2'), t('announce3')]).filter(Boolean);
+    const msgs = (SHOW() ? (MOB.matches ? [t('annShowS'), t('announce3')] : [t('annShow'), t('announce3')]) : [om, ...sale, t('announce1'), z.fee ? (z.free ? t('annFree', { amount: money(conv(z.free)) }) : '') : t('annFreeAll'), t('announce2'), t('announce3')]).filter(Boolean);
     const p = $('#annText'); clearInterval(annTimer); annIdx = 0; p.textContent = msgs[0]; p.classList.toggle('om', !!om);
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     annTimer = setInterval(() => {
@@ -445,8 +445,8 @@
     el.innerHTML = `<div class="owin"><span class="owico">${ORN[o.id](ORNC[o.id][0])}</span><p class="owh">${t('occHello_' + o.id)}</p><p class="owlogo" lang="tr">VİZYON PELLE</p></div>`;
     document.body.append(el);
     const fx = occParticles(o.id, el, 2.2);
-    const bye = () => { el.classList.add('out'); setTimeout(() => { fx?.stop(); el.remove(); }, 700); };
-    el.addEventListener('click', bye); setTimeout(bye, 1900);
+    const bye = () => { el.classList.add('out'); setTimeout(() => { fx?.stop(); el.remove(); }, 420); };
+    el.addEventListener('click', bye); setTimeout(bye, 1200);
   }
   let occFx = null;
   function applyOcc() {

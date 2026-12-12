@@ -675,6 +675,7 @@ window.VP_FAQ = {"tr": [{"k": "made", "shop": false, "q": "Parçalarınız nered
   add('fPrice', 'Fiyat', 'Price', 'Cijena', 'Preț');
   add('fClear', 'Tümünü temizle', 'Clear all', 'Očisti sve', 'Șterge tot');
   add('fShow', '{n} parçayı göster', 'Show {n} pieces', 'Prikaži komade: {n}', 'Arată {n} piese');
+  add('annShowS', 'İstanbul atölyesi · Görüntülü prova', 'Istanbul atelier · Video fitting', 'Atelje u Istanbulu · Video proba', 'Atelier Istanbul · Probă video');
   add('salonsGo', 'Salonları gezin', 'Explore the salons', 'Razgledajte salone', 'Explorați saloanele');
   add('soonEb', 'Yakında', 'Coming soon', 'Uskoro', 'În curând');
   add('atLook', 'Manken üzerinde', 'On the model', 'Na modelu', 'Pe model');
