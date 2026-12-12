@@ -1422,6 +1422,7 @@
 
     function light(x, w, I, P) {
       const ty = trackY(), fy = floorY(), lx = x, ly = ty + 18, half = Math.max(70, w * 0.95);
+      if (![x, w, I, ty, fy].every(Number.isFinite) || fy - ly < 8) return; // boyut henüz ölçülmediyse (panel açılırken) çizme
       if (I > 0.01) {
       const poly = () => { cx.beginPath(); cx.moveTo(lx - 7, ly); cx.lineTo(lx + 7, ly); cx.lineTo(lx + half, fy); cx.lineTo(lx - half, fy); cx.closePath(); };
       cx.save(); cx.globalCompositeOperation = P.comp;
@@ -1681,7 +1682,7 @@
     // mobil: asıl "Sepete ekle" ekrandan çıkınca altta ince satın alma çubuğu (ad, beden, fiyat, sepete ekle)
     $('.sbuy')?.remove();
     const sb = document.createElement('div'); sb.className = 'sbuy'; sb.setAttribute('aria-hidden', 'true');
-    sb.innerHTML = `<span class="sbth">${art(p)}</span><span class="sbtx"><b>${esc(name)}</b><small><span id="sbSize"></span>${NOPRICE() ? '' : ` · ${priceHtml(p)}`}</small></span><button type="button" class="btn" id="sbAdd" tabindex="-1">${bagIcon}<span>${t('add')}</span></button>`;
+    sb.innerHTML = `<span class="sbth">${art(p)}</span><span class="sbtx"><b>${esc(name)}</b><small><span id="sbSize"></span>${NOPRICE() ? '' : `<i class="sbsep"> · </i>${priceHtml(p)}`}</small></span><button type="button" class="btn" id="sbAdd" tabindex="-1">${bagIcon}<span>${t('add')}</span></button>`;
     document.body.append(sb);
     let sbIo = null;
     queueMicrotask(() => {
@@ -2407,7 +2408,7 @@
             <form class="af" id="afForgot" novalidate><label for="aFe">${t('accEmail')}<input id="aFe" type="email" autocomplete="email" required maxlength="160"></label><p class="aerr" role="alert"></p><button class="btn wide">${t('accSend')}</button></form>
             <p class="aalt"><button type="button" class="lnk" data-mode="login">${t('accBack')}</button></p>`
           : mode === 'phone' ? phoneHtml()
-          : `${socialHtml()}<div class="atabs" role="tablist"><button type="button" role="tab" data-mode="login" aria-selected="${mode === 'login'}">${t('accLogin')}</button><button type="button" role="tab" data-mode="register" aria-selected="${mode === 'register'}">${t('accRegister')}</button></div>
+          : `<h1 class="vh">${t('accH')}</h1>${socialHtml()}<div class="atabs" role="tablist"><button type="button" role="tab" data-mode="login" aria-selected="${mode === 'login'}">${t('accLogin')}</button><button type="button" role="tab" data-mode="register" aria-selected="${mode === 'register'}">${t('accRegister')}</button></div>
             ${mode === 'login' ? `<form class="af" id="afLogin" novalidate><label for="aLe">${t('accEmail')}<input id="aLe" type="email" autocomplete="username" required maxlength="160"></label>${pwField('aLp', t('accPw'), 'current-password')}<p class="aerr" role="alert"></p><button class="btn wide">${t('accLogin')}</button></form>
               <p class="aalt"><button type="button" class="lnk" data-mode="forgot">${t('accForgot')}</button></p>`
             : `<form class="af" id="afReg" novalidate><label for="aRn">${t('accName')}<input id="aRn" autocomplete="name" required maxlength="80"></label><label for="aRe">${t('accEmail')}<input id="aRe" type="email" autocomplete="email" required maxlength="160"></label>${pwField('aRw', t('accPw'), 'new-password', t('accPwHint'))}<p class="aterms">${t('accTerms', { link: priv })}</p><p class="aerr" role="alert"></p><button class="btn wide">${t('accRegister')}</button></form>`}`}

@@ -793,6 +793,9 @@ window.VPFur = (() => {
     };
     function frame(now) {
       const dt = Math.min(48, now - last) / 16.7; last = now;
+      if (!Number.isFinite(tx) || !Number.isFinite(ty)) { tx = 0.5; ty = 0.2; } // panel henüz ölçülmeden yazılırsa (genişlik 0) bölme sonsuz olmasın
+      if (!Number.isFinite(fx) || !Number.isFinite(fy)) { fx = tx; fy = ty; }
+      if (!W || !H) { if (cv.clientWidth) fit(); if (!W || !H) { raf = alive && !opts.reduce ? requestAnimationFrame(frame) : 0; return; } }
       fx += (tx - fx) * 0.04 * dt; fy += (ty - fy) * 0.04 * dt; glow += (glowT - glow) * 0.06 * dt;
       const D = dark(), gold = D ? '233,201,140' : '150,108,52', lx = fx * W, ly = fy * H;
       cx.clearRect(0, 0, W, H);

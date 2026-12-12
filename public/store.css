@@ -3664,3 +3664,29 @@ body.hero-in .floats{opacity:0!important;pointer-events:none!important}
   .pp .ptitle h1{font-size:clamp(28px,2.2vw,38px)}
 }
 @media(min-width:1024px){.pp .gal.multi .gtrack>.gmain:nth-child(odd):last-child:not(:first-child){grid-column:span 1;aspect-ratio:4/5!important}.pp .gal.multi .gtrack>.gmain:nth-child(even):last-child{grid-column:1/-1;aspect-ratio:4/4.4!important}}
+/* v101 · kusur denetimi düzeltmeleri */
+.sbsep{font-style:normal}#sbSize:empty+.sbsep{display:none}
+@media(min-width:861px){.macc{display:none!important}}
+.favpage .fhead:has(>div:empty){justify-content:center;text-align:center;border-bottom:0}
+.favpage .fhead:has(>div:empty)>div:empty{display:none}
+@media(max-width:860px){.foot.lxf .lxfc nav{gap:2px!important}.foot.lxf .lxfc nav a{display:block;padding:9px 0}}
+@media(max-width:600px){.lxdens button{width:40px!important;height:40px!important}}
+@media(min-width:601px){.relsec .grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:clamp(10px,1.4vw,18px)!important}}
+/* atölye bandı: ızgarada tam genişlik editoryal şerit — hiçbir genişlikte satır boşluğu bırakmaz */
+.lxl .grid .lxed{grid-column:1/-1!important;min-height:0;aspect-ratio:auto;height:clamp(340px,52vh,560px)}
+.lxl .grid .lxed img{object-position:50% 40%}
+.lxl .grid .lxed::after{background:linear-gradient(90deg,rgba(12,8,6,.78) 0%,rgba(12,8,6,.35) 45%,rgba(12,8,6,0) 75%)}
+.lxl .grid .lxed span{left:max(4vw,24px);bottom:auto;top:50%;transform:translateY(-50%);max-width:440px}
+.lxl .grid .lxed b{font-size:clamp(30px,3.4vw,52px)}
+@media(max-width:600px){.lxl .grid .lxed{height:auto;aspect-ratio:4/5}.lxl .grid .lxed::after{background:linear-gradient(0deg,rgba(12,8,6,.82),rgba(12,8,6,0) 60%)}.lxl .grid .lxed span{top:auto;bottom:24px;transform:none}}
+/* v101 · vitrin: tek "Ürünü incele" (askıdaki kopya kaldırıldı), iki düğme yan yana ve hizalı */
+.hero.vitrin .ttlook{display:none!important}
+@media(min-width:861px){
+  .hero.vitrin .vinfo .btn,.hero.vitrin .vinfo .vcol{display:inline-flex!important;align-items:center;vertical-align:top;height:46px;min-height:46px;margin:0 10px 10px 0!important;padding:0 22px}
+  .hero.vitrin .vinfo .vcol{border:1px solid color-mix(in srgb,currentColor 45%,transparent)}
+}
+/* geçiş düğmesi: 861 px ve üstünde sağ alt; dar tablette üstte; alçak ekranda gizli (yan oklar yeter) */
+@media(min-width:861px){.htabs{left:auto!important;right:max(4vw,32px)!important;top:auto!important;bottom:clamp(14px,2.6vh,30px)!important;transform:none!important;width:260px!important}.hero.vitrin .vcats{justify-content:flex-start;padding-right:calc(260px + max(4vw,32px) + 16px)!important}}
+@media(min-width:861px) and (max-width:1100px){.hero.vitrin .vcats a{padding:0 11px;font-size:10px}}
+@media(max-height:520px){.htabs{display:none!important}}
+@media(min-width:861px) and (max-width:1180px){.hero.vitrin .vcats{visibility:hidden}}
