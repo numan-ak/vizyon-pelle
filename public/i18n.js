@@ -766,3 +766,12 @@ window.VP_FAQ = {"tr": [{"k": "made", "shop": false, "q": "Parçalarınız nered
   add('srchShort', 'Ara', 'Search', 'Traži', 'Caută');
   add('contactUs', 'Bize ulaşın', 'Contact us', 'Kontakt', 'Contact');
 })();
+
+(() => {
+  const U = window.VP_UI;
+  const add = (k, tr, en, hr, ro) => { U[k] = { tr, en, hr, ro }; };
+  add('fHelp', 'Yardım', 'Help', 'Pomoć', 'Ajutor');
+  add('fServices', 'Hizmetler', 'Services', 'Usluge', 'Servicii');
+  add('fColl', 'Koleksiyon', 'Collection', 'Kolekcija', 'Colecție');
+  add('fBoutique', 'Butik', 'Boutique', 'Butik', 'Boutique');
+})();
