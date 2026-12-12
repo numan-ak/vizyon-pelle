@@ -194,6 +194,9 @@
     { // footer: dört sütun bağlantı, altta dil/para + yasal, en altta büyük marka yazısı
       const waU = `https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}`, ext = ' target="_blank" rel="noopener"';
       const wide = matchMedia('(min-width:861px)').matches, col = (h, links) => `<details class="lxfc"${wide ? ' open' : ''}><summary class="caps lxfh">${h}</summary><nav>${links.join('')}</nav></details>`;
+      const IC = { wa: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3.5A12.4 12.4 0 0 0 5.4 22.3L3.8 28.2l6.1-1.6A12.4 12.4 0 1 0 16 3.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>', ig: '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="5" width="22" height="22" rx="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="16" cy="16" r="5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="22.6" cy="9.4" r="1.2" fill="currentColor"/></svg>', em: '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="7" width="24" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 9l11 8 11-8" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>', tel: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 4h4l2 6-3 2a14 14 0 0 0 7 7l2-3 6 2v4a3 3 0 0 1-3 3A20 20 0 0 1 7 7a3 3 0 0 1 3-3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>' };
+      $('#lxfHelp')?.remove();
+      $('#lxfCols').insertAdjacentHTML('beforebegin', `<div class="lxfhelp" id="lxfHelp"><p class="lxfhq">${t('fHelpQ')}</p><div class="lxfhb"><a class="btn light" href="${waU}"${ext}>${IC.wa}<span>WhatsApp</span></a><a class="btn ghost inv" href="tel:${esc(st.whatsapp.replace(/[^\d+]/g, ''))}">${IC.tel}<span>${t('fCall')}</span></a></div><div class="lxfsoc">${st.instagram ? `<a href="https://instagram.com/${esc(st.instagram)}"${ext} aria-label="Instagram">${IC.ig}</a>` : ''}<a href="${waU}"${ext} aria-label="WhatsApp">${IC.wa}</a>${st.email ? `<a href="mailto:${esc(st.email)}" aria-label="E-posta">${IC.em}</a>` : ''}</div></div>`);
       $('#lxfCols').innerHTML = col(t('fHelp'), [`<a href="${href('faq')}">${t('faqH')}</a>`, `<a href="${href('visit')}">${t('visitH')}</a>`, `<a href="${waU}"${ext}>WhatsApp · ${esc(st.phone)}</a>`, st.email ? `<a href="mailto:${esc(st.email)}">${esc(st.email)}</a>` : '', SHOW() ? '' : `<a href="${href('legal/shipping')}">${t('l_shipping')}</a><a href="${href('withdraw')}">${t('withdrawBtn')}</a>`])
         + col(t('fServices'), [`<a href="${waU}"${ext}>${t('apptH')}</a>`, `<a href="${waU}"${ext}>${t('s1t')}</a>`, `<a href="${waU}"${ext}>${t('s2t')}</a>`, `<a href="${waU}"${ext}>${t('s3t')}</a>`])
         + col(t('fColl'), [`<a href="${href('shop')}">${t('shopAll')}</a>`, ...SALON_IDS.map((id) => `<a href="${href('salon/' + id)}">${esc(salonName(id))}</a>`)])
@@ -2081,7 +2084,7 @@
     const st = S().store, list = (window.VP_FAQ?.[lang] || window.VP_FAQ?.en || []).filter((x) => !x.shop || !SHOW());
     const fill = (x) => esc(x).replace('{days}', esc(days()));
     const D = S().decor || {};
-    V.innerHTML = `${textHero(t('service'), t('faqH'), (D.ed || {}).svc1 || (D.page || {}).visit)}<div class="band lxfaq"><div class="page faq" style="max-width:820px"><p class="muted faqp">${t('faqP')}</p>
+    V.innerHTML = `${textHero(t('service'), t('faqH'), (D.page || {}).faq || (D.ed || {}).svc1 || (D.page || {}).visit)}<div class="band lxfaq"><div class="page faq" style="max-width:820px"><p class="muted faqp">${t('faqP')}</p>
       <div class="faql">${list.map((x, i) => `<details class="faqi"${i === 0 ? ' open' : ''}><summary><span>${esc(x.q)}</span><i aria-hidden="true"></i></summary><p>${fill(x.a)}</p></details>`).join('')}</div>
       </div></div>${st.whatsapp ? `<section class="faqend"><p class="caps eb">${t('service')}</p><h2>${t('faqAsk')}</h2><a class="btn light" href="https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">${waIcon}<span>WhatsApp</span></a></section>` : ''}`;
     return null;
@@ -2096,7 +2099,7 @@
     const fill = (x) => x.split('<br>').filter((ln) => !/\{(\w+)\}/.test(ln) || ln.replace(/\{(\w+)\}/g, (_, k) => (k === 'shiptable' ? 'x' : vars[k] || '')).replace(/[^:]*:\s*$/, '').trim()).join('<br>').replace(/\{(\w+)\}/g, (_, k) => (k === 'shiptable' ? ztab : esc(vars[k] ?? '')));
     const secs = window.VP_LEGAL[page][lang] || window.VP_LEGAL[page].en;
     const D = S().decor || {};
-    V.innerHTML = `${textHero(t('legalH'), t('l_' + page), (D.ed || {}).quote || (D.page || {}).shop)}<div class="band lgl"><div class="lglw">
+    V.innerHTML = `${textHero(t('legalH'), t('l_' + page), (D.page || {})[page] || (D.ed || {}).quote || (D.page || {}).shop)}<div class="band lgl"><div class="lglw">
       ${secs.length > 2 ? `<nav class="lgltoc" aria-label="${esc(t('l_' + page))}">${secs.map(([h], i) => `<a href="#lg${i}" data-lg="${i}">${esc(h)}</a>`).join('')}</nav>` : '<span></span>'}
       <article class="page legal">${secs.map(([h, p], i) => `<section class="lgs" id="lg${i}"><h2>${esc(h)}</h2><p>${fill(p)}</p></section>`).join('')}${page === 'withdrawal' ? `<p style="margin-top:28px"><a class="btn" href="${href('withdraw')}">${t('withdrawBtn')}</a></p>` : ''}</article></div></div>`;
     const toc = $('.lgltoc');
@@ -2320,8 +2323,8 @@
     title(t('favH'));
     const list = liveFavs().map(byId), st = S().store;
     const msg = `${t('favAskMsg')}\n${list.map((p) => `• ${L(p, 'name')} — ${location.origin}${href('p/' + p.slug)}`).join('\n')}`;
-    V.innerHTML = `<div class="band favpage"><div class="wrap">
-      <div class="fhead"><div><p class="caps eb">${t('accH')}</p><h1>${t('favH')}${list.length ? ` <small>${list.length}</small>` : ''}</h1></div>
+    V.innerHTML = `${textHero(t('accH'), t('favH'), (S().decor?.page || {}).favorites)}<div class="band favpage"><div class="wrap">
+      <div class="fhead"><div>${list.length ? `<p class="caps muted">${t('pieces', { n: list.length })}</p>` : ''}</div>
         <p class="fnote">${ME ? t('favSynced') : `${t('favLocal')} <a class="ulink" href="${href('account')}">${t('accLogin')} · ${t('accRegister')}</a>`}</p></div>
       ${list.length ? `<div class="grid">${list.map(cardHtml).join('')}</div>${st.whatsapp ? `<p class="favask"><a class="btn" target="_blank" rel="noopener" href="https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}?text=${encodeURIComponent(msg)}">${waIcon}<span>${t('favAsk')}</span></a></p>` : ''}`
         : `<div class="favempty"><span class="favei" aria-hidden="true">${HEART}</span><h2>${t('favEmptyH')}</h2><p>${t('favEmptyP')}</p><a class="btn" href="${href('shop')}">${t('shopAll')}</a></div>`}

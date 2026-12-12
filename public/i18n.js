@@ -782,3 +782,10 @@ window.VP_FAQ = {"tr": [{"k": "made", "shop": false, "q": "Parçalarınız nered
   add('heroTab', 'Atölye', 'Atelier', 'Atelje', 'Atelier');
   add('sortBy', 'Sırala', 'Sort', 'Poredaj', 'Sortare');
 })();
+
+(() => {
+  const U = window.VP_UI;
+  const add = (k, tr, en, hr, ro) => { U[k] = { tr, en, hr, ro }; };
+  add('fHelpQ', 'Size nasıl yardımcı olabiliriz?', 'How can we help you?', 'Kako vam možemo pomoći?', 'Cu ce vă putem ajuta?');
+  add('fCall', 'Bizi arayın', 'Call us', 'Nazovite nas', 'Sunați-ne');
+})();
