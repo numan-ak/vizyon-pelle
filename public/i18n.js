@@ -646,6 +646,26 @@ window.VP_FAQ = {"tr": [{"k": "made", "shop": false, "q": "Parçalarınız nered
 (() => {
   const U = window.VP_UI;
   const add = (k, tr, en, hr, ro) => { U[k] = { tr, en, hr, ro }; };
+  add('accGoogle', 'Google ile devam et', 'Continue with Google', 'Nastavi s Googleom', 'Continuați cu Google');
+  add('accApple', 'Apple ile devam et', 'Continue with Apple', 'Nastavi s Appleom', 'Continuați cu Apple');
+  add('accPhone', 'Telefon numarasıyla devam et', 'Continue with phone number', 'Nastavi s brojem telefona', 'Continuați cu numărul de telefon');
+  add('accOrEmail', 'ya da e-postayla', 'or with e-mail', 'ili e-poštom', 'sau cu e-mail');
+  add('accPhoneH', 'Telefonla giriş', 'Sign in with phone', 'Prijava telefonom', 'Autentificare cu telefonul');
+  add('accPhoneP', 'Numaranıza tek kullanımlık bir kod gönderelim. Şifre gerekmez.', 'We will text you a one-time code. No password needed.', 'Poslat ćemo vam jednokratni kod. Lozinka nije potrebna.', 'Vă trimitem un cod unic prin SMS. Fără parolă.');
+  add('accPhoneL', 'Telefon numarası', 'Phone number', 'Broj telefona', 'Număr de telefon');
+  add('accSendCode', 'Kod gönder', 'Send code', 'Pošalji kod', 'Trimite codul');
+  add('accCodeP', '{phone} numarasına gönderilen 6 haneli kodu girin.', 'Enter the 6-digit code sent to {phone}.', 'Unesite 6-znamenkasti kod poslan na {phone}.', 'Introduceți codul de 6 cifre trimis la {phone}.');
+  add('accCodeL', 'Doğrulama kodu', 'Verification code', 'Kod za potvrdu', 'Cod de verificare');
+  add('accVerify', 'Doğrula ve devam et', 'Verify and continue', 'Potvrdi i nastavi', 'Verificați și continuați');
+  add('accPhoneChange', 'Numarayı değiştir', 'Change number', 'Promijeni broj', 'Schimbați numărul');
+  add('accSocialErr', 'Giriş tamamlanamadı. Lütfen tekrar deneyin.', 'Sign-in could not be completed. Please try again.', 'Prijava nije dovršena. Pokušajte ponovno.', 'Autentificarea nu a reușit. Încercați din nou.');
+  add('accPwSet', 'Şifre belirleyin', 'Set a password', 'Postavite lozinku', 'Setați o parolă');
+  add('accPwSetP', 'Hesabınız Google, Apple ya da telefonla açıldı. İsterseniz e-postayla da girebilmek için bir şifre belirleyin.', 'Your account was created with Google, Apple or phone. Set a password if you also want to sign in with e-mail.', 'Račun je otvoren putem Googlea, Applea ili telefona. Postavite lozinku za prijavu e-poštom.', 'Contul a fost creat cu Google, Apple sau telefonul. Setați o parolă pentru autentificarea cu e-mail.');
+  add('e_invalid_phone', 'Telefon numarasını ülke koduyla birlikte yazın.', 'Enter the phone number with its country code.', 'Unesite broj s pozivnim brojem države.', 'Introduceți numărul cu prefixul țării.');
+  add('e_bad_code', 'Kod hatalı. Lütfen tekrar deneyin.', 'The code is incorrect. Please try again.', 'Kod nije ispravan.', 'Codul este greșit.');
+  add('e_code_expired', 'Kodun süresi doldu. Yeni kod isteyin.', 'The code has expired. Request a new one.', 'Kod je istekao. Zatražite novi.', 'Codul a expirat. Cereți unul nou.');
+  add('e_sms_failed', 'SMS şu an gönderilemedi. Biraz sonra tekrar deneyin.', 'The SMS could not be sent right now. Please try again shortly.', 'SMS trenutno nije moguće poslati.', 'SMS-ul nu a putut fi trimis acum.');
+  add('salonsGo', 'Salonları gezin', 'Explore the salons', 'Razgledajte salone', 'Explorați saloanele');
   add('soonEb', 'Yakında', 'Coming soon', 'Uskoro', 'În curând');
   add('atLook', 'Manken üzerinde', 'On the model', 'Na modelu', 'Pe model');
   add('atSoon', 'Bu salonun yeni parçaları atölyede hazırlanıyor. Neler geldiğini WhatsApp\'tan sorun.', 'New pieces for this salon are being made in the atelier. Ask us on WhatsApp what has arrived.', 'Novi komadi za ovaj salon izrađuju se u atelijeru. Pitajte nas na WhatsAppu što je stiglo.', 'Piesele noi pentru acest salon se lucrează în atelier. Întrebați-ne pe WhatsApp ce a sosit.');

@@ -182,7 +182,7 @@
     modeBtn();
     if ($('#menuPanel').hidden) $('#burger').setAttribute('aria-label', t('menu')); // yazı gizli, ekran okuyucu için ad
     $('#menuSrch span').textContent = t('srPh');
-    $('#srchBtn').setAttribute('aria-label', t('search')); $('#srchBtn').title = `${t('search')} (/)`;
+    $('#srchBtn').setAttribute('aria-label', t('search')); $('#srchBtn2')?.setAttribute('aria-label', t('search')); $('#srchBtn').title = `${t('search')} (/)`;
     $('#toTop').setAttribute('aria-label', t('toTop')); $('#toTop .ftip').textContent = t('toTop');
     $('#menuNav').innerHTML = navLinks(rest);
     const st = S().store;
@@ -525,6 +525,7 @@
     heroDark = !!h.image; // fotoğraflı hero her zaman koyu; tilki hero'su moda göre (gece ormanı / karlı sabah)
     const smallOf = (f) => String(f).replace(/\.(webp|jpg|png)$/, '-s.$1'), DEC = S().decor || {}, edImg = (k) => (DEC.ed || {})[k];
     // açılış: yönetimden seçilen 1–3 büyük fotoğraf (yavaşça birbirine geçer); yoksa hero görseli ya da ilk ürün fotoğrafı
+    const vbg = (DEC.hero || {}).vit;
     const heroImgs = ['a', 'b', 'c'].map((k) => (DEC.hero || {})[k]).filter(Boolean);
     if (!heroImgs.length) { const pf = h.image || C.products.find((p) => p.images.length && !isCut(p.images[0]))?.images[0]; if (pf) heroImgs.push(pf); }
     heroDark = true;
@@ -564,15 +565,7 @@
     V.innerHTML = `
       <div class="heroes" id="heroes" role="region" aria-roledescription="carousel" aria-label="${esc(t('vitrinH'))}"><div class="htrack">
       <h1 class="vh">${t('homeH1')}</h1>
-      <section class="hero lux" aria-labelledby="heroT">
-        <div class="lxs">${heroImgs.map((f, i) => `<img class="${i ? '' : 'on'}" src="/uploads/${esc(f)}" srcset="/uploads/${esc(smallOf(f))} 640w, /uploads/${esc(f)} 1800w" sizes="100vw" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async">`).join('')}</div>
-        <span class="lxshade" aria-hidden="true"></span>
-        <div class="htxt lxt"><p class="caps eb">${t('season')} · İstanbul</p><h2 id="heroT"><span class="ln"><span>${esc(hT)}</span></span></h2><p class="lead">${esc(hP)}</p>
-          <div class="row"><a class="btn light" href="${href('shop')}">${t('heroCta')}</a><a class="ulink lt" href="#atelier">${t('heroCta2')}</a></div></div>
-        ${heroImgs.length > 1 ? `<p class="lxdots" aria-hidden="true">${heroImgs.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</p>` : ''}
-        <span class="scue" aria-hidden="true">${t('scroll')}</span>
-      </section>
-      <section class="hero vitrin" id="vitrin" aria-labelledby="vtH">
+      <section class="hero vitrin${vbg ? ' hasbg' : ''}" id="vitrin" aria-labelledby="vtH">${vbg ? `<span class="vtbg" aria-hidden="true"><img src="/uploads/${esc(vbg)}" srcset="/uploads/${esc(smallOf(vbg))} 640w, /uploads/${esc(vbg)} 1800w" sizes="100vw" alt="" fetchpriority="high" decoding="async"></span>` : ''}
         <div class="vtxt${oc ? ' occhero' : ''}"><p class="caps eb">${oc ? `<span class="occico" aria-hidden="true">${ORN[oc.id](ORNC[oc.id][0])}</span>${t('occName_' + oc.id)}` : t('vitrinEb')}</p><h2 id="vtH" class="vth"><span class="ln"><span>${esc(oc?.heroTitle?.[lang] || '') || t('vitrinH')}</span></span></h2><p class="lead">${esc(oc?.heroText?.[lang] || '') || t('vitrinP')}</p>
           <div class="vinfo" id="vinfo" aria-live="polite"></div></div>
         <div class="tt" id="tt" role="region" aria-roledescription="carousel" aria-label="${esc(t('vitrinH'))}">
@@ -585,27 +578,32 @@
         
         <nav class="vcats" aria-label="${esc(t('salonsH'))}"><a class="vall" href="${href('shop')}">${t('shopAll')} <small>${C.products.length}</small></a>${SALON_IDS.map((id) => `<a href="${href('salon/' + id)}">${esc(salonName(id))} <small>${counts[id]}</small></a>`).join('')}</nav>
       </section>
+      <section class="hero lux" aria-labelledby="heroT">
+        <div class="lxs">${heroImgs.map((f, i) => `<img class="${i ? '' : 'on'}" src="/uploads/${esc(f)}" srcset="/uploads/${esc(smallOf(f))} 640w, /uploads/${esc(f)} 1800w" sizes="100vw" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async">`).join('')}</div>
+        <span class="lxshade" aria-hidden="true"></span>
+        <div class="htxt lxt"><p class="caps eb">${t('season')} · İstanbul</p><h2 id="heroT"><span class="ln"><span>${esc(hT)}</span></span></h2><p class="lead">${esc(hP)}</p>
+          <div class="row"><a class="btn light" href="${href('shop')}">${t('heroCta')}</a><a class="ulink lt" href="#salonlar">${t('salonsGo')}</a></div></div>
+        ${heroImgs.length > 1 ? `<p class="lxdots" aria-hidden="true">${heroImgs.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</p>` : ''}
+        <span class="scue" aria-hidden="true">${t('scroll')}</span>
+      </section>
       </div>
       <button type="button" class="hside hprev">${arrowSvg('M15 5l-7 7 7 7')}<span class="hsl"></span></button><button type="button" class="hside hnext">${arrowSvg('M9 5l7 7-7 7')}<span class="hsl"></span></button>
       <p class="hdots" aria-hidden="true"><i></i><i></i></p>
       <div class="htabs" role="tablist"><button type="button" role="tab" data-h="0"></button><button type="button" role="tab" data-h="1"></button><i class="hbar" aria-hidden="true"></i></div>
       </div>
       <section class="trust">${trust.map(([a, b]) => `<div><p class="caps" style="margin:0">${t(a)}</p><p>${t(b)}</p></div>`).join('')}</section>
-      <section class="tilesec" aria-labelledby="slH"><h2 id="slH" class="vh">${t('salonsH')}</h2><div class="tiles ${dark ? 'dk' : ''}">${SALON_IDS.map((id, i) => `<a class="tile" style="--i:${i}" data-salon="${id}" href="${href('salon/' + id)}"><span class="tart">${media(salonRep[id])}</span><span class="tcap"><span><h3>${esc(salonName(id))}</h3><p>${esc(salonNote(id))}</p></span><span class="ulink">${salonList(id).length ? t('shopNow') : t('soonEb')}</span></span></a>`).join('')}</div></section>
+      <section class="tilesec" id="salonlar" aria-labelledby="slH"><h2 id="slH" class="vh">${t('salonsH')}</h2><div class="tiles ${dark ? 'dk' : ''}">${SALON_IDS.map((id, i) => `<a class="tile${salonRep[id]?.id ? ' own' : ''}" style="--i:${i}" data-salon="${id}" href="${href('salon/' + id)}"><span class="tart">${media(salonRep[id])}</span><span class="tcap"><span><h3>${esc(salonName(id))}</h3><p>${esc(salonNote(id))}</p></span><span class="ulink">${salonList(id).length ? t('shopNow') : t('soonEb')}</span></span></a>`).join('')}</div></section>
       ${oc && occPicks.length ? `<section class="band occsec" aria-labelledby="ocH"><div class="wrap"><div class="shead"><div><p class="caps eb"><span class="occico" aria-hidden="true">${ORN[oc.id](ORNC[oc.id][1])}</span>${t('occName_' + oc.id)}</p><h2 id="ocH">${t('occStrip_' + oc.id)}</h2><p class="muted" style="margin:6px 0 0">${t('occStripP')}</p></div><div class="row" style="display:flex;gap:24px;align-items:center"><div class="arrows"><button type="button" id="oPrev" aria-label="${esc(t('prev'))}">${arrowSvg('M15 5l-7 7 7 7')}</button><button type="button" id="oNext" aria-label="${esc(t('next'))}">${arrowSvg('M9 5l7 7-7 7')}</button></div></div></div>
         <div class="carousel" id="ocar">${occPicks.map(cardHtml).join('')}</div></div></section>` : ''}
       <section class="band featsec"><div class="wrap"><div class="shead"><div><p class="caps eb">${t('season')}</p><h2>${t('featured')}</h2></div><div class="row" style="display:flex;gap:24px;align-items:center"><a class="ulink" href="${href('shop')}">${t('viewAll')}</a><div class="arrows"><button type="button" id="cPrev" aria-label="${esc(t('prev'))}">${arrowSvg('M15 5l-7 7 7 7')}</button><button type="button" id="cNext" aria-label="${esc(t('next'))}">${arrowSvg('M9 5l7 7-7 7')}</button></div></div></div>
         <div class="carousel" id="car">${featured.map(cardHtml).join('')}</div></div></section>
-      <section class="atelier" id="atelier" aria-labelledby="atH"><div class="band athead"><div class="wrap athrow"><div class="attl"><p class="caps eb">${t('heroCta2')} <span class="atno" aria-hidden="true"><b id="atNo">01</b> / ${String(SALON_IDS.length).padStart(2, '0')}</span></p><h2 id="atH" class="atname" aria-live="polite"><span>${esc(salonName(SALON_IDS[0]))}</span></h2><p id="atNote">${esc(salonNote(SALON_IDS[0]))}</p></div>
-        <div class="atnav"><div class="tabs" role="group" aria-label="${esc(t('salons'))}">${SALON_IDS.map((id, i) => `<button type="button" data-s="${id}" aria-pressed="${i === 0}">${esc(salonName(id))}</button>`).join('')}</div><div class="atarr"><button type="button" class="atb" data-d="-1" aria-label="${esc(t('prev'))}">${arrowSvg('M15 5l-7 7 7 7')}</button><button type="button" class="atb" data-d="1" aria-label="${esc(t('next'))}">${arrowSvg('M9 5l7 7-7 7')}</button></div></div></div></div>
-        <div class="at2" id="at2"></div><div class="atfoot"><p class="atpos" aria-hidden="true"><b id="atPos">01</b><i><s id="atBar"></s></i><span id="atTot">01</span></p><a class="atall" id="atAll" href="${href('salon/' + SALON_IDS[0])}"><span>${t('salonAll')}</span><small id="atCnt">${counts[SALON_IDS[0]]}</small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div></section>
-      <section class="lxed" id="tale" aria-labelledby="taleH">
-        <figure class="lxe1">${edImg('craft1') ? `<img src="/uploads/${esc(smallOf(edImg('craft1')))}" srcset="/uploads/${esc(smallOf(edImg('craft1')))} 640w, /uploads/${esc(edImg('craft1'))} 1800w" sizes="(max-width: 860px) 100vw, 50vw" alt="" loading="lazy" decoding="async">` : ''}</figure>
-        <div class="lxetx"><p class="caps eb">${t('taleEb')}</p><h2 id="taleH">${t('taleH')}</h2>
-          <ol class="lxsteps">${[1, 2, 3, 4].map((i) => `<li><span>0${i}</span><div><h3>${t('tale' + i + 't')}</h3><p>${t('tale' + i + 'p')}</p></div></li>`).join('')}</ol>
+      ${(() => { const sim = [1, 2, 3, 4].map((i) => edImg('step' + i) || [edImg('craft1'), edImg('craft2'), edImg('story'), edImg('appt')][i - 1]).map((f, i, arr) => f || arr.find(Boolean));
+        return `<section class="lxtale${sim[0] ? '' : ' nofig'}" id="tale" aria-labelledby="taleH"><div class="lxtw">
+        ${sim[0] ? `<div class="lxtfig" aria-hidden="true">${sim.map((f, i) => `<img class="${i ? '' : 'on'}" src="/uploads/${esc(smallOf(f))}" srcset="/uploads/${esc(smallOf(f))} 640w, /uploads/${esc(f)} 1800w" sizes="(max-width: 860px) 100vw, 55vw" alt="" loading="lazy" decoding="async">`).join('')}<span class="lxtshade"></span><span class="lxtno"><b>01</b><i>/ 04</i></span><span class="lxtcap">${t('tale1t')}</span><span class="lxtbar"><i></i></span></div>` : ''}
+        <div class="lxtx"><header class="lxth"><p class="caps eb">${t('taleEb')}</p><h2 id="taleH">${t('taleH')}</h2></header>
+          <ol class="lxtsteps">${[1, 2, 3, 4].map((i) => `<li data-k="${i - 1}"${i === 1 ? ' class="on"' : ''}><span class="n">0${i}</span><div><h3>${t('tale' + i + 't')}</h3><p>${t('tale' + i + 'p')}</p></div></li>`).join('')}</ol>
           <a class="ulink" href="${href('shop')}">${t('heroCta')}</a></div>
-        ${edImg('craft2') ? `<figure class="lxe2"><img src="/uploads/${esc(smallOf(edImg('craft2')))}" alt="" loading="lazy" decoding="async"></figure>` : ''}
-      </section>
+      </div></section>`; })()}
       <section class="quote${edImg('quote') ? ' lxq' : ''}"${edImg('quote') ? ` style="--qbg:url('/uploads/${esc(edImg('quote'))}')"` : ''}><blockquote>${t('craftQ')}</blockquote><p class="caps">Vizyon Pelle · Istanbul</p></section>
       <section class="band mats" style="padding-top:0"><div class="wrap"><div class="shead"><h2>${t('materialsH')}</h2></div><div class="mats3">${mats.map(([k, p, link]) => `<div class="m3"><a href="${esc(link)}"><span class="mfig">${media(p)}</span><h3>${t('mat_' + k + '_t')}</h3><p>${t('mat_' + k + '_p')}</p><span class="ulink">${t('shopNow')}</span></a></div>`).join('')}</div></div></section>
       ${igHtml()}
@@ -626,33 +624,12 @@
     // showroom ekrana yaklaşınca kurulur (ilk açılışı yavaşlatmaz)
     // oklar salonun sonuna gelince bir sonraki salona geçer (sekmeler de güncellenir)
     // mobil atölye altı: kaçıncı parça (çizgi dolar) ve bu salonun tümüne bağlantı
-    const atLit = (i, n, sid) => { if (i < 0) return; const p2 = (x) => String(x).padStart(2, '0'); $('#atPos').textContent = p2(i + 1); $('#atTot').textContent = p2(n); $('#atBar').style.transform = `scaleX(${n > 1 ? (i + 1) / n : 1})`; if (sid) { $('#atAll').href = href('salon/' + sid); $('#atCnt').textContent = counts[sid] ?? n; } };
     let heroIO = null;
     { const hz = $('.heroes'); if (hz) { const io = new IntersectionObserver(([en]) => document.body.classList.toggle('hero-in', en.intersectionRatio > 0.45), { threshold: [0, 0.45, 1] }); io.observe(hz); heroIO = io; } }
-    const rooms = [atelierRoom($('#at2'), atLit)]; rooms[0].show(SALON_IDS[0]);
-    /* Atölye: oklar ve sekmeler salon değiştirir. Salon adı başlıkta yön duyarlı kayarak değişir; askıdaki parçalar sırayla asılır. */
-    let atI = 0;
-    const setSalon = (n, dir = 1) => {
-      n = (n + SALON_IDS.length) % SALON_IDS.length; if (n === atI && dir) return; atI = n;
-      const id = SALON_IDS[n], h2 = $('#atH');
-      $$('.atelier .tabs button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.s === id));
-      { const tb = $('.atelier .tabs'), on = $('[aria-pressed="true"]', tb); if (tb && on && tb.scrollWidth > tb.clientWidth) tb.scrollTo({ left: on.getBoundingClientRect().left - tb.getBoundingClientRect().left + tb.scrollLeft - 16, behavior: RM ? 'auto' : 'smooth' }); } // mobil: seçili sekme görünür
-      $('#atNo').textContent = String(n + 1).padStart(2, '0');
-      if (RM) h2.innerHTML = `<span>${esc(salonName(id))}</span>`;
-      else {
-        // önceki çıkışlar hemen silinir (hızlı tıklamada üst üste binmez); çıkan yazının giriş sınıfı atılır, yoksa giriş animasyonu çıkışı ezer
-        const d = dir > 0 ? 'up' : 'down';
-        $$('span.out', h2).forEach((x) => x.remove());
-        $$('span', h2).forEach((x) => { x.className = `out ${d}`; x.setAttribute('aria-hidden', 'true'); x.addEventListener('animationend', () => x.remove(), { once: true }); });
-        const sp = document.createElement('span'); sp.className = `in ${d}`; sp.textContent = salonName(id); h2.append(sp);
-      }
-      const note = $('#atNote'); note.classList.add('fade'); setTimeout(() => { note.textContent = salonNote(id); note.classList.remove('fade'); }, RM ? 0 : 220);
-      rooms[0].show(id);
-    };
-    $$('.atelier .atb').forEach((b) => { b.onclick = () => setSalon(atI + Number(b.dataset.d), Number(b.dataset.d)); });
+    const rooms = [];
     // iki hero yan yana: sağ/sol tuşlarıyla geçilir (vitrin ↔ tilki)
     {
-      const hs = $('#heroes'), tr = $('.htrack', hs), n = $$('.htrack>.hero', hs).length, names = [hT, t('vitrinEb').split('·')[0].trim()];
+      const hs = $('#heroes'), tr = $('.htrack', hs), n = $$('.htrack>.hero', hs).length, names = [t('vitrinH'), hT];
       let cur = 0;
       const show = (i) => {
         cur = (i + n) % n; tr.style.transform = `translateX(${-cur * 100}%)`;
@@ -661,7 +638,7 @@
         $('.hnext', hs).setAttribute('aria-label', t('nextHero', { name: nn })); $('.hnext .hsl', hs).textContent = nn;
         $$('.hdots i', hs).forEach((d, k) => d.classList.toggle('on', k === cur));
         $$('.htabs [data-h]', hs).forEach((d, k) => { d.setAttribute('aria-selected', k === cur); d.textContent = names[k]; }); hs.style.setProperty('--hk', cur);
-        $$('.htrack>.hero', hs).forEach((h, k) => h.toggleAttribute('inert', k !== cur)); hs.dataset.cur = cur;
+        $$('.htrack>.hero', hs).forEach((h, k) => h.toggleAttribute('inert', k !== cur)); hs.dataset.cur = cur; heroDark = $$('.htrack>.hero', hs)[cur]?.classList.contains('lux') || false; updateMast();
       };
       $('.hprev', hs).onclick = () => { show(cur - 1); }; $('.hnext', hs).onclick = () => { show(cur + 1); };
       // mobil: parmakla sağa/sola kaydırınca hero değişir (askı vitrini kendi sürüklemesini kullanır)
@@ -688,6 +665,10 @@
     // açılış fotoğrafları yavaşça birbirine geçer (hareketi azalt açıksa sabit)
     let lxT = 0;
     { const im = $$('.lux .lxs img'), dots = $$('.lux .lxdots i'); let k = 0; if (im.length > 1 && !RM) lxT = setInterval(() => { if (document.hidden) return; im[k].classList.remove('on'); dots[k]?.classList.remove('on'); k = (k + 1) % im.length; im[k].classList.add('on'); dots[k]?.classList.add('on'); }, 6500); }
+    // "Bir manto nasıl doğar": adımlar kaydırıldıkça sabit kadrajda fotoğraf yumuşakça değişir, ilerleme çizgisi dolar
+    { const tl = $('#tale'), ims = $$('.lxtfig img', tl), lis = $$('.lxtsteps li', tl), no = $('.lxtno b', tl), cap = $('.lxtcap', tl), bar = $('.lxtbar i', tl);
+      const pick = (k) => { lis.forEach((l, j) => l.classList.toggle('on', j === k)); ims.forEach((m, j) => m.classList.toggle('on', j === k)); if (no) no.textContent = '0' + (k + 1); if (cap) cap.textContent = t('tale' + (k + 1) + 't'); if (bar) bar.style.transform = `scaleX(${(k + 1) / lis.length})`; };
+      if (lis.length) { const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) pick(+e.target.dataset.k); }), { rootMargin: MOB.matches ? '-62% 0px -30% 0px' : '-45% 0px -45% 0px' }); lis.forEach((l) => io.observe(l)); rooms.push({ stop: () => io.disconnect() }); pick(0); } }
     rooms.push(turntable(vit));
     if (window.VPFur && !occ()) rooms.push(VPFur.heroScene($('#vitrin'), { forest: false, density: MOB.matches ? 0.22 : 0.38 })); // sade: daha az süzülen tüy // özel gün açıksa yerini temanın süzülen parçaları alır // vitrinde süzülen tilki tüyleri
     // 2. hero: ekrana gelince tüylerden "VİZYON PELLE" yazılır, sonra yazı tilkiye dönüşür
@@ -707,7 +688,6 @@
       }, '-25% 0px'));
     }
     // "Hikâyeyi geç": uzun kaydırmalı bölümü atlayıp bir sonraki bölüme iner
-    $('.atelier .tabs').onclick = (e) => { const b = e.target.closest('[data-s]'); if (!b) return; const n = SALON_IDS.indexOf(b.dataset.s); setSalon(n, n >= atI ? 1 : -1); };
     const fur = null;
     return () => { clearInterval(lxT); rooms.forEach((r) => r?.stop()); fur?.stop(); heroIO?.disconnect(); document.body.classList.remove('hero-in'); };
   }
@@ -855,7 +835,7 @@
       const cuts = list.filter((p) => p.images.length && isCut(p.images[0]));
       const seen = new Set(), photos = list.filter((p) => p.images.length && !isCut(p.images[0]) && (!p.vgroup || (!seen.has(p.vgroup) && seen.add(p.vgroup))));
       const deco = opts.page ? null : (D.salon || {})[id], st = S().store; // salon sayfasında başlık zaten fotoğraflı: boş durum sade
-      if (opts.page) photos.length = 0; // salon sayfasında mankenli fotoğraflar aşağıdaki ızgarada
+      photos.length = 0; // "Manken üzerinde" şeridi kaldırıldı: mankenli fotoğraflar ürün ızgarasında
       host.innerHTML = `${cuts.length ? `<div class="atstage${bg ? ' hasbg' : ''}"${bg ? ` style="--atbg:url('/uploads/${esc(small(bg))}')"` : ''}>
           <div class="atrack">${cuts.map((p, i) => `<a class="atp" style="--i:${i}" href="${href('p/' + p.slug)}"><span class="atfig">${art(p, 0, L(p, 'name'))}</span>${tag(p)}</a>`).join('')}</div></div>` : ''}
         ${photos.length ? `<div class="atlook${cuts.length ? '' : ' solo'}"><div class="atlh"><p class="caps eb">${t('atLook')}</p><span class="caps">${esc(t('srCount', { n: photos.length }))}</span></div>
@@ -1162,6 +1142,7 @@
     lastFocus?.focus?.({ preventScroll: true });
   }
   $('#srchBtn')?.addEventListener('click', () => openSearch());
+  $('#srchBtn2')?.addEventListener('click', () => openSearch());
   // mobilde arama menünün en üstünde (header'da yalnız menü, logo ve sepet)
   $('#menuSrch')?.addEventListener('click', () => { closeMenu(); openSearch(); });
   addEventListener('keydown', (e) => {
@@ -1792,11 +1773,21 @@
   }
   let undoLine = null, undoT = 0;
   const shield = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M9 12l2.2 2.2L15.5 10" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>';
-  function openBag() {
-    const has = lineItems().length, n = cart.reduce((a, c) => a + c.qty, 0);
+  let bagTab = 'bag';
+  function favPane() {
+    const list = liveFavs().map(byId);
+    return list.length ? `<ul class="dfavs">${list.map((p) => `<li><a class="dfimg" href="${href('p/' + p.slug)}"><img src="/uploads/${esc(thumb(p, 0))}" alt="" loading="lazy"></a><div><a class="dfn" href="${href('p/' + p.slug)}">${esc(L(p, 'name'))}</a><small>${esc(L(p, 'mat') || '')}</small><b>${NOPRICE() ? '' : price(p.price_eur)}</b><a class="ulink" href="${href('p/' + p.slug)}">${t('inspect')}</a></div><button type="button" class="dfrm" data-fav="${esc(p.id)}" aria-pressed="true" aria-label="${esc(t('favRemove'))}: ${esc(L(p, 'name'))}">${HEART}</button></li>`).join('')}</ul>
+      <p class="dfnote">${ME ? t('favSynced') : `${t('favLocal')} <a href="${href('account')}">${t('accLogin')}</a>`}</p>`
+      : `<div class="bempty"><span class="favei" aria-hidden="true">${HEART}</span><p>${t('favEmptyH')}</p><p class="muted">${t('favEmptyP')}</p><a class="btn wide" href="${href('shop')}">${t('shopAll')}</a></div>`;
+  }
+  function openBag(tab) {
+    if (tab) bagTab = tab;
+    const has = lineItems().length, n = cart.reduce((a, c) => a + c.qty, 0), fn = liveFavs().length;
+    const tabs = `<div class="dtabs" id="dTitle" role="tablist"><button type="button" role="tab" data-dt="bag" aria-selected="${bagTab === 'bag'}">${t('bagH')}${n ? ` <small>${n}</small>` : ''}</button><button type="button" role="tab" data-dt="fav" aria-selected="${bagTab === 'fav'}">${t('favH')}${fn ? ` <small>${fn}</small>` : ''}</button></div>`;
+    if (bagTab === 'fav') { $('#dBody').innerHTML = `<div class="dhead dhtabs">${tabs}</div>${favPane()}`; if (!document.body.classList.contains('open')) { lastFocus = document.activeElement; document.body.classList.add('open'); } $('#drawer').focus({ preventScroll: true }); return; }
     const undo = undoLine && byId(undoLine.c.id) ? `<div class="undo" role="status"><span>${t('removedX', { x: esc(L(byId(undoLine.c.id), 'name')) })}</span><button type="button" class="lnk" data-undo>${t('undo')}</button></div>` : '';
     const sugg = () => { const l = C.products.filter((p) => stockOf(p) && !cart.some((c) => c.id === p.id)).sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || b.is_new - a.is_new).slice(0, 3); return l.length ? `<section class="bsug"><p class="caps muted">${t('bagSuggest')}</p><ul>${l.map((p) => `<li><a href="${href('p/' + p.slug)}"><span class="thumb">${art(p)}</span><span><b>${esc(L(p, 'name'))}</b><small>${esc(typeName(p.type))}</small></span><span class="num">${priceHtml(p)}</span></a></li>`).join('')}</ul></section>` : ''; };
-    $('#dBody').innerHTML = `<div class="dhead"><h2 id="dTitle">${t('bagH')}</h2>${has ? `<span class="caps muted">${t('pieces', { n })}</span>` : ''}</div>${undo}` + (has
+    $('#dBody').innerHTML = `<div class="dhead dhtabs">${tabs}</div>${undo}` + (has
       ? `${linesHtml(true)}<div class="dfoot"><div class="sumrow big"><span>${t('subtotal')}</span><b>${money(totalCur())}</b></div>${shipHint()}<p class="dcust">${esc(customsText(guessCountry()))}</p><a class="btn wide" href="${href('checkout')}">${t('checkout')}</a><p class="dtrust">${shield}<span>${t('trust2tb')} · ${t('trust3t')}</span></p></div>`
       : `<div class="bempty"><svg class="beico" viewBox="0 0 48 48" aria-hidden="true"><path d="M11 17h26l-2 24H13z" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/><path d="M18 20v-5a6 6 0 0 1 12 0v5" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg><p>${t('emptyBag')}</p><a class="btn wide" href="${href('shop')}">${t('shopAll')}</a></div>${sugg()}`);
     if (!document.body.classList.contains('open')) { lastFocus = document.activeElement; document.body.classList.add('open'); }
@@ -1807,6 +1798,7 @@
   $('#veil').onclick = () => { closeD(); closeMenu(); };
   $('#dBody').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.dt) { openBag(b.dataset.dt); return; }
     if (b.dataset.q) { const c = cart[+b.dataset.i], p = c && byId(c.id), s = p && p.sizes.find((x) => x.size === c.size); if (!c) return; c.qty += +b.dataset.q; if (s && c.qty > s.stock) { c.qty = s.stock; toast(t('noStock')); } if (c.qty <= 0) { cart.splice(+b.dataset.i, 1); c.qty = 1; undoLine = { c, i: +b.dataset.i }; clearTimeout(undoT); undoT = setTimeout(() => { undoLine = null; $('#dBody .undo')?.remove(); }, 6000); } saveCart(); openBag(); }
     else if (b.dataset.rm !== undefined) { const [c] = cart.splice(+b.dataset.rm, 1); undoLine = { c, i: +b.dataset.rm }; clearTimeout(undoT); undoT = setTimeout(() => { undoLine = null; $('#dBody .undo')?.remove(); }, 6000); saveCart(); openBag(); } // geri alınabilir
     else if (b.dataset.undo !== undefined && undoLine) { cart.splice(Math.min(undoLine.i, cart.length), 0, undoLine.c); undoLine = null; clearTimeout(undoT); saveCart(); openBag(); }
@@ -2197,11 +2189,24 @@
     toast(t(on ? 'favAdded' : 'favRemoved'));
     if (on && btn && !RM) { btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop'); }
     if (!on && parse().rest === 'favorites') render();
+    if (document.body.classList.contains('open') && bagTab === 'fav') openBag('fav');
   }
   // kart bir bağlantı: kalbe basınca ürün sayfası açılmaz (yakalama aşamasında durdurulur)
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-fav]'); if (!b) return; e.preventDefault(); e.stopPropagation(); toggleFav(b.dataset.fav, b); }, true);
-  function setMe(r) { ME = (r && r.user) || null; if (ME) { favs = (r.favs || []).slice(0, 200); store.set('vp-favs', favs); } favPaint(); }
-  async function meLoad() { try { setMe(await api('/api/me')); if (ME && /^(account|favorites)$/.test(parse().rest)) render(); } catch {} }
+  let AUTHF = {};
+  function setMe(r) {
+    if (r && r.auth) AUTHF = r.auth;
+    ME = (r && r.user) || null;
+    if (ME) {
+      favs = (r.favs || []).slice(0, 200);
+      // Google/Apple dönüşü: girişten önce bu cihazda işaretlenen favoriler hesaba eklenir
+      let pre = []; try { pre = JSON.parse(sessionStorage.getItem('vp-favs-pre') || '[]'); sessionStorage.removeItem('vp-favs-pre'); } catch {}
+      if (pre.length) { const m = [...new Set([...favs, ...pre])].slice(0, 200); if (m.length !== favs.length) { favs = m; api('/api/account/favs', { method: 'PUT', body: JSON.stringify({ favs }) }).catch(() => {}); } }
+      store.set('vp-favs', favs);
+    }
+    favPaint();
+  }
+  async function meLoad() { try { setMe(await api('/api/me')); const rt = parse().rest; if ((ME && rt === 'favorites') || (rt === 'account' && (ME || AUTHF.google || AUTHF.apple || AUTHF.phone))) render(); } catch {} }
   const errMsg = (ex) => { const k = 'e_' + (ex?.data?.error || ''), s = t(k); return s === k ? t('errGeneric') : s; };
   const pwField = (id, lbl, ac, hint = '') => `<label for="${id}">${lbl}${hint ? ` <small>${hint}</small>` : ''}<span class="pww"><input id="${id}" type="password" autocomplete="${ac}" required minlength="${ac === 'current-password' ? 1 : 8}" maxlength="200"><button type="button" class="pweye" data-eye="${id}" aria-label="${esc(t('accShowPw'))}" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></button></span></label>`;
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-eye]'); if (!b) return; const i = document.getElementById(b.dataset.eye); if (!i) return; const show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.setAttribute('aria-pressed', show); });
@@ -2223,8 +2228,11 @@
   function accountPage() {
     title(t('accH'));
     const qs = new URLSearchParams(location.search), reset = qs.get('reset');
-    let mode = 'login';
-    const D = S().decor || {}, aimg = (D.ed || {}).appt || (D.ed || {}).story || (D.hero || {}).b || (D.hero || {}).a;
+    let mode = 'login', ph = { step: 1, phone: '' };
+    if (qs.get('err') === 'social') setTimeout(() => toast(t('accSocialErr')), 300);
+    if (qs.get('welcome') && ME) setTimeout(() => toast(t('accWelcome', { name: ME.name.split(' ')[0] })), 300);
+    if (qs.has('err') || qs.has('welcome')) history.replaceState({}, '', href('account'));
+    const D = S().decor || {}, aimg = (D.page || {}).account || (D.ed || {}).appt || (D.ed || {}).story || (D.hero || {}).b || (D.hero || {}).a;
     const why = `<aside class="awhy${aimg ? ' aimg' : ''}"${aimg ? ` style="--ai:url('/uploads/${esc(aimg)}')"` : ''}><p class="caps eb">Vizyon Pelle</p><h2>${t('accWhyH')}</h2><ul>${['accWhy1', 'accWhy2', 'accWhy3'].map((k, i) => `<li><span aria-hidden="true">0${i + 1}</span>${t(k)}</li>`).join('')}</ul></aside>`;
     const draw = () => {
       if (reset && !ME) {
@@ -2238,34 +2246,49 @@
       if (ME) {
         const n = liveFavs().length;
         V.innerHTML = `<div class="band accpage"><div class="accw dash">
-          <header class="ahead"><p class="caps eb">${t('accH')}</p><h1>${esc(t('accHello', { name: ME.name.split(' ')[0] }))}</h1><p class="muted">${esc(ME.email)} · ${t('accSince', { d: new Date(ME.since).toLocaleDateString(loc(), { day: 'numeric', month: 'long', year: 'numeric' }) })}</p></header>
+          <header class="ahead"><p class="caps eb">${t('accH')}</p><h1>${esc(t('accHello', { name: ME.name.split(' ')[0] }))}</h1><p class="muted">${esc(ME.email || ME.phone)} · ${t('accSince', { d: new Date(ME.since).toLocaleDateString(loc(), { day: 'numeric', month: 'long', year: 'numeric' }) })}</p></header>
           <a class="acard afav" href="${href('favorites')}"><span class="favei" aria-hidden="true">${HEART}</span><span><b>${t('favH')}</b><small>${t('srCount', { n })}</small></span><svg class="ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-          <section class="acard"><h2>${t('accProfile')}</h2><form class="af" id="afProf" novalidate><label for="aPn">${t('accName')}<input id="aPn" autocomplete="name" maxlength="80" required value="${esc(ME.name)}"></label><label>${t('accEmail')}<input type="email" value="${esc(ME.email)}" disabled></label><p class="aerr" role="alert"></p><button class="btn ghost">${t('accSave')}</button></form></section>
-          <section class="acard"><h2>${t('accPwChange')}</h2><form class="af" id="afPw" novalidate>${pwField('aPc', t('accPwCur'), 'current-password')}${pwField('aPw', t('accPwNew'), 'new-password', t('accPwHint'))}<p class="aerr" role="alert"></p><button class="btn ghost">${t('accSave')}</button></form></section>
+          <section class="acard"><h2>${t('accProfile')}</h2><form class="af" id="afProf" novalidate><label for="aPn">${t('accName')}<input id="aPn" autocomplete="name" maxlength="80" required value="${esc(ME.name)}"></label>${ME.email ? `<label>${t('accEmail')}<input type="email" value="${esc(ME.email)}" disabled></label>` : ''}${ME.phone ? `<label>${t('accPhoneL')}<input type="tel" value="${esc(ME.phone)}" disabled></label>` : ''}<p class="aerr" role="alert"></p><button class="btn ghost">${t('accSave')}</button></form></section>
+          <section class="acard"><h2>${ME.pw ? t('accPwChange') : t('accPwSet')}</h2><form class="af" id="afPw" novalidate>${ME.pw ? pwField('aPc', t('accPwCur'), 'current-password') : `<p class="muted" style="margin:0">${t('accPwSetP')}</p>`}${pwField('aPw', t('accPwNew'), 'new-password', t('accPwHint'))}<p class="aerr" role="alert"></p><button class="btn ghost">${t('accSave')}</button></form></section>
           <div class="aout"><button type="button" class="btn" id="aOut">${t('accLogout')}</button></div>
-          <details class="adel"><summary>${t('accDel')}</summary><p class="muted">${t('accDelP')}</p><form class="af" id="afDel" novalidate>${pwField('aDp', t('accPw'), 'current-password')}<p class="aerr" role="alert"></p><button class="btn danger">${t('accDelBtn')}</button></form></details>
+          <details class="adel"><summary>${t('accDel')}</summary><p class="muted">${t('accDelP')}</p><form class="af" id="afDel" novalidate>${ME.pw ? pwField('aDp', t('accPw'), 'current-password') : ''}<p class="aerr" role="alert"></p><button class="btn danger">${t('accDelBtn')}</button></form></details>
         </div></div>`;
         $('#afProf').onsubmit = async (e) => { e.preventDefault(); const f = e.currentTarget, er = $('.aerr', f); er.textContent = ''; busy(f, true);
           try { const r = await api('/api/account/profile', { method: 'PUT', body: JSON.stringify({ name: $('#aPn').value }) }); ME = r.user; toast(t('accSaved')); draw(); } catch (ex) { er.textContent = errMsg(ex); busy(f, false); } };
         $('#afPw').onsubmit = async (e) => { e.preventDefault(); const f = e.currentTarget, er = $('.aerr', f); er.textContent = ''; busy(f, true);
-          try { await api('/api/account/password', { method: 'PUT', body: JSON.stringify({ current: $('#aPc').value, next: $('#aPw').value }) }); toast(t('accSaved')); draw(); } catch (ex) { er.textContent = errMsg(ex); busy(f, false); } };
+          try { await api('/api/account/password', { method: 'PUT', body: JSON.stringify({ current: $('#aPc')?.value || '', next: $('#aPw').value }) }); ME.pw = true; toast(t('accSaved')); draw(); } catch (ex) { er.textContent = errMsg(ex); busy(f, false); } };
         $('#aOut').onclick = async () => { try { await api('/api/account/logout', { method: 'POST' }); } catch {} ME = null; favs = []; store.set('vp-favs', favs); favPaint(); draw(); };
         $('#afDel').onsubmit = async (e) => { e.preventDefault(); const f = e.currentTarget, er = $('.aerr', f); er.textContent = ''; busy(f, true);
-          try { await api('/api/account/delete', { method: 'POST', body: JSON.stringify({ password: $('#aDp').value }) }); ME = null; favs = []; store.set('vp-favs', favs); favPaint(); toast(t('accDeleted')); go(href('')); } catch (ex) { er.textContent = errMsg(ex); busy(f, false); } };
+          try { await api('/api/account/delete', { method: 'POST', body: JSON.stringify({ password: $('#aDp')?.value || '', confirm: !ME.pw }) }); ME = null; favs = []; store.set('vp-favs', favs); favPaint(); toast(t('accDeleted')); go(href('')); } catch (ex) { er.textContent = errMsg(ex); busy(f, false); } };
         return;
       }
       const priv = `<a href="${href('legal/privacy')}">${t('l_privacy')}</a>`;
+      const GI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>';
+      const AI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8s2 .8 3.4.8c1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg>';
+      const PI = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 18.5h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
+      const socialHtml = () => { const A = AUTHF || {}; if (!A.google && !A.apple && !A.phone) return '';
+        return `<div class="asoc">${A.google ? `<a class="sbtn" data-social href="/auth/google?lang=${lang}">${GI}<span>${t('accGoogle')}</span></a>` : ''}${A.apple ? `<a class="sbtn apple" data-social href="/auth/apple?lang=${lang}">${AI}<span>${t('accApple')}</span></a>` : ''}${A.phone ? `<button type="button" class="sbtn" data-mode="phone">${PI}<span>${t('accPhone')}</span></button>` : ''}</div><p class="aor"><span>${t('accOrEmail')}</span></p>`; };
+      const phoneHtml = () => `<h1>${t('accPhoneH')}</h1>${ph.step === 1 ? `<p class="muted">${t('accPhoneP')}</p><form class="af" id="afPh" novalidate><label for="aPh">${t('accPhoneL')}<input id="aPh" type="tel" inputmode="tel" autocomplete="tel" required maxlength="20" placeholder="+90 5xx xxx xx xx" value="${esc(ph.phone)}"></label><p class="aerr" role="alert"></p><button class="btn wide">${t('accSendCode')}</button></form>`
+        : `<p class="muted">${t('accCodeP', { phone: esc(ph.phone) })}</p><form class="af" id="afCode" novalidate><label for="aCd">${t('accCodeL')}<input id="aCd" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" required class="otp"></label>${ph.isNew ? `<label for="aCn">${t('accName')}<input id="aCn" autocomplete="name" required maxlength="80"></label><p class="aterms">${t('accTerms', { link: priv })}</p>` : ''}<p class="aerr" role="alert"></p><button class="btn wide">${t('accVerify')}</button></form><p class="aalt"><button type="button" class="lnk" id="phBack">${t('accPhoneChange')}</button></p>`}
+        <p class="aalt"><button type="button" class="lnk" data-mode="login">${t('accBack')}</button></p>`;
       V.innerHTML = `<div class="band accpage"><div class="accw">
         <section class="acard"><p class="caps eb">${t('accH')}</p>
           ${mode === 'forgot' ? `<h1>${t('accForgot')}</h1><p class="muted">${t('accForgotP')}</p>
             <form class="af" id="afForgot" novalidate><label for="aFe">${t('accEmail')}<input id="aFe" type="email" autocomplete="email" required maxlength="160"></label><p class="aerr" role="alert"></p><button class="btn wide">${t('accSend')}</button></form>
             <p class="aalt"><button type="button" class="lnk" data-mode="login">${t('accBack')}</button></p>`
-          : `<div class="atabs" role="tablist"><button type="button" role="tab" data-mode="login" aria-selected="${mode === 'login'}">${t('accLogin')}</button><button type="button" role="tab" data-mode="register" aria-selected="${mode === 'register'}">${t('accRegister')}</button></div>
+          : mode === 'phone' ? phoneHtml()
+          : `${socialHtml()}<div class="atabs" role="tablist"><button type="button" role="tab" data-mode="login" aria-selected="${mode === 'login'}">${t('accLogin')}</button><button type="button" role="tab" data-mode="register" aria-selected="${mode === 'register'}">${t('accRegister')}</button></div>
             ${mode === 'login' ? `<form class="af" id="afLogin" novalidate><label for="aLe">${t('accEmail')}<input id="aLe" type="email" autocomplete="username" required maxlength="160"></label>${pwField('aLp', t('accPw'), 'current-password')}<p class="aerr" role="alert"></p><button class="btn wide">${t('accLogin')}</button></form>
               <p class="aalt"><button type="button" class="lnk" data-mode="forgot">${t('accForgot')}</button></p>`
             : `<form class="af" id="afReg" novalidate><label for="aRn">${t('accName')}<input id="aRn" autocomplete="name" required maxlength="80"></label><label for="aRe">${t('accEmail')}<input id="aRe" type="email" autocomplete="email" required maxlength="160"></label>${pwField('aRw', t('accPw'), 'new-password', t('accPwHint'))}<p class="aterms">${t('accTerms', { link: priv })}</p><p class="aerr" role="alert"></p><button class="btn wide">${t('accRegister')}</button></form>`}`}
         </section>${why}</div></div>`;
       $$('[data-mode]', V).forEach((b) => { b.onclick = () => { mode = b.dataset.mode; draw(); $('.af input', V)?.focus(); }; });
+      $$('[data-social]', V).forEach((a) => { a.addEventListener('click', () => { try { sessionStorage.setItem('vp-favs-pre', JSON.stringify(favs)); } catch {} }); });
+      if ($('#afPh')) $('#afPh').onsubmit = async (e) => { e.preventDefault(); const f = e.currentTarget, er = $('.aerr', f); er.textContent = ''; busy(f, true);
+        try { const r = await api('/api/account/phone/start', { method: 'POST', body: JSON.stringify({ phone: $('#aPh').value, lang }) }); ph = { step: 2, phone: r.phone, isNew: r.isNew }; draw(); $('#aCd')?.focus(); } catch (ex) { er.textContent = errMsg(ex); busy(f, false); } };
+      if ($('#afCode')) $('#afCode').onsubmit = async (e) => { e.preventDefault(); const f = e.currentTarget, er = $('.aerr', f); er.textContent = ''; busy(f, true);
+        try { done(await api('/api/account/phone/verify', { method: 'POST', body: JSON.stringify({ phone: ph.phone, code: $('#aCd').value, name: $('#aCn')?.value || '', lang, favs }) })); ph = { step: 1, phone: '' }; } catch (ex) { er.textContent = errMsg(ex); busy(f, false); $('#aCd').focus(); } };
+      if ($('#phBack')) $('#phBack').onclick = () => { ph.step = 1; draw(); };
       const done = (r) => { const before = favs.length; setMe(r); toast(t('accWelcome', { name: ME.name.split(' ')[0] })); render(); return before; };
       if ($('#afLogin')) $('#afLogin').onsubmit = async (e) => { e.preventDefault(); const f = e.currentTarget, er = $('.aerr', f); er.textContent = ''; busy(f, true);
         try { done(await api('/api/account/login', { method: 'POST', body: JSON.stringify({ email: $('#aLe').value, password: $('#aLp').value, favs }) })); } catch (ex) { er.textContent = errMsg(ex); busy(f, false); $('#aLp').focus(); } };
