@@ -610,7 +610,8 @@
         <div class="lxmrow">${mats.map(([k, p, link], i) => { const f = p?.images?.[0]; return `<a class="lxm${f && !isCut(f) ? ' ph' : ''}" href="${esc(link)}"><span class="lxmfig">${f ? (isCut(f) ? art(p) : `<img src="/uploads/${esc(smallOf(f))}" srcset="/uploads/${esc(smallOf(f))} 640w, /uploads/${esc(f)} 1800w" sizes="(max-width: 860px) 84vw, 33vw" alt="" loading="lazy" decoding="async">`) : ''}</span><span class="lxmtx"><span class="lxmn">0${i + 1}</span><h3>${t('mat_' + k + '_t')}</h3><p>${t('mat_' + k + '_p')}</p><span class="ulink">${t('shopNow')}</span></span></a>`; }).join('')}</div></section>
       ${edImg('duo1') ? `<section class="lxduo" aria-labelledby="duoH"><figure class="d1"><img src="/uploads/${esc(smallOf(edImg('duo1')))}" srcset="/uploads/${esc(smallOf(edImg('duo1')))} 640w, /uploads/${esc(edImg('duo1'))} 1800w" sizes="(max-width: 860px) 100vw, 50vw" alt="" loading="lazy" decoding="async"></figure>${edImg('duo2') ? `<figure class="d2"><img src="/uploads/${esc(smallOf(edImg('duo2')))}" srcset="/uploads/${esc(smallOf(edImg('duo2')))} 640w, /uploads/${esc(edImg('duo2'))} 1800w" sizes="(max-width: 860px) 100vw, 50vw" alt="" loading="lazy" decoding="async"></figure>` : ''}<div class="lxduotx"><p class="caps eb">${t('duoEb')}</p><h2 id="duoH">${t('duoH')}</h2><a class="btn light" href="${href('shop')}">${t('heroCta')}</a></div></section>` : ''}
       ${igHtml()}
-      <section class="band story"><div><h2>${t('storyH')}</h2><p>${t('storyP')}</p></div><div class="svc">${[1, 2, 3].map((i) => `<div><b>${t('s' + i + 't')}</b><p>${t('s' + i + 'p')}</p></div>`).join('')}</div></section>
+      ${(() => { const im = [1, 2, 3].map((i) => edImg('svc' + i) || [edImg('step2'), edImg('craft2'), edImg('step3')][i - 1]); const wa = `https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}`;
+        return `<section class="lxsvc" aria-labelledby="svcH"><header class="lxmh"><p class="caps eb">${t('service')}</p><h2 id="svcH">${t('storyH')}</h2></header><div class="lxsvr">${[1, 2, 3].map((i) => `<a class="lxsv" href="${wa}" target="_blank" rel="noopener"><span class="lxsvf">${im[i - 1] ? `<img src="/uploads/${esc(smallOf(im[i - 1]))}" srcset="/uploads/${esc(smallOf(im[i - 1]))} 640w, /uploads/${esc(im[i - 1])} 1800w" sizes="(max-width: 860px) 84vw, 33vw" alt="" loading="lazy" decoding="async">` : ''}</span><span class="lxsvt"><h3>${t('s' + i + 't')}</h3><span class="ulink">${t('waAsk') === 'waAsk' ? 'WhatsApp' : t('waAsk')}</span></span></a>`).join('')}</div></section>`; })()}
       <section class="appt2"><div class="a2in">
         <div class="a2txt"><p class="caps a2eb">${t('service')}</p><h2>${t('apptH')}</h2><p class="a2p">${t('apptP')}</p>
           <ol class="a2steps">${[1, 2, 3].map((i) => `<li><b>0${i}</b><span><strong>${t('a2s' + i + 't')}</strong>${t('a2s' + i + 'p')}</span></li>`).join('')}</ol>
@@ -676,7 +677,9 @@
         const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting && !NARROW.matches) pick(+e.target.dataset.k); }), { rootMargin: '-45% 0px -45% 0px' }); lis.forEach((l) => io.observe(l));
         // telefonda adımlar yana kaydırılan kartlar: görünen kart etkin, noktalar ilerler
         const onX = () => { if (!NARROW.matches) return; const k = Math.max(0, Math.min(lis.length - 1, Math.round(ol.scrollLeft / Math.max(1, lis[0].offsetWidth + 12)))); pick(k); dots.forEach((d, j) => d.classList.toggle('on', j === k)); };
-        ol.addEventListener('scroll', () => requestAnimationFrame(onX), { passive: true });
+        // telefonda adımlar alt alta: aşağı kaydırdıkça her adımın fotoğrafı yumuşakça belirir
+        const rv = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); rv.unobserve(e.target); } }), { rootMargin: '0px 0px -12% 0px' }); lis.forEach((l) => rv.observe(l)); rooms.push({ stop: () => rv.disconnect() });
+        void onX;
         rooms.push({ stop: () => io.disconnect() }); pick(0);
       } }
     rooms.push(turntable(vit));
@@ -2260,6 +2263,7 @@
     const n = liveFavs().length;
     $$('[data-fav]').forEach((b) => { const on = isFav(b.dataset.fav), p = byId(b.dataset.fav); b.setAttribute('aria-pressed', on); if (p) b.setAttribute('aria-label', `${t(on ? 'favRemove' : 'favAdd')}: ${L(p, 'name')}`); });
     const fb = $('#favBtn'); if (fb) { fb.href = href('favorites'); fb.classList.toggle('has', n > 0); $('#favN').textContent = n ? (n > 9 ? '9+' : String(n)) : ''; fb.setAttribute('aria-label', n ? `${t('favH')}: ${n}` : t('favH')); fb.title = t('favH'); }
+    const hc = $('#hContact'); if (hc) hc.href = href('visit');
     const ab = $('#accBtn'); if (ab) { ab.href = href('account'); ab.classList.toggle('in', !!ME); ab.setAttribute('aria-label', ME ? t('accH') : t('accLogin')); ab.title = ME ? t('accH') : t('accLogin'); }
   }
   function favSave() { store.set('vp-favs', favs); if (ME) { clearTimeout(favT); favT = setTimeout(() => api('/api/account/favs', { method: 'PUT', body: JSON.stringify({ favs }) }).catch(() => {}), 350); } }

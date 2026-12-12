@@ -5,7 +5,7 @@ window.VP_SALONS = {
   mink: { en: ['Mink Salon', 'Full-pelt mink coats and jackets under warm light.'], hr: ['Salon nerca', 'Bunde i jakne od cijelih krzna nerca, pod toplim svjetlom.'], ro: ['Salonul de nurcă', 'Paltoane și jachete din nurcă integrală, în lumină caldă.'] },
   leather: { en: ['Leather Gallery', 'Lamb nappa and suede, with fur-collared styles.'], hr: ['Galerija kože', 'Janjeća nappa i brušena koža, modeli s krznenim ovratnikom.'], ro: ['Galeria de piele', 'Piele nappa de miel și velur, modele cu guler de blană.'] },
   accessories: { en: ['Accessories', 'Fur hats, stoles and fur-trimmed bags.'], hr: ['Modni dodaci', 'Krznene kape, etole i torbe s krznom.'], ro: ['Accesorii', 'Căciuli de blană, etole și genți cu detalii de blană.'] },
-  new: { en: ['New Season', 'First pieces of the Winter 2026 collection.'], hr: ['Nova sezona', 'Prvi komadi kolekcije Zima 2026.'], ro: ['Sezon nou', 'Primele piese din colecția Iarna 2026.'] },
+  new: { en: ['New Season', 'The newest pieces from the atelier.'], hr: ['Nova sezona', 'Najnoviji komadi iz ateljea.'], ro: ['Sezon nou', 'Cele mai noi piese din atelier.'] },
 };
 window.VP_TYPES = { coat: { en: 'Coat', hr: 'Bunda', ro: 'Palton' }, jacket: { en: 'Jacket', hr: 'Jakna', ro: 'Jachetă' }, vest: { en: 'Vest', hr: 'Prsluk', ro: 'Vestă' }, stole: { en: 'Stole', hr: 'Etola', ro: 'Etolă' }, hat: { en: 'Hat', hr: 'Kapa', ro: 'Căciulă' }, bag: { en: 'Bag', hr: 'Torba', ro: 'Geantă' } };
 window.VP_COUNTRIES = { HR: { en: 'Croatia', hr: 'Hrvatska', ro: 'Croația' }, RO: { en: 'Romania', hr: 'Rumunjska', ro: 'România' }, AT: { en: 'Austria', hr: 'Austrija', ro: 'Austria' }, DE: { en: 'Germany', hr: 'Njemačka', ro: 'Germania' }, SI: { en: 'Slovenia', hr: 'Slovenija', ro: 'Slovenia' }, HU: { en: 'Hungary', hr: 'Mađarska', ro: 'Ungaria' }, IT: { en: 'Italy', hr: 'Italija', ro: 'Italia' }, BG: { en: 'Bulgaria', hr: 'Bugarska', ro: 'Bulgaria' }, GR: { en: 'Greece', hr: 'Grčka', ro: 'Grecia' }, TR: { en: 'Türkiye', hr: 'Turska', ro: 'Turcia' }, FR: { en: 'France', hr: 'Francuska', ro: 'Franța' }, NL: { en: 'Netherlands', hr: 'Nizozemska', ro: 'Țările de Jos' }, BE: { en: 'Belgium', hr: 'Belgija', ro: 'Belgia' }, PL: { en: 'Poland', hr: 'Poljska', ro: 'Polonia' }, CZ: { en: 'Czechia', hr: 'Češka', ro: 'Cehia' }, SK: { en: 'Slovakia', hr: 'Slovačka', ro: 'Slovacia' }, ES: { en: 'Spain', hr: 'Španjolska', ro: 'Spania' } };
@@ -24,7 +24,7 @@ window.VP_UI = {
   directions: { en: 'Get directions', hr: 'Upute za dolazak', ro: 'Indicații de orientare' },
   nearTram: { en: 'Next to Beyazıt tram stop and the Grand Bazaar.', hr: 'Uz tramvajsku stanicu Beyazıt i Veliki bazar.', ro: 'Lângă stația de tramvai Beyazıt și Marele Bazar.' },
   boutique: { en: 'The boutique', hr: 'Butik', ro: 'Boutique-ul' },
-  season: { en: 'Winter 2026', hr: 'Zima 2026', ro: 'Iarna 2026' },
+  season: { en: 'Collection 2026', hr: 'Kolekcija 2026', ro: 'Colecția 2026' },
   salonsH: { en: 'The salons', hr: 'Saloni', ro: 'Saloanele' },
   prev: { en: 'Previous', hr: 'Prethodno', ro: 'Anterior' },
   next: { en: 'Next', hr: 'Sljedeće', ro: 'Următor' },
@@ -38,7 +38,7 @@ window.VP_UI = {
   announce3: { en: 'Made to measure in our Istanbul atelier', hr: 'Šivano po mjeri u našem atelijeru u Istanbulu', ro: 'Realizat la comandă în atelierul nostru din Istanbul' },
   menu: { en: 'Menu', hr: 'Izbornik', ro: 'Meniu' },
   shopAll: { en: 'Shop all', hr: 'Sva kolekcija', ro: 'Toată colecția' },
-  heroT: { en: 'The Winter Atelier', hr: 'Zimski atelijer', ro: 'Atelierul de iarnă' },
+  heroT: { en: 'The Istanbul Atelier', hr: 'Atelje u Istanbulu', ro: 'Atelierul din Istanbul' },
   heroP: { en: 'Full-pelt mink, fox and lamb leather, cut and finished by hand in Istanbul.', hr: 'Nerc, lisica i janjeća koža, krojeni i dovršeni ručno u Istanbulu.', ro: 'Nurcă, vulpe și piele de miel, croite și finisate manual la Istanbul.' },
   heroCta: { en: 'Discover the collection', hr: 'Otkrijte kolekciju', ro: 'Descoperiți colecția' },
   heroCta2: { en: 'Step into the atelier', hr: 'Uđite u atelijer', ro: 'Intrați în atelier' },
@@ -248,10 +248,10 @@ window.VP_LANGS = { tr: { name: 'Türkçe', locale: 'tr-TR', cur: 'TRY' }, ...wi
     mapGB: 'Kapalıçarşı', mapUni: 'İstanbul Üniversitesi', mapMosque: 'Beyazıt Camii',
     mapAlt: 'Harita: Vizyon Pelle, Ordu Caddesi\'nin güney tarafında Marmara Çarşısı içinde; Beyazıt–Kapalıçarşı tramvay durağına birkaç adım, İstanbul Üniversitesi ve Beyazıt Camii\'nin karşısında.',
     directions: 'Yol tarifi al', nearTram: 'Beyazıt tramvay durağı ve Kapalıçarşı\'nın yanında.', boutique: 'Butik',
-    season: 'Kış 2026', salonsH: 'Salonlar', prev: 'Önceki', next: 'Sonraki', craftQ: 'Her manto elde kesilir, eşlenir ve elde bitirilir.',
+    season: 'Koleksiyon 2026', salonsH: 'Salonlar', prev: 'Önceki', next: 'Sonraki', craftQ: 'Her manto elde kesilir, eşlenir ve elde bitirilir.',
     apptH: 'Özel randevu', apptP: 'Dilediğiniz parçayı atölyemizle görüntülü görüşmede canlı görün ya da İstanbul\'daki butiğimize gelin.', apptCta: 'WhatsApp\'tan randevu alın', scroll: 'Kaydırın',
     announce1: 'Türkiye ve tüm Avrupa\'ya ücretsiz sigortalı kargo', announce2: 'AB teslimatlarında gümrük ve KDV dahil: kapıda ödeme yok', announce3: 'İstanbul atölyemizde ölçüye özel dikim',
-    menu: 'Menü', shopAll: 'Tüm koleksiyon', heroT: 'Kış Atölyesi', heroP: 'Tam post vizon, tilki ve kuzu deri; İstanbul\'da elde kesilip elde bitirilir.',
+    menu: 'Menü', shopAll: 'Tüm koleksiyon', heroT: 'İstanbul Atölyesi', heroP: 'Elde kesilir, elde bitirilir.',
     heroCta: 'Koleksiyonu keşfedin', heroCta2: 'Atölyeye adım atın',
     trust1t: 'Sigortalı teslimat', trust1p: 'İmzalı ve takipli, kapınıza kadar.', trust2t: 'Vergiler dahil', trust2p: 'AB teslimatlarında kapıda gümrük ödemesi yok.', trust2tb: 'Güvenli ödeme', trust2pb: '3D Secure ile kartla ödeme.',
     trust3t: '14 gün iade', trust3p: 'Online cayma, gerekçe gerekmez.', trust4t: 'Kişisel danışmanlık', trust4p: 'WhatsApp ya da görüntülü görüşmeyle beden ve bakım.',
@@ -298,7 +298,7 @@ window.VP_LANGS = { tr: { name: 'Türkçe', locale: 'tr-TR', cur: 'TRY' }, ...wi
   U.fIg = { en: 'Our Instagram', hr: 'Naš Instagram', ro: 'Instagramul nostru' };
   for (const k in TR) (U[k] ||= {}).tr = TR[k];
 
-  const SAL = { mink: ['Vizon Salonu', 'Tam post vizon mantolar ve ceketler, sıcak ışık altında.'], leather: ['Deri Galerisi', 'Kuzu nappa ve süet; kürk yakalı modeller.'], accessories: ['Aksesuarlar', 'Kürk kalpaklar, etoller ve kürk detaylı çantalar.'], new: ['Yeni Sezon', 'Kış 2026 koleksiyonunun ilk parçaları.'] };
+  const SAL = { mink: ['Vizon Salonu', 'Tam post vizon mantolar ve ceketler, sıcak ışık altında.'], leather: ['Deri Galerisi', 'Kuzu nappa ve süet; kürk yakalı modeller.'], accessories: ['Aksesuarlar', 'Kürk kalpaklar, etoller ve kürk detaylı çantalar.'], new: ['Yeni Sezon', 'Atölyeden en yeni parçalar.'] };
   for (const k in SAL) window.VP_SALONS[k].tr = SAL[k];
   const TY = { coat: 'Manto', jacket: 'Ceket', vest: 'Yelek', stole: 'Etol', hat: 'Kalpak', bag: 'Çanta' };
   for (const k in TY) window.VP_TYPES[k].tr = TY[k];
@@ -382,7 +382,7 @@ window.VP_LANGS = { tr: { name: 'Türkçe', locale: 'tr-TR', cur: 'TRY' }, ...wi
 (() => {
   const U = window.VP_UI;
   const add = (k, tr, en, hr, ro) => { U[k] = { tr, en, hr, ro }; };
-  add('vitrinEb', 'Vitrin · Kış 2026', 'Showcase · Winter 2026', 'Izlog · Zima 2026', 'Vitrină · Iarna 2026');
+  add('vitrinEb', 'Vitrin · 2026', 'Showcase · 2026', 'Izlog · 2026', 'Vitrină · 2026');
   add('vitrinH', 'Seçkimiz', 'Our selection', 'Naš izbor', 'Selecția noastră');
   add('vitrinP', 'Atölyemizin bu sezon en çok sevdiğimiz parçaları. Askıyı çevirin, öne gelen parçayı inceleyin.', 'The pieces we love most this season. Turn the rail and take a closer look at the one in front.', 'Komadi koje ove sezone najviše volimo. Okrenite vješalicu i pogledajte komad sprijeda.', 'Piesele pe care le iubim cel mai mult în acest sezon. Rotiți umerașele și priviți piesa din față.');
   add('vitrinCta', 'İncele', 'View piece', 'Pogledaj', 'Vezi piesa');
@@ -620,7 +620,7 @@ window.VP_LANGS = { tr: { name: 'Türkçe', locale: 'tr-TR', cur: 'TRY' }, ...wi
   add('occLeft', 'Bitişe {t}', 'Ends in {t}', 'Završava za {t}', 'Se încheie în {t}');
   add('dShort', 'g', 'd', 'd', 'z');
   add('nfHint', 'Dokunun, altın tozu savrulsun', 'Touch to scatter the gold dust', 'Dodirnite i raspršite zlatnu prašinu', 'Atingeți pentru a risipi praful de aur');
-  add('occName_xmas', 'Yılbaşı · Kış 2026', 'Holidays · Winter 2026', 'Blagdani · Zima 2026', 'Sărbători · Iarna 2026');
+  add('occName_xmas', 'Yılbaşı', 'Holidays', 'Blagdani', 'Sărbători');
   add('occName_valentine', 'Sevgililer Günü', 'Valentine\'s Day', 'Valentinovo', 'Ziua Îndrăgostiților');
   add('occName_mother', 'Anneler Günü', 'Mother\'s Day', 'Majčin dan', 'Ziua Mamei');
   add('occName_bf', 'Efsane Cuma', 'Black Friday', 'Black Friday', 'Black Friday');
@@ -667,8 +667,8 @@ window.VP_FAQ = {"tr": [{"k": "made", "shop": false, "q": "Parçalarınız nered
   add('e_sms_failed', 'SMS şu an gönderilemedi. Biraz sonra tekrar deneyin.', 'The SMS could not be sent right now. Please try again shortly.', 'SMS trenutno nije moguće poslati.', 'SMS-ul nu a putut fi trimis acum.');
   add('matEb', 'Atölyenin malzemeleri', 'From the atelier', 'Iz atelijera', 'Din atelier');
   add('matLead', 'Her parça, yalnızca seçilmiş postlar ve derilerle başlar.', 'Every piece begins with hand-selected pelts and skins.', 'Svaki komad počinje ručno odabranim krznom i kožom.', 'Fiecare piesă începe cu blănuri și piei alese manual.');
-  add('duoEb', 'Kış 2026', 'Winter 2026', 'Zima 2026.', 'Iarna 2026');
-  add('duoH', 'İstanbul\'dan, kış için', 'From Istanbul, for winter', 'Iz Istanbula, za zimu', 'Din Istanbul, pentru iarnă');
+  add('duoEb', 'Vizyon Pelle', 'Vizyon Pelle', 'Vizyon Pelle', 'Vizyon Pelle');
+  add('duoH', 'İstanbul\'dan, size', 'From Istanbul, for you', 'Iz Istanbula, za vas', 'Din Istanbul, pentru dvs.');
   add('fBtn', 'Filtrele', 'Filter', 'Filtriraj', 'Filtrează');
   add('fType', 'Tür', 'Category', 'Vrsta', 'Categorie');
   add('fColor', 'Renk', 'Colour', 'Boja', 'Culoare');
@@ -742,4 +742,27 @@ window.VP_FAQ = {"tr": [{"k": "made", "shop": false, "q": "Parçalarınız nered
     ro: ['Contul de client', 'Dacă vă creați un cont, păstrăm numele, adresa de e-mail, forma criptată ireversibil a parolei și favoritele. Sunt folosite doar pentru a vă oferi contul și favoritele (art. 6 alin. 1 lit. b GDPR), niciodată pentru publicitate. Cookie-ul de sesiune (vp_u) reține doar conectarea și expiră după 30 de zile. Puteți șterge definitiv contul oricând din pagina Contul meu.'],
   };
   if (P) for (const l of Object.keys(A)) if (Array.isArray(P[l])) { const i = P[l].findIndex((x) => /Çerez|Cookie|Kolačić|Cookie-uri/i.test(x[0])); P[l].splice(i < 0 ? P[l].length : i, 0, A[l]); }
+})();
+
+/* v93: daha az yazı — kısa, sezona bağlı olmayan metinler */
+(() => {
+  const U = window.VP_UI;
+  const add = (k, tr, en, hr, ro) => { U[k] = { tr, en, hr, ro }; };
+  add('heroP', 'Elde kesilir, elde bitirilir.', 'Cut and finished by hand.', 'Ručno krojeno, ručno dovršeno.', 'Croit și finisat manual.');
+  add('vitrinP', 'Askıyı çevirin, parçayı inceleyin.', 'Turn the rail, discover the piece.', 'Okrenite vješalicu, otkrijte komad.', 'Rotiți umerașul, descoperiți piesa.');
+  add('tale1p', 'Her post tek tek seçilir.', 'Every pelt is chosen by hand.', 'Svako krzno biramo ručno.', 'Fiecare blană e aleasă manual.');
+  add('tale2p', 'Tüyün akışına göre kesilir.', 'Cut along the flow of the fur.', 'Krojeno prema smjeru krzna.', 'Croit după direcția blănii.');
+  add('tale3p', 'Milimetrik, elde dikilir.', 'Sewn by hand, to the millimetre.', 'Ručno šiveno, do milimetra.', 'Cusut manual, la milimetru.');
+  add('tale4p', 'Yalnızca size ait bir parça.', 'A piece that is yours alone.', 'Komad samo za vas.', 'O piesă doar a dvs.');
+  add('matLead', 'Seçilmiş postlar ve deriler.', 'Hand-selected pelts and skins.', 'Ručno odabrano krzno i koža.', 'Blănuri și piei alese manual.');
+  add('apptP', 'Görüntülü görüşmede ya da butiğimizde.', 'By video call or in our boutique.', 'Video pozivom ili u butiku.', 'Prin apel video sau în boutique.');
+  add('storyP', 'Ölçüye özel dikim, bakım ve yenileme.', 'Made to measure, care and restyling.', 'Po mjeri, njega i preinake.', 'La comandă, îngrijire și remodelare.');
+})();
+(() => {
+  const U = window.VP_UI;
+  const add = (k, tr, en, hr, ro) => { U[k] = { tr, en, hr, ro }; };
+  add('storyH', 'Atölye hizmetleri', 'Atelier services', 'Usluge ateljea', 'Servicii de atelier');
+  add('waAsk', 'WhatsApp\'tan sorun', 'Ask on WhatsApp', 'Pitajte na WhatsAppu', 'Întrebați pe WhatsApp');
+  add('srchShort', 'Ara', 'Search', 'Traži', 'Caută');
+  add('contactUs', 'Bize ulaşın', 'Contact us', 'Kontakt', 'Contact');
 })();

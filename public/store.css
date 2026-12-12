@@ -3145,3 +3145,45 @@ body.hdr-hide .masthead,body.foot-in .masthead{transform:none!important}
 .tiles.reveal .tile{clip-path:none!important;opacity:0;transition:opacity 1s ease!important}
 .tiles.reveal.in .tile{opacity:1}
 .tiles.reveal .tile .tart{opacity:1!important;transition:none!important}
+/* v93 · header (lüks maison düzeni): solda "Menü" ve "Ara" yazılı, ortada logo, sağda "Bize ulaşın" + simgeler */
+.hlbl,.hcontact{display:none}
+@media(min-width:1024px){
+  header.top{min-height:84px}
+  header.top .hl{gap:26px!important}
+  header.top .menubtn,html header.top .hl .srbtn2{width:auto!important;height:44px!important;display:inline-flex!important;align-items:center;gap:12px;padding:0!important;margin:0!important}
+  header.top .menubtn .mlbl{display:inline-grid!important}
+  header.top .menubtn .mlbl,header.top .hlbl{font:400 15px/1 var(--sans)!important;letter-spacing:.01em!important;text-transform:none!important;color:inherit}
+  header.top .hlbl{display:inline!important}
+  header.top .menubtn svg,html header.top .hl .srbtn2 svg{width:22px!important;height:22px!important}
+  header.top .logo .lw{font-size:clamp(28px,2.4vw,38px);letter-spacing:.1em}
+  header.top .tools{gap:10px!important}
+  .hcontact{display:inline-flex;align-items:center;height:44px;margin-right:14px;font:400 15px/1 var(--sans);letter-spacing:.01em;color:inherit;text-decoration:none;white-space:nowrap}
+  .hcontact:hover{text-decoration:underline;text-underline-offset:4px}
+  header.top .tools .iconbtn,header.top .tools #bagBtn{width:40px!important}
+}
+/* v93 · mobil "Bir manto nasıl doğar": alt alta, kaydırdıkça fotoğraflar gelir */
+@media(max-width:860px){
+  .lxtale .lxtsteps{display:grid!important;gap:36px;overflow:visible;scroll-snap-type:none;padding:0 20px!important}
+  .lxtale .lxtsteps li{flex:none;width:100%}
+  .lxtale .lxtdots{display:none!important}
+  .lxtli{aspect-ratio:4/5;margin-bottom:14px}
+  .lxtale .lxtsteps li .lxtli img{opacity:0;transform:scale(1.08);transition:opacity 1s ease,transform 1.6s cubic-bezier(.2,.7,.2,1)}
+  .lxtale .lxtsteps li>div{opacity:0;transform:translateY(14px);transition:opacity .8s ease .25s,transform .8s ease .25s}
+  .lxtale .lxtsteps li.in .lxtli img{opacity:1;transform:none}
+  .lxtale .lxtsteps li.in>div{opacity:1;transform:none}
+  .lxtale .lxtx>.ulink{margin-top:28px!important}
+}
+@media(max-width:860px) and (prefers-reduced-motion:reduce){.lxtale .lxtsteps li .lxtli img,.lxtale .lxtsteps li>div{opacity:1;transform:none;transition:none}}
+/* daha az yazı: açıklamalar yerine görseller */
+.lxmtx p,.a2steps span>:not(strong),.tile .tcap p{display:none}
+.a2steps span{font-size:0!important;gap:0!important}.a2steps strong{font-size:19px}
+/* atölye hizmetleri: üç büyük fotoğraf */
+.lxsvc{padding:clamp(64px,9vw,140px) 0;background:var(--bg)}
+.lxsvr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,1.2vw,18px);padding:0 max(2vw,12px)}
+.lxsv{display:block;color:inherit;text-decoration:none}
+.lxsvf{position:relative;display:block;aspect-ratio:4/5;overflow:hidden;background:#1a130f}
+.lxsvf img{width:100%;height:100%;object-fit:cover;display:block;transition:transform 1.4s cubic-bezier(.2,.7,.2,1)}
+.lxsv:hover .lxsvf img{transform:scale(1.05)}
+.lxsvt{display:grid;justify-items:center;gap:10px;padding:20px 10px 0;text-align:center}
+.lxsvt h3{margin:0;font:400 clamp(22px,2vw,30px)/1.15 var(--serif)}
+@media(max-width:860px){.lxsvr{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:0 20px;gap:12px}.lxsvr::-webkit-scrollbar{display:none}.lxsv{flex:0 0 80%;scroll-snap-align:center}}
