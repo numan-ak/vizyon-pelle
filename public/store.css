@@ -3694,3 +3694,14 @@ body.hero-in .floats{opacity:0!important;pointer-events:none!important}
 .lxduo::after{background:linear-gradient(180deg,rgba(10,7,5,0) 30%,rgba(10,7,5,.45) 62%,rgba(10,7,5,.82) 100%)!important}
 .lxduo figure img{filter:saturate(.92) brightness(.92)}
 .lxduotx h2{text-shadow:0 2px 24px rgba(0,0,0,.35)}
+/* v102 · mobil header: simetrik sütunlar (logo tam ortada), üyelik simgesi düğmesinde ortalı ve favoriyle bir çift */
+@media(max-width:600px){
+  header.top{grid-template-columns:88px 1fr 88px!important}
+  header.top .tools{justify-content:flex-end!important;gap:4px!important}
+  header.top #accBtn,header.top #favBtn{display:grid!important;place-items:center!important;width:40px!important;height:40px!important;padding:0!important;margin:0!important}
+  header.top #accBtn svg,header.top #favBtn svg{width:21px!important;height:21px!important;margin:0!important}
+}
+html body header.top .tools #accBtn,html body header.top .tools #favBtn{justify-content:center!important;align-items:center!important}
+@media(max-width:600px){header.top .tools{gap:0!important}html body header.top .tools #accBtn,html body header.top .tools #favBtn{width:38px!important}}
+@media(max-width:400px){header.top .logo .lw{font-size:16.5px!important;letter-spacing:.14em!important}}
+@media(max-width:350px){header.top .logo .lw{font-size:15px!important;letter-spacing:.1em!important}}
