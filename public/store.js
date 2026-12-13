@@ -182,6 +182,7 @@
     modeBtn();
     if ($('#menuPanel').hidden) $('#burger').setAttribute('aria-label', t('menu')); // yazı gizli, ekran okuyucu için ad
     $('#menuSrch span').textContent = t('srPh');
+    { const mk = $('.lxfmark'); if (mk) mk.dataset.c = `© ${new Date().getFullYear()} Vizyon Pelle · ${t('istanbulCity')}`; }
     { const ic = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
       $('#menuAcc').innerHTML = `<a href="${href('account')}">${ic('M12 12a4 4 0 100-8 4 4 0 000 8zM4.5 20c1.2-3.6 4.2-5.5 7.5-5.5s6.3 1.9 7.5 5.5')}<span>${ME ? t('menuAcc') : t('menuLogin')}</span></a><a href="${href('favorites')}">${ic('M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0112 7.3 4.3 4.3 0 0119.5 10c0 5.4-7.5 10-7.5 10z')}<span>${t('menuFav')}</span>${favs.length ? `<small>${favs.length}</small>` : ''}</a>`; }
     $('#srchBtn').setAttribute('aria-label', t('search')); $('#srchBtn2')?.setAttribute('aria-label', t('search')); $('#srchBtn').title = `${t('search')} (/)`;
@@ -1165,7 +1166,7 @@
     lastFocus?.focus?.({ preventScroll: true });
   }
   $('#srchBtn')?.addEventListener('click', () => openSearch());
-  $('#srchBtn2')?.addEventListener('click', () => openSearch());
+  $('#srchBtn2')?.addEventListener('click', () => { closeMenu(); openSearch(); });
   // mobilde arama menünün en üstünde (header'da yalnız menü, logo ve sepet)
   $('#menuSrch')?.addEventListener('click', () => { closeMenu(); openSearch(); });
   addEventListener('keydown', (e) => {
@@ -2141,10 +2142,21 @@
      Telefon eğilince (destekleyen cihazlarda) taneler hafifçe o yöne kayar. Hareketi azalt açıksa sabit çizilir. */
   function notFound() {
     title('404');
-    const D = S().decor || {}, sm = (f) => String(f).replace(/\.(webp|jpg|png)$/, '-s.$1');
-    V.innerHTML = `<section class="nf4"><div class="nf4in"><p class="nf4n" aria-hidden="true">404</p><h1>${t('nfT')}</h1><p class="nf4p">${t('nfP')}</p>
-        <div class="nf4cta"><a class="btn" href="${href('shop')}">${t('nfShop')}</a><a class="btn ghost" href="${href('')}">${t('nfHome')}</a></div></div>
-      <nav class="nf4sal" aria-label="${esc(t('salons'))}">${SALON_IDS.map((id) => { const im = (D.salon || {})[id] || salonList(id).find((p) => p.images.length && !isCut(p.images[0]))?.images[0]; return `<a href="${href('salon/' + id)}"><span>${im ? `<img src="/uploads/${esc(sm(im))}" alt="" loading="lazy" data-fb="/uploads/${esc(im)}">` : ''}</span><b>${esc(salonName(id))}</b></a>`; }).join('')}</nav></section>`;
+    const D = S().decor || {}, ed = D.ed || {}, pg = D.page || {}, img = ed.quote || pg.visit || (D.hero || {}).vit;
+    const ar = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const wa = (S().store?.whatsapp || '').replace(/\D/g, '');
+    V.innerHTML = `<section class="nf5">
+      <figure class="nf5fig">${img ? `<img src="/uploads/${esc(img)}" alt="" decoding="async">` : ''}<figcaption class="caps">İstanbul</figcaption></figure>
+      <div class="nf5tx">
+        <p class="caps nf5eb">${t('nfEb')}</p>
+        <h1>${t('nfT')}</h1>
+        <p class="nf5p">${t('nfP')}</p>
+        <form class="nf5srch" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg><input type="search" name="q" placeholder="${esc(t('srPh'))}" aria-label="${esc(t('search'))}" autocomplete="off"><button type="submit">${t('srchShort')}</button></form>
+        <div class="nf5cta"><a class="btn" href="${href('shop')}">${t('nfShop')}</a><a class="ulink" href="${href('')}">${t('nfHome')}</a></div>
+        <nav class="nf5sal" aria-label="${esc(t('salons'))}"><p class="caps">${t('salonsH')}</p>${SALON_IDS.map((id) => { const n = salonList(id).length; return `<a href="${href('salon/' + id)}"><span>${esc(salonName(id))}</span><small>${n ? n : esc(t('soonEb'))}</small>${ar}</a>`; }).join('')}</nav>
+        ${wa ? `<a class="nf5help ulink" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">${t('waAsk')}</a>` : ''}
+      </div></section>`;
+    $('.nf5srch', V).addEventListener('submit', (e) => { e.preventDefault(); openSearch($('.nf5srch input', V).value.trim()); });
     return null;
   }
 

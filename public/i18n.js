@@ -798,5 +798,9 @@ window.VP_FAQ = {"tr": [{"k": "made", "shop": false, "q": "Parçalarınız nered
   add('menuLogin', 'Giriş yap', 'Sign in', 'Prijava', 'Autentificare');
   add('menuAcc', 'Hesabım', 'My account', 'Moj račun', 'Contul meu');
   add('menuFav', 'Favorilerim', 'My favourites', 'Moji favoriti', 'Favoritele mele');
+  add('nfEb', 'Hata 404', 'Error 404', 'Pogreška 404', 'Eroare 404');
+  add('nfT', 'Bu sayfa bulunamadı.', 'This page could not be found.', 'Ova stranica nije pronađena.', 'Această pagină nu a fost găsită.');
+  add('nfP', 'Bağlantı değişmiş ya da sayfa kaldırılmış olabilir. Aradığınız parçayı bulmanıza yardımcı olalım.', 'The link may have changed or the page may have been removed. Let us help you find the piece you are looking for.', 'Poveznica se možda promijenila ili je stranica uklonjena. Pomoći ćemo vam pronaći komad koji tražite.', 'Linkul s-a putut schimba sau pagina a fost eliminată. Vă ajutăm să găsiți piesa pe care o căutați.');
+  add('istanbulCity', 'İstanbul', 'Istanbul', 'Istanbul', 'Istanbul');
   add('heroSw', 'Vitrin seçimi', 'Showcase', 'Izlog', 'Vitrină');
 })();
