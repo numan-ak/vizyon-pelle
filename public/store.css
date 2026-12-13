@@ -3914,3 +3914,57 @@ html body header.top .tools #accBtn,html body header.top .tools #favBtn{justify-
 :root:root .foot.lxf.lxf .lxfhb .btn,:root:root .foot.lxf.lxf .lxfhb .btn.light{background:none!important;color:var(--ink)!important;border:0!important;border-bottom:1px solid currentColor!important;border-radius:0!important;box-shadow:none!important}
 :root:root .foot.lxf.lxf .lxfhb .btn *{color:var(--ink)!important}
 @media(min-width:861px){:root:root .foot.lxf.lxf .lxfc{border:0!important}}
+/* v107 · FOOTER — Gucci esinli: siyah zemin, ince çizgiler, en altta kenardan kenara tabana oturan logotip */
+:root:root .foot.lxf.lxf{background:#0b0908!important;color:#efe9e1!important;padding-bottom:0!important;overflow:hidden}
+:root:root .foot.lxf.lxf::before{display:none}
+:root:root .foot.lxf.lxf :is(.lxfhelp,.lxfcols,.lxfbar,.lxfc){border-color:rgba(239,233,225,.14)!important}
+:root:root .foot.lxf.lxf .lxfhq{color:#f6f1ea!important}
+:root:root .foot.lxf.lxf .lxfhb .btn,:root:root .foot.lxf.lxf .lxfhb .btn.light,:root:root .foot.lxf.lxf .lxfhb .btn *{color:#f6f1ea!important}
+:root:root .foot.lxf.lxf .lxfsoc a{color:#efe9e1!important}
+:root:root .foot.lxf.lxf .lxfh{color:rgba(239,233,225,.5)!important}
+:root:root .foot.lxf.lxf .lxfc a,:root:root .foot.lxf.lxf .lxfc summary{color:#efe9e1!important}
+:root:root .foot.lxf.lxf .lxfc summary::after{color:rgba(239,233,225,.6)!important}
+:root:root .foot.lxf.lxf .lxfaddr{color:rgba(239,233,225,.6)!important}
+:root:root .foot.lxf.lxf .lxfloc{color:#efe9e1!important;border-color:rgba(239,233,225,.28)!important;background:transparent!important}
+:root:root .foot.lxf.lxf .lxflegal a{color:rgba(239,233,225,.55)!important}
+:root:root .foot.lxf.lxf .lxflegal a:hover{color:#fff!important}
+:root:root .foot.lxf.lxf .lxfbar .note{display:block!important;color:rgba(239,233,225,.45)!important}
+:root:root .foot.lxf.lxf .lxfmark{display:block!important;padding:clamp(48px,7vw,110px) clamp(10px,1.4vw,22px) 0!important;margin:0!important;line-height:0;text-align:center;color:#f6f1ea!important;text-decoration:none}
+:root:root .foot.lxf.lxf .lxfmark::after{content:none!important;display:none!important}
+:root:root .foot.lxf.lxf .lxfmark .bigmark{display:inline-block;white-space:nowrap;font:700 100px/1 var(--serif)!important;letter-spacing:-.005em!important;padding:0!important;color:#f6f1ea!important;transform:translateY(.13em);margin-top:-.13em}
+@media(max-width:860px){:root:root .foot.lxf.lxf .lxfbar .note{order:9;font-size:10px;letter-spacing:.16em;text-transform:uppercase}:root:root .foot.lxf.lxf .lxfmark{padding-top:44px!important}}
+
+/* v107 · 404 — açık zemin, solda metin, sağda salon listesi, altta kenardan kenara dev 404 */
+.nf8{display:flex;flex-direction:column;justify-content:space-between;min-height:calc(100svh - var(--mh,96px));background:var(--bg);overflow:hidden}
+.nf8top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(32px,6vw,120px);padding:clamp(48px,8vh,100px) max(4vw,24px) 40px;max-width:1440px;width:100%;margin:0 auto}
+.nf8eb{margin:0 0 18px;color:var(--acc);font-size:10.5px;letter-spacing:.26em}
+.nf8tx h1{margin:0 0 14px;font:400 clamp(32px,3.4vw,52px)/1.1 var(--serif);color:var(--ink)}
+.nf8p{margin:0 0 32px;max-width:44ch;color:var(--mute);font-size:15px;line-height:1.7}
+.nf8srch{display:flex;align-items:center;max-width:440px;height:50px;border-bottom:1px solid var(--ink);margin:0 0 28px}
+.nf8srch input{flex:1;min-width:0;height:100%;border:0;background:none;color:var(--ink);font:400 15px/1 var(--sans);outline:none}
+.nf8srch input::placeholder{color:var(--mute)}
+.nf8srch button{width:40px;height:40px;display:grid;place-items:center;border:0;background:none;color:var(--ink);cursor:pointer}
+.nf8srch svg{width:20px;height:20px}
+.nf8cta{display:flex;align-items:center;gap:26px}
+.nf8cta .btn{min-height:48px;padding:0 30px}
+.nf8sal{align-self:end;display:grid;border-top:1px solid var(--ink)}
+.nf8sal>p{margin:16px 0 8px;color:var(--mute);font-size:10px;letter-spacing:.24em}
+.nf8sal a{display:flex;align-items:center;justify-content:space-between;min-height:54px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;font:400 22px/1.2 var(--serif);transition:padding .35s}
+.nf8sal a svg{width:18px;height:18px;opacity:.45;transition:transform .35s,opacity .35s}
+.nf8sal a:hover{padding-left:6px}.nf8sal a:hover svg{opacity:1;transform:translateX(4px)}
+.nf8big{padding:0 clamp(10px,1.4vw,22px);line-height:0;text-align:center;color:var(--ink)}
+.nf8big span{display:inline-block;white-space:nowrap;font:700 100px/1 var(--serif);letter-spacing:-.01em;transform:translateY(.13em);margin-top:-.13em}
+@media(max-width:860px){
+  .nf8top{grid-template-columns:1fr;gap:40px;padding:44px 20px 32px}
+  .nf8tx h1{font-size:32px}
+  .nf8cta{flex-direction:column;align-items:stretch;gap:18px}
+  .nf8cta .btn{justify-content:center}
+  .nf8cta .ulink{align-self:flex-start}
+  .nf8sal a{font-size:20px;min-height:50px}
+}
+:root:root .foot.lxf.lxf .lxfmark{line-height:.8!important;padding-bottom:clamp(6px,.8vw,12px)!important}
+:root:root .foot.lxf.lxf .lxfmark .bigmark{line-height:.8!important;transform:none!important;margin:0!important}
+.nf8big{line-height:.8;padding-bottom:clamp(6px,.8vw,12px)}
+.nf8big span{line-height:.8;transform:none;margin:0}
+.nf8big{text-align:left;padding-left:max(4vw,24px);padding-right:max(4vw,24px);max-width:1440px;width:100%;margin:0 auto}
+@media(max-width:860px){.nf8big{padding-left:20px;padding-right:20px}}

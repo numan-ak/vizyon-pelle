@@ -182,6 +182,7 @@
     modeBtn();
     if ($('#menuPanel').hidden) $('#burger').setAttribute('aria-label', t('menu')); // yazı gizli, ekran okuyucu için ad
     $('#menuSrch span').textContent = t('srPh');
+    { const ms = $('.lxfmark span'); if (ms) { ms.classList.add('bigmark'); fitWide(ms); } }
     { const mk = $('.lxfmark'); if (mk) mk.dataset.c = `© ${new Date().getFullYear()} Vizyon Pelle · ${t('istanbulCity')}`; }
     { const ic = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
       $('#menuAcc').innerHTML = `<a href="${href('account')}">${ic('M12 12a4 4 0 100-8 4 4 0 000 8zM4.5 20c1.2-3.6 4.2-5.5 7.5-5.5s6.3 1.9 7.5 5.5')}<span>${ME ? t('menuAcc') : t('menuLogin')}</span></a><a href="${href('favorites')}">${ic('M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0112 7.3 4.3 4.3 0 0119.5 10c0 5.4-7.5 10-7.5 10z')}<span>${t('menuFav')}</span>${favs.length ? `<small>${favs.length}</small>` : ''}</a>`; }
@@ -2140,18 +2141,31 @@
   /* 404: karanlık bir salonda boş, hafifçe sallanan altın askı; altında binlerce altın ve kürk tanesinden "404" (canvas).
      Fare / parmak geçince taneler savrulur, bırakınca yay gibi yerlerine süzülüp yeniden 404'ü yazar.
      Telefon eğilince (destekleyen cihazlarda) taneler hafifçe o yöne kayar. Hareketi azalt açıksa sabit çizilir. */
+  // dev imza yazısını kabın iç genişliğine birebir oturtur (Gucci tarzı kenardan kenara logotip)
+  function fitWide(el) {
+    if (!el || el.__fit) return; el.__fit = true;
+    const host = el.parentElement;
+    const run = () => { el.style.setProperty('font-size', '100px', 'important'); const w = el.getBoundingClientRect().width; const cs = getComputedStyle(host); const avail = host.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); if (w > 0 && avail > 0) { let fs = 100 * avail / w; const mh = parseFloat(el.dataset.maxvh || 0); if (mh) fs = Math.min(fs, innerHeight * mh / 100 / 0.72); el.style.setProperty('font-size', fs.toFixed(2) + 'px', 'important'); } };
+    run(); document.fonts?.ready.then(run); try { new ResizeObserver(run).observe(host); } catch { addEventListener('resize', run); }
+  }
   function notFound() {
     title('404');
-    V.innerHTML = `<section class="nf7"><div class="nf7in">
-      <p class="nf7n" aria-hidden="true">404</p>
-      <span class="nf7rule" aria-hidden="true"></span>
-      <h1>${t('nfT')}</h1>
-      <p class="nf7p">${t('nfP')}</p>
-      <form class="nf7srch" role="search"><input type="search" name="q" placeholder="${esc(t('srPh'))}" aria-label="${esc(t('search'))}" autocomplete="off"><button type="submit" aria-label="${esc(t('search'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></button></form>
-      <div class="nf7cta"><a class="btn" href="${href('shop')}">${t('nfShop')}</a><a class="ulink" href="${href('')}">${t('nfHome')}</a></div>
-      <nav class="nf7sal" aria-label="${esc(t('salons'))}">${SALON_IDS.map((id) => `<a href="${href('salon/' + id)}">${esc(salonName(id))}</a>`).join('<span aria-hidden="true">·</span>')}</nav>
-    </div></section>`;
-    $('.nf7srch', V).addEventListener('submit', (e) => { e.preventDefault(); openSearch($('.nf7srch input', V).value.trim()); });
+    const ar = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    V.innerHTML = `<section class="nf8">
+      <div class="nf8top">
+        <div class="nf8tx">
+          <p class="caps nf8eb">${t('nfEb')}</p>
+          <h1>${t('nfT')}</h1>
+          <p class="nf8p">${t('nfP')}</p>
+          <form class="nf8srch" role="search"><input type="search" name="q" placeholder="${esc(t('srPh'))}" aria-label="${esc(t('search'))}" autocomplete="off"><button type="submit" aria-label="${esc(t('search'))}">${ar}</button></form>
+          <div class="nf8cta"><a class="btn" href="${href('shop')}">${t('nfShop')}</a><a class="ulink" href="${href('')}">${t('nfHome')}</a></div>
+        </div>
+        <nav class="nf8sal" aria-label="${esc(t('salons'))}"><p class="caps">${t('salonsH')}</p>${SALON_IDS.map((id) => `<a href="${href('salon/' + id)}"><span>${esc(salonName(id))}</span>${ar}</a>`).join('')}</nav>
+      </div>
+      <div class="nf8big" aria-hidden="true"><span data-maxvh="40">404</span></div>
+    </section>`;
+    fitWide($('.nf8big span', V));
+    $('.nf8srch', V).addEventListener('submit', (e) => { e.preventDefault(); openSearch($('.nf8srch input', V).value.trim()); });
     return null;
   }
 
