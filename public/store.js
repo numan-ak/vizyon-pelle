@@ -182,7 +182,6 @@
     modeBtn();
     if ($('#menuPanel').hidden) $('#burger').setAttribute('aria-label', t('menu')); // yazı gizli, ekran okuyucu için ad
     $('#menuSrch span').textContent = t('srPh');
-    { const mk = $('.lxfmark'); if (mk && !mk.querySelector('.dmdg')) { const sp = $('span', mk); sp.classList.add('dmd'); sp.dataset.t = sp.textContent; const G = [[6, 30, 0], [17, 68, 1.7], [29, 22, 3.1], [41, 74, .8], [52, 34, 2.4], [63, 62, 4.2], [74, 26, 1.2], [86, 58, 3.6], [95, 36, 2]]; sp.insertAdjacentHTML('beforeend', G.map(([x, y, d]) => `<i class="dmdg" aria-hidden="true" style="--x:${x}%;--y:${y}%;--d:${d}s"></i>`).join('')); } }
     { const mk = $('.lxfmark'); if (mk) mk.dataset.c = `© ${new Date().getFullYear()} Vizyon Pelle · ${t('istanbulCity')}`; }
     { const ic = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
       $('#menuAcc').innerHTML = `<a href="${href('account')}">${ic('M12 12a4 4 0 100-8 4 4 0 000 8zM4.5 20c1.2-3.6 4.2-5.5 7.5-5.5s6.3 1.9 7.5 5.5')}<span>${ME ? t('menuAcc') : t('menuLogin')}</span></a><a href="${href('favorites')}">${ic('M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0112 7.3 4.3 4.3 0 0119.5 10c0 5.4-7.5 10-7.5 10z')}<span>${t('menuFav')}</span>${favs.length ? `<small>${favs.length}</small>` : ''}</a>`; }
@@ -2143,22 +2142,16 @@
      Telefon eğilince (destekleyen cihazlarda) taneler hafifçe o yöne kayar. Hareketi azalt açıksa sabit çizilir. */
   function notFound() {
     title('404');
-    const D = S().decor || {}, ed = D.ed || {}, pg = D.page || {}, img = ed.quote || pg.visit || (D.hero || {}).vit, sm = (f) => String(f).replace(/\.(webp|jpg|png)$/, '-s.$1');
-    const wa = (S().store?.whatsapp || '').replace(/\D/g, '');
-    const G = [[8, 22, .4], [22, 70, 2.1], [37, 18, 3.4], [55, 78, 1.2], [69, 26, 2.8], [84, 64, .9], [93, 30, 3.9]];
-    V.innerHTML = `<section class="nf6">
-      ${img ? `<div class="nf6bg" aria-hidden="true"><img src="/uploads/${esc(img)}" alt="" decoding="async"></div>` : ''}
-      <div class="nf6in">
-        <p class="caps nf6eb">${t('nfEb')}</p>
-        <p class="nf6n" aria-hidden="true"><span class="dmd">404${G.map(([x, y, d]) => `<i class="dmdg" style="--x:${x}%;--y:${y}%;--d:${d}s"></i>`).join('')}</span></p>
-        <h1>${t('nfT')}</h1>
-        <p class="nf6p">${t('nfP')}</p>
-        <form class="nf6srch" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg><input type="search" name="q" placeholder="${esc(t('srPh'))}" aria-label="${esc(t('search'))}" autocomplete="off"><button type="submit">${t('srchShort')}</button></form>
-        <div class="nf6cta"><a class="btn" href="${href('shop')}">${t('nfShop')}</a><a class="btn ghost" href="${href('')}">${t('nfHome')}</a>${wa ? `<a class="nf6wa" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">${t('waAsk')}</a>` : ''}</div>
-      </div>
-      <nav class="nf6sal" aria-label="${esc(t('salons'))}">${SALON_IDS.map((id) => { const n = salonList(id).length, im = (D.salon || {})[id] || salonList(id).find((p) => p.images.length && !isCut(p.images[0]))?.images[0]; return `<a href="${href('salon/' + id)}"><span class="nf6im">${im ? `<img src="/uploads/${esc(sm(im))}" alt="" loading="lazy" data-fb="/uploads/${esc(im)}">` : ''}</span><b>${esc(salonName(id))}</b><small>${n ? esc(t('pieces', { n })) : esc(t('soonEb'))}</small></a>`; }).join('')}</nav>
-    </section>`;
-    $('.nf6srch', V).addEventListener('submit', (e) => { e.preventDefault(); openSearch($('.nf6srch input', V).value.trim()); });
+    V.innerHTML = `<section class="nf7"><div class="nf7in">
+      <p class="nf7n" aria-hidden="true">404</p>
+      <span class="nf7rule" aria-hidden="true"></span>
+      <h1>${t('nfT')}</h1>
+      <p class="nf7p">${t('nfP')}</p>
+      <form class="nf7srch" role="search"><input type="search" name="q" placeholder="${esc(t('srPh'))}" aria-label="${esc(t('search'))}" autocomplete="off"><button type="submit" aria-label="${esc(t('search'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></button></form>
+      <div class="nf7cta"><a class="btn" href="${href('shop')}">${t('nfShop')}</a><a class="ulink" href="${href('')}">${t('nfHome')}</a></div>
+      <nav class="nf7sal" aria-label="${esc(t('salons'))}">${SALON_IDS.map((id) => `<a href="${href('salon/' + id)}">${esc(salonName(id))}</a>`).join('<span aria-hidden="true">·</span>')}</nav>
+    </div></section>`;
+    $('.nf7srch', V).addEventListener('submit', (e) => { e.preventDefault(); openSearch($('.nf7srch input', V).value.trim()); });
     return null;
   }
 
