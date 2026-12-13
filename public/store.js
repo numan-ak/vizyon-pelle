@@ -182,7 +182,8 @@
     modeBtn();
     if ($('#menuPanel').hidden) $('#burger').setAttribute('aria-label', t('menu')); // yazı gizli, ekran okuyucu için ad
     $('#menuSrch span').textContent = t('srPh');
-    { const ms = $('.lxfmark span'); if (ms) { ms.classList.add('bigmark'); fitWide(ms); } }
+    { const ms = $('.lxfmark span'); if (ms && !ms.__split) { ms.__split = true; ms.classList.add('bigmark'); const tx = ms.textContent; ms.setAttribute('aria-label', tx); ms.innerHTML = [...tx].map((c, i) => c === ' ' ? '<i class="bmsp"> </i>' : `<i class="bmc" style="--i:${i}" aria-hidden="true">${c}</i>`).join(''); fitWide(ms);
+      const ft = $('footer.lxf'); if (ft && 'IntersectionObserver' in window) { const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { ft.classList.add('ftv'); io.disconnect(); } }), { threshold: 0.12 }); io.observe(ft); } else ft?.classList.add('ftv'); } }
     { const mk = $('.lxfmark'); if (mk) mk.dataset.c = `© ${new Date().getFullYear()} Vizyon Pelle · ${t('istanbulCity')}`; }
     { const ic = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
       $('#menuAcc').innerHTML = `<a href="${href('account')}">${ic('M12 12a4 4 0 100-8 4 4 0 000 8zM4.5 20c1.2-3.6 4.2-5.5 7.5-5.5s6.3 1.9 7.5 5.5')}<span>${ME ? t('menuAcc') : t('menuLogin')}</span></a><a href="${href('favorites')}">${ic('M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0112 7.3 4.3 4.3 0 0119.5 10c0 5.4-7.5 10-7.5 10z')}<span>${t('menuFav')}</span>${favs.length ? `<small>${favs.length}</small>` : ''}</a>`; }
@@ -2150,22 +2151,24 @@
   }
   function notFound() {
     title('404');
+    const D = S().decor || {}, mat = D.mat || {}, tex = mat.mink || mat.fox || (D.page || {}).shop || ((C.products.find((p) => p.images.length && !isCut(p.images[0])) || {}).images || [])[0];
     const ar = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    V.innerHTML = `<section class="nf8">
-      <div class="nf8top">
-        <div class="nf8tx">
-          <p class="caps nf8eb">${t('nfEb')}</p>
-          <h1>${t('nfT')}</h1>
-          <p class="nf8p">${t('nfP')}</p>
-          <form class="nf8srch" role="search"><input type="search" name="q" placeholder="${esc(t('srPh'))}" aria-label="${esc(t('search'))}" autocomplete="off"><button type="submit" aria-label="${esc(t('search'))}">${ar}</button></form>
-          <div class="nf8cta"><a class="btn" href="${href('shop')}">${t('nfShop')}</a><a class="ulink" href="${href('')}">${t('nfHome')}</a></div>
-        </div>
-        <nav class="nf8sal" aria-label="${esc(t('salons'))}"><p class="caps">${t('salonsH')}</p>${SALON_IDS.map((id) => `<a href="${href('salon/' + id)}"><span>${esc(salonName(id))}</span>${ar}</a>`).join('')}</nav>
+    const picks = [...C.products.filter((p) => p.featured), ...C.products.filter((p) => !p.featured && p.is_new), ...C.products.filter((p) => !p.featured && !p.is_new)].filter((p) => p.images.length && !isCut(p.images[0])).slice(0, 4);
+    V.innerHTML = `<section class="nf9">
+      <div class="nf9hero">
+        <p class="caps nf9eb">${t('nfEb')}</p>
+        <div class="nf9big" aria-hidden="true"><span class="nf9n" data-maxvh="46"${tex ? ` style="--tex:url('/uploads/${esc(tex)}')"` : ''}>404</span></div>
+        <h1>${t('nfT')}</h1>
+        <p class="nf9p">${t('nfP')}</p>
+        <form class="nf9srch" role="search"><input type="search" name="q" placeholder="${esc(t('srPh'))}" aria-label="${esc(t('search'))}" autocomplete="off"><button type="submit">${t('srchShort')}${ar}</button></form>
+        <nav class="nf9sal" aria-label="${esc(t('salons'))}">${SALON_IDS.map((id) => `<a href="${href('salon/' + id)}">${esc(salonName(id))}</a>`).join('')}<a href="${href('')}">${t('nfHome')}</a></nav>
       </div>
-      <div class="nf8big" aria-hidden="true"><span data-maxvh="40">404</span></div>
+      ${picks.length ? `<div class="nf9more relsec"><div class="nf9h"><h2>${t('nfMore')}</h2><a class="ulink" href="${href('shop')}">${t('nfShop')}</a></div><div class="grid">${picks.map(cardHtml).join('')}</div></div>` : ''}
     </section>`;
-    fitWide($('.nf8big span', V));
-    $('.nf8srch', V).addEventListener('submit', (e) => { e.preventDefault(); openSearch($('.nf8srch input', V).value.trim()); });
+    const n = $('.nf9n', V); fitWide(n);
+    const hero = $('.nf9hero', V);
+    if (matchMedia('(hover:hover)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) hero.addEventListener('pointermove', (e) => { const r = hero.getBoundingClientRect(); n.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%'); n.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%'); });
+    $('.nf9srch', V).addEventListener('submit', (e) => { e.preventDefault(); openSearch($('.nf9srch input', V).value.trim()); });
     return null;
   }
 
