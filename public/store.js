@@ -103,7 +103,7 @@
     else if (rest === 'visit') cleanup = visit();
     else if (rest === 'faq') cleanup = faq();
     else if (rest === 'favorites') cleanup = favoritesPage();
-    else if (rest === 'account') cleanup = accountPage();
+    else if (rest === 'account') { cleanup = accountPage(); accFavStrip(); }
     else if ((m = rest.match(/^p\/([a-z0-9-]+)$/))) cleanup = product(m[1]);
     else if (rest === 'checkout') cleanup = SHOW() ? shop() : checkout();
     else if ((m = rest.match(/^order\/(VP-\d+)$/))) cleanup = order(m[1], new URLSearchParams(location.search).get('k'));
@@ -182,6 +182,7 @@
     modeBtn();
     if ($('#menuPanel').hidden) $('#burger').setAttribute('aria-label', t('menu')); // yazı gizli, ekran okuyucu için ad
     $('#menuSrch span').textContent = t('srPh');
+    { const mk = $('.lxfmark'); if (mk && !mk.querySelector('.dmdg')) { const sp = $('span', mk); sp.classList.add('dmd'); sp.dataset.t = sp.textContent; const G = [[6, 30, 0], [17, 68, 1.7], [29, 22, 3.1], [41, 74, .8], [52, 34, 2.4], [63, 62, 4.2], [74, 26, 1.2], [86, 58, 3.6], [95, 36, 2]]; sp.insertAdjacentHTML('beforeend', G.map(([x, y, d]) => `<i class="dmdg" aria-hidden="true" style="--x:${x}%;--y:${y}%;--d:${d}s"></i>`).join('')); } }
     { const mk = $('.lxfmark'); if (mk) mk.dataset.c = `© ${new Date().getFullYear()} Vizyon Pelle · ${t('istanbulCity')}`; }
     { const ic = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
       $('#menuAcc').innerHTML = `<a href="${href('account')}">${ic('M12 12a4 4 0 100-8 4 4 0 000 8zM4.5 20c1.2-3.6 4.2-5.5 7.5-5.5s6.3 1.9 7.5 5.5')}<span>${ME ? t('menuAcc') : t('menuLogin')}</span></a><a href="${href('favorites')}">${ic('M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0112 7.3 4.3 4.3 0 0119.5 10c0 5.4-7.5 10-7.5 10z')}<span>${t('menuFav')}</span>${favs.length ? `<small>${favs.length}</small>` : ''}</a>`; }
@@ -2142,21 +2143,22 @@
      Telefon eğilince (destekleyen cihazlarda) taneler hafifçe o yöne kayar. Hareketi azalt açıksa sabit çizilir. */
   function notFound() {
     title('404');
-    const D = S().decor || {}, ed = D.ed || {}, pg = D.page || {}, img = ed.quote || pg.visit || (D.hero || {}).vit;
-    const ar = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const D = S().decor || {}, ed = D.ed || {}, pg = D.page || {}, img = ed.quote || pg.visit || (D.hero || {}).vit, sm = (f) => String(f).replace(/\.(webp|jpg|png)$/, '-s.$1');
     const wa = (S().store?.whatsapp || '').replace(/\D/g, '');
-    V.innerHTML = `<section class="nf5">
-      <figure class="nf5fig">${img ? `<img src="/uploads/${esc(img)}" alt="" decoding="async">` : ''}<figcaption class="caps">İstanbul</figcaption></figure>
-      <div class="nf5tx">
-        <p class="caps nf5eb">${t('nfEb')}</p>
+    const G = [[8, 22, .4], [22, 70, 2.1], [37, 18, 3.4], [55, 78, 1.2], [69, 26, 2.8], [84, 64, .9], [93, 30, 3.9]];
+    V.innerHTML = `<section class="nf6">
+      ${img ? `<div class="nf6bg" aria-hidden="true"><img src="/uploads/${esc(img)}" alt="" decoding="async"></div>` : ''}
+      <div class="nf6in">
+        <p class="caps nf6eb">${t('nfEb')}</p>
+        <p class="nf6n" aria-hidden="true"><span class="dmd">404${G.map(([x, y, d]) => `<i class="dmdg" style="--x:${x}%;--y:${y}%;--d:${d}s"></i>`).join('')}</span></p>
         <h1>${t('nfT')}</h1>
-        <p class="nf5p">${t('nfP')}</p>
-        <form class="nf5srch" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg><input type="search" name="q" placeholder="${esc(t('srPh'))}" aria-label="${esc(t('search'))}" autocomplete="off"><button type="submit">${t('srchShort')}</button></form>
-        <div class="nf5cta"><a class="btn" href="${href('shop')}">${t('nfShop')}</a><a class="ulink" href="${href('')}">${t('nfHome')}</a></div>
-        <nav class="nf5sal" aria-label="${esc(t('salons'))}"><p class="caps">${t('salonsH')}</p>${SALON_IDS.map((id) => { const n = salonList(id).length; return `<a href="${href('salon/' + id)}"><span>${esc(salonName(id))}</span><small>${n ? n : esc(t('soonEb'))}</small>${ar}</a>`; }).join('')}</nav>
-        ${wa ? `<a class="nf5help ulink" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">${t('waAsk')}</a>` : ''}
-      </div></section>`;
-    $('.nf5srch', V).addEventListener('submit', (e) => { e.preventDefault(); openSearch($('.nf5srch input', V).value.trim()); });
+        <p class="nf6p">${t('nfP')}</p>
+        <form class="nf6srch" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg><input type="search" name="q" placeholder="${esc(t('srPh'))}" aria-label="${esc(t('search'))}" autocomplete="off"><button type="submit">${t('srchShort')}</button></form>
+        <div class="nf6cta"><a class="btn" href="${href('shop')}">${t('nfShop')}</a><a class="btn ghost" href="${href('')}">${t('nfHome')}</a>${wa ? `<a class="nf6wa" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">${t('waAsk')}</a>` : ''}</div>
+      </div>
+      <nav class="nf6sal" aria-label="${esc(t('salons'))}">${SALON_IDS.map((id) => { const n = salonList(id).length, im = (D.salon || {})[id] || salonList(id).find((p) => p.images.length && !isCut(p.images[0]))?.images[0]; return `<a href="${href('salon/' + id)}"><span class="nf6im">${im ? `<img src="/uploads/${esc(sm(im))}" alt="" loading="lazy" data-fb="/uploads/${esc(im)}">` : ''}</span><b>${esc(salonName(id))}</b><small>${n ? esc(t('pieces', { n })) : esc(t('soonEb'))}</small></a>`; }).join('')}</nav>
+    </section>`;
+    $('.nf6srch', V).addEventListener('submit', (e) => { e.preventDefault(); openSearch($('.nf6srch input', V).value.trim()); });
     return null;
   }
 
@@ -2324,6 +2326,7 @@
     $$('[data-fav]').forEach((b) => { const on = isFav(b.dataset.fav), p = byId(b.dataset.fav); b.setAttribute('aria-pressed', on); if (p) b.setAttribute('aria-label', `${t(on ? 'favRemove' : 'favAdd')}: ${L(p, 'name')}`); });
     const fb = $('#favBtn'); if (fb) { fb.href = href('favorites'); fb.classList.toggle('has', n > 0); $('#favN').textContent = n ? (n > 9 ? '9+' : String(n)) : ''; fb.setAttribute('aria-label', n ? `${t('favH')}: ${n}` : t('favH')); fb.title = t('favH'); }
     const hc = $('#hContact'); if (hc) hc.href = href('visit');
+    { const ab0 = $('#accBtn'); if (ab0) { let an = $('.accn', ab0); if (!an) { an = document.createElement('i'); an.className = 'accn'; an.setAttribute('aria-hidden', 'true'); ab0.appendChild(an); } an.textContent = n ? (n > 9 ? '9+' : String(n)) : ''; ab0.classList.toggle('hasfav', n > 0); } }
     const ab = $('#accBtn'); if (ab) { ab.href = href('account'); ab.classList.toggle('in', !!ME); ab.setAttribute('aria-label', ME ? t('accH') : t('accLogin')); ab.title = ME ? t('accH') : t('accLogin'); }
   }
   function favSave() { store.set('vp-favs', favs); if (ME) { clearTimeout(favT); favT = setTimeout(() => api('/api/account/favs', { method: 'PUT', body: JSON.stringify({ favs }) }).catch(() => {}), 350); } }
@@ -2368,6 +2371,12 @@
     return null;
   }
 
+  // favoriler mobilde üyelik içinde: hesap sayfasının en üstünde favori şeridi
+  function accFavStrip() {
+    const pg = $('.accpage', V); if (!pg || $('.accfav', pg)) return;
+    const n = liveFavs().length, ar = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    pg.insertAdjacentHTML('afterbegin', `<a class="accfav" href="${href('favorites')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0112 7.3 4.3 4.3 0 0119.5 10c0 5.4-7.5 10-7.5 10z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span>${t('menuFav')}</span><b>${n ? esc(t('pieces', { n })) : ''}</b>${ar}</a>`);
+  }
   function accountPage() {
     title(t('accH'));
     const qs = new URLSearchParams(location.search), reset = qs.get('reset');
