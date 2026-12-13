@@ -4047,3 +4047,35 @@ footer.lxf.ftv .lxfc:nth-child(4) .lxfh,footer.lxf.ftv .lxfc:nth-child(4) .lxfh:
 }
 @media(prefers-reduced-motion:reduce){footer.lxf :is(.lxfhq,.lxfh){opacity:1!important;transform:none!important;letter-spacing:.24em!important;transition:none!important}footer.lxf .lxfh::after{transform:none!important}}
 @media(max-width:860px){:root:root .foot.lxf.lxf .lxfbar .note{align-self:center;text-align:center;border:0!important;padding:0!important;width:auto!important}}
+/* v110 · MENÜ — masaüstünde tek ekran, tutarlı dil/para seçicileri, yuvarlak bayraklar */
+#menuPanel .lgflag,.lgrid .lgflag,.locbtn2 .lgflag,#fLoc .lgflag{display:inline-block!important;width:18px!important;height:18px!important;border-radius:50%!important;overflow:hidden!important;flex:none;position:relative;box-shadow:0 0 0 1px rgba(22,17,14,.14)!important}
+#menuPanel .lgflag svg,.lgrid .lgflag svg,.locbtn2 .lgflag svg,#fLoc .lgflag svg{position:absolute;top:0;left:50%;width:27px!important;height:18px!important;max-width:none;transform:translateX(-50%)}
+.menuloc .lgrid,.menuloc .cgrid{display:grid!important;grid-template-columns:repeat(4,1fr);gap:8px!important}
+.menuloc .lgrid button,.menuloc .cgrid button{display:inline-flex!important;flex-direction:row!important;align-items:center;justify-content:center;gap:8px;height:40px!important;min-height:40px!important;padding:0 10px!important;border:1px solid var(--line)!important;border-radius:999px!important;background:transparent!important;color:var(--ink)!important;font:500 11px/1 var(--sans)!important;letter-spacing:.1em}
+.menuloc .lgrid button .ln{display:none}
+.menuloc .cgrid button b{font:500 12.5px/1 var(--sans)!important}
+.menuloc :is(.lgrid,.cgrid) button:hover{border-color:var(--ink)!important}
+.menuloc :is(.lgrid,.cgrid) button[aria-pressed=true]{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
+@media(min-width:861px){
+  #menuPanel .mbody{grid-template-columns:minmax(0,1.3fr) minmax(320px,.8fr)!important;gap:clamp(32px,5vw,90px)!important;padding:clamp(20px,4vh,48px) max(6vw,24px)!important;min-height:calc(100svh - var(--mh,96px));align-content:center;box-sizing:border-box}
+  #menuPanel .mnav{align-self:center}
+  #menuPanel .mnav a{font-size:clamp(30px,min(4.4vw,7vh),60px)!important;line-height:1.12!important}
+  #menuPanel .mside{align-self:center;padding-left:clamp(28px,3vw,56px)!important;gap:0!important}
+  #menuPanel .mside>p.caps{margin:0 0 12px!important;font-size:10px;letter-spacing:.24em}
+  #menuPanel #menuService{display:grid!important;gap:2px!important;margin:0 0 clamp(18px,3vh,30px)!important}
+  #menuPanel #menuService a{font-size:15px!important;padding:6px 0!important}
+  #menuPanel #menuService a.mfav,#menuPanel #menuService a[href$="/account"]{display:none!important}
+  #menuPanel .menuloc{display:grid!important;gap:8px!important;margin:0 0 clamp(12px,2vh,20px)!important;padding:clamp(14px,2.4vh,22px) 0 0!important;border-top:1px solid var(--line)!important}
+  #menuPanel .menuloc>p.caps{margin:6px 0 2px!important;font-size:10px;letter-spacing:.22em;color:var(--mute)}
+  #menuPanel .mmode{margin:0!important;padding:12px 0 0!important;border-top:1px solid var(--line)!important}
+}
+@media(max-width:860px){#menuPanel .mnav{border-top:0!important;margin-top:0!important}}
+
+/* v110 · renk yuvarlakları: halka kendi alanında (kesilmez), seçili küçük resim içten çerçeve */
+.card .cvar,.lxl .card>.cvar{padding-top:6px!important;padding-bottom:3px!important;min-height:22px;overflow:visible}
+.card .cvar i,.lxl .card .cvar i{width:12px!important;height:12px!important}
+.card .cvar i.on,.lxl .card .cvar i.on{box-shadow:inset 0 0 0 1px rgba(22,17,14,.22),0 0 0 1.5px var(--bg),0 0 0 2.5px var(--ink)!important}
+.pvsw{padding:2px;overflow:visible}
+.pvsw a.on{outline:0!important;border-color:var(--ink)!important;box-shadow:inset 0 0 0 1px var(--ink)!important}
+.pvsw a .th img{object-position:50% 15%}
+.pvsw a .sw{right:5px!important;bottom:5px!important;width:14px!important;height:14px!important}
