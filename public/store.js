@@ -634,8 +634,8 @@
       </div></section>` : ''}
       ${igHtml()}
       ${(() => { const im = [1, 2, 3].map((i) => edImg('svc' + i) || [edImg('step2'), edImg('craft2'), edImg('step3')][i - 1]); const wa = `https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}`;
-        return `<section class="ar" aria-labelledby="svcH"><header class="arh"><p class="caps eb">${t('service')}</p><h2 id="svcH">${t('storyH')}</h2></header>
-          <div class="arr">${[1, 2, 3].map((i) => `<a class="arc" style="--i:${i - 1}" href="${wa}" target="_blank" rel="noopener"><span class="arf"><span class="arw">${im[i - 1] ? `<img src="/uploads/${esc(smallOf(im[i - 1]))}" srcset="/uploads/${esc(smallOf(im[i - 1]))} 640w, /uploads/${esc(im[i - 1])} 1800w" sizes="(max-width: 860px) 78vw, 30vw" alt="" loading="lazy" decoding="async">` : ''}</span><svg class="arline" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true"><path d="M6 140V50a44 44 0 0 1 88 0v90" pathLength="1"/></svg><span class="arn">0${i}</span></span><span class="art"><h3>${t('s' + i + 't')}</h3><span class="arp">${t('s' + i + 'p')}</span><span class="ulink">${t('waAsk')}</span></span></a>`).join('')}</div></section>`; })()}
+        return `<section class="arsec" aria-labelledby="svcH"><header class="arh"><p class="caps eb">${t('service')}</p><h2 id="svcH">${t('storyH')}</h2></header>
+          <div class="arr">${[1, 2, 3].map((i) => `<a class="arc" style="--i:${i - 1}" href="${wa}" target="_blank" rel="noopener"><span class="arf"><span class="arw">${im[i - 1] ? `<img src="/uploads/${esc(smallOf(im[i - 1]))}" srcset="/uploads/${esc(smallOf(im[i - 1]))} 640w, /uploads/${esc(im[i - 1])} 1800w" sizes="(max-width: 860px) 78vw, 30vw" alt="" loading="lazy" decoding="async">` : ''}</span><svg class="arline" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true"><path d="M6 140V50a44 44 0 0 1 88 0v90" pathLength="1"/></svg><span class="arn">0${i}</span></span><span class="artx"><h3>${t('s' + i + 't')}</h3><span class="arp">${t('s' + i + 'p')}</span><span class="ulink">${t('waAsk')}</span></span></a>`).join('')}</div></section>`; })()}
       <section class="ap3" aria-labelledby="apH">
         <div class="ap3bg" aria-hidden="true">${edImg('appt') ? `<img src="/uploads/${esc(smallOf(edImg('appt')))}" srcset="/uploads/${esc(smallOf(edImg('appt')))} 640w, /uploads/${esc(edImg('appt'))} 1800w" sizes="100vw" alt="" loading="lazy" decoding="async">` : ''}</div>
         <span class="ap3live"><i aria-hidden="true"></i>${t('apptLive')}</span>
@@ -772,7 +772,7 @@
         const io = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('on', e.isIntersecting)), { root: null, threshold: 0.55 }); $$('.tlc', tr).forEach((c) => io.observe(c));
         rooms.push({ stop() { removeEventListener('scroll', on); removeEventListener('resize', size); io.disconnect(); } }); } }
     // Atölye hizmetleri — kemerler: ekrana gelince alttan yükselir, altın kemer çizgisi çizilir; telefonda ortadaki kemer öne çıkar
-    { const ar = $('.ar', V); if (ar) { const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { ar.classList.add('in'); io.disconnect(); } }, { threshold: 0.2 }); io.observe(ar);
+    { const ar = $('.arsec', V); if (ar) { const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { ar.classList.add('in'); io.disconnect(); } }, { threshold: 0.2 }); io.observe(ar);
         const row = $('.arr', ar), flow = () => { if (innerWidth > 860) return; const rr = row.getBoundingClientRect(), c = rr.left + rr.width / 2; $$('.arc', row).forEach((el) => { const r = el.getBoundingClientRect(); el.style.setProperty('--k', Math.min(1, Math.abs(r.left + r.width / 2 - c) / r.width).toFixed(3)); }); };
         const h = () => requestAnimationFrame(flow); row.addEventListener('scroll', h, { passive: true }); flow();
         rooms.push({ stop() { io.disconnect(); row.removeEventListener('scroll', h); } }); } }
