@@ -809,3 +809,6 @@ window.VP_FAQ = {"tr": [{"k": "made", "shop": false, "q": "Parçalarınız nered
   add('mtlHint', 'Dokuyu yakından görün', 'Look closer at the texture', 'Pogledajte teksturu izbliza', 'Priviți textura de aproape');
   add('mtlTap', 'Yakınlaştırmak için dokunun', 'Tap to zoom in', 'Dodirnite za povećanje', 'Atingeți pentru a mări');
 })();
+(() => { const U = window.VP_UI; const add = (k, tr, en, hr, ro) => { U[k] = { tr, en, hr, ro }; };
+  add('duoP', 'Kapalıçarşı’nın yanı başındaki atölyemizden, kapınıza kadar.', 'From our atelier beside the Grand Bazaar, to your door.', 'Iz našeg ateljea pokraj Velikog bazara, do vaših vrata.', 'Din atelierul nostru de lângă Marele Bazar, până la ușa dvs.');
+})();

@@ -622,17 +622,28 @@
         <div class="mtls" aria-hidden="true">${mats.map(([k, p], i) => { const f = p?.images?.[0]; return `<span class="mtli${i ? '' : ' on'}${f && isCut(f) ? ' cut' : ''}" data-k="${i}"${f ? ` data-hi="/uploads/${esc(f)}"` : ''}>${f ? `<img src="/uploads/${esc(smallOf(f))}" srcset="/uploads/${esc(smallOf(f))} 640w, /uploads/${esc(f)} 1800w" sizes="(max-width: 860px) 100vw, 52vw" alt="" loading="lazy" decoding="async">` : ''}</span>`; }).join('')}<span class="mtlz"></span><span class="mtlhint"><i></i><span class="hf">${t('mtlHint')}</span><span class="ht">${t('mtlTap')}</span></span><span class="mtlno"><b>01</b> / 0${mats.length}</span></div>
         <ol class="mtll">${mats.map(([k, , link], i) => `<li${i ? '' : ' class="on"'} data-k="${i}"><a href="${esc(link)}"><span class="n">0${i + 1}</span><span class="t"><b>${t('mat_' + k + '_t')}</b><span class="d"><span><span class="dp">${t('mat_' + k + '_p')}</span><span class="ulink">${t('shopNow')}</span></span></span></span></a></li>`).join('')}</ol>
       </div></section>
-      ${edImg('duo1') ? `<section class="lxduo" aria-labelledby="duoH"><figure class="d1"><img src="/uploads/${esc(smallOf(edImg('duo1')))}" srcset="/uploads/${esc(smallOf(edImg('duo1')))} 640w, /uploads/${esc(edImg('duo1'))} 1800w" sizes="(max-width: 860px) 100vw, 50vw" alt="" loading="lazy" decoding="async"></figure>${edImg('duo2') ? `<figure class="d2"><img src="/uploads/${esc(smallOf(edImg('duo2')))}" srcset="/uploads/${esc(smallOf(edImg('duo2')))} 640w, /uploads/${esc(edImg('duo2'))} 1800w" sizes="(max-width: 860px) 100vw, 50vw" alt="" loading="lazy" decoding="async"></figure>` : ''}<div class="lxduotx"><p class="caps eb">${t('duoEb')}</p><h2 id="duoH">${t('duoH')}</h2><a class="btn light" href="${href('shop')}">${t('heroCta')}</a></div></section>` : ''}
+      ${edImg('duo1') ? `<section class="ist${edImg('duo2') ? '' : ' solo'}" aria-labelledby="duoH"><div class="istst">
+        <figure class="ist1"><img src="/uploads/${esc(smallOf(edImg('duo1')))}" srcset="/uploads/${esc(smallOf(edImg('duo1')))} 640w, /uploads/${esc(edImg('duo1'))} 1800w" sizes="100vw" alt="" loading="lazy" decoding="async"></figure>
+        <span class="istbig" aria-hidden="true">${t('istanbulCity')}</span>
+        ${edImg('duo2') ? `<figure class="ist2"><img src="/uploads/${esc(smallOf(edImg('duo2')))}" srcset="/uploads/${esc(smallOf(edImg('duo2')))} 640w, /uploads/${esc(edImg('duo2'))} 1800w" sizes="(max-width: 860px) 56vw, 24vw" alt="" loading="lazy" decoding="async"></figure>` : ''}
+        <span class="iststamp" aria-hidden="true"><svg viewBox="0 0 120 120"><defs><path id="istc" d="M60 60m-45 0a45 45 0 1 1 90 0a45 45 0 1 1-90 0"/></defs><circle cx="60" cy="60" r="57" fill="none" stroke="currentColor" stroke-width=".8"/><circle cx="60" cy="60" r="33" fill="none" stroke="currentColor" stroke-width=".8"/><text font-size="9.4" letter-spacing="2.6"><textPath href="#istc">VİZYON PELLE · İSTANBUL · ATELIER ·</textPath></text><text x="60" y="66" text-anchor="middle" font-size="17" class="mono">VP</text></svg></span>
+        <div class="isttx"><p class="caps eb">41°00′N · 28°58′E</p><h2 id="duoH">${t('duoH')}</h2><p class="istp">${t('duoP')}</p><a class="btn light" href="${href('shop')}">${t('heroCta')}</a></div>
+      </div></section>` : ''}
       ${igHtml()}
-      ${(() => { const im = [1, 2, 3].map((i) => edImg('svc' + i) || [edImg('step2'), edImg('craft2'), edImg('step3')][i - 1]); const wa = `https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}`;
-        return `<section class="lxsvc" aria-labelledby="svcH"><header class="lxmh"><p class="caps eb">${t('service')}</p><h2 id="svcH">${t('storyH')}</h2></header><div class="lxsvr">${[1, 2, 3].map((i) => `<a class="lxsv" href="${wa}" target="_blank" rel="noopener"><span class="lxsvf">${im[i - 1] ? `<img src="/uploads/${esc(smallOf(im[i - 1]))}" srcset="/uploads/${esc(smallOf(im[i - 1]))} 640w, /uploads/${esc(im[i - 1])} 1800w" sizes="(max-width: 860px) 84vw, 33vw" alt="" loading="lazy" decoding="async">` : ''}</span><span class="lxsvt"><h3>${t('s' + i + 't')}</h3><span class="ulink">${t('waAsk') === 'waAsk' ? 'WhatsApp' : t('waAsk')}</span></span></a>`).join('')}</div></section>`; })()}
-      <section class="appt2"><div class="a2in">
-        <div class="a2txt"><p class="caps a2eb">${t('service')}</p><h2>${t('apptH')}</h2><p class="a2p">${t('apptP')}</p>
-          <ol class="a2steps">${[1, 2, 3].map((i) => `<li><b>0${i}</b><span><strong>${t('a2s' + i + 't')}</strong>${t('a2s' + i + 'p')}</span></li>`).join('')}</ol>
-          <div class="a2cta"><a class="btn light" href="https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">${waIcon}<span>${t('apptCta')}</span></a><a class="ulink" href="${mapsUrl(st.address)}" target="_blank" rel="noopener">${t('directions')}</a></div></div>
-        <aside class="a2card"><span class="a2live"><i aria-hidden="true"></i>${t('apptLive')}</span>${edImg('appt') ? `<span class="a2fig a2photo" aria-hidden="true"><img src="/uploads/${esc(smallOf(edImg('appt')))}" alt="" loading="lazy" decoding="async"></span>` : ''}
-          <div class="a2addr"><p class="caps">${t('visitH')}</p><p>${esc(st.address)}</p><p>${hoursHtml(st)}</p><p class="a2near">${t('nearTram')}</p></div></aside>
-      </div></section>
+      ${(() => { const im = [1, 2, 3].map((i) => edImg('svc' + i) || [edImg('step2'), edImg('craft2'), edImg('step3')][i - 1]); const wa = `https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}`; const pic = (f, sz) => f ? `<img src="/uploads/${esc(smallOf(f))}" srcset="/uploads/${esc(smallOf(f))} 640w, /uploads/${esc(f)} 1800w" sizes="${sz}" alt="" loading="lazy" decoding="async">` : '';
+        return `<section class="sv3" aria-labelledby="svcH"><div class="sv3w"><header class="sv3h"><p class="caps eb">${t('service')}</p><h2 id="svcH">${t('storyH')}</h2></header>
+          <ol class="sv3l">${[1, 2, 3].map((i) => `<li data-k="${i - 1}"><a href="${wa}" target="_blank" rel="noopener"><span class="n">0${i}</span><span class="sv3t"><b>${t('s' + i + 't')}</b><span class="sv3p">${t('s' + i + 'p')}</span></span><span class="sv3th" aria-hidden="true"><span>${pic(im[i - 1], '90vw')}</span></span><span class="sv3a" aria-hidden="true">${arrowSvg('M7 17 17 7M8 7h9v9')}</span><span class="vh">· ${t('waAsk')}</span></a></li>`).join('')}</ol></div>
+          <span class="sv3peek" aria-hidden="true">${im.map((f, i) => `<span data-k="${i}">${pic(f, '320px')}</span>`).join('')}</span></section>`; })()}
+      <section class="ap3" aria-labelledby="apH">
+        <div class="ap3bg" aria-hidden="true">${edImg('appt') ? `<img src="/uploads/${esc(smallOf(edImg('appt')))}" srcset="/uploads/${esc(smallOf(edImg('appt')))} 640w, /uploads/${esc(edImg('appt'))} 1800w" sizes="100vw" alt="" loading="lazy" decoding="async">` : ''}</div>
+        <span class="ap3live"><i aria-hidden="true"></i>${t('apptLive')}</span>
+        <div class="ap3card"><span class="ap3seal" aria-hidden="true"><b>VP</b></span>
+          <p class="caps ap3eb">${t('service')}</p><h2 id="apH">${t('apptH')}</h2><p class="ap3p">${t('apptP')}</p>
+          <ol class="ap3s">${[1, 2, 3].map((i) => `<li><b>0${i}</b><strong>${t('a2s' + i + 't')}</strong><span>${t('a2s' + i + 'p')}</span></li>`).join('')}</ol>
+          <div class="ap3cta"><a class="btn" href="https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">${waIcon}<span>${t('apptCta')}</span></a><a class="ulink" href="${mapsUrl(st.address)}" target="_blank" rel="noopener">${t('directions')}</a></div>
+          <p class="ap3addr"><span>${esc(st.address)}</span>${hoursHtml(st)}</p>
+        </div>
+      </section>
       `;
     const ocar = $('#ocar'); if (ocar) { const os = () => ocar.clientWidth * 0.8; $('#oPrev').onclick = () => ocar.scrollBy({ left: -os(), behavior: 'smooth' }); $('#oNext').onclick = () => ocar.scrollBy({ left: os(), behavior: 'smooth' }); }
     const car = $('#car'), step = () => car.clientWidth * 0.8;
@@ -696,18 +707,7 @@
         rooms.push({ stop: () => io.disconnect() }); pick(0);
       } }
     { const hz = $('.heroes'); if (hz) { const io = new IntersectionObserver(([e]) => document.body.classList.toggle('hero-in', e.intersectionRatio > 0.35), { threshold: [0, 0.35, 0.6] }); io.observe(hz); rooms.push({ stop() { io.disconnect(); document.body.classList.remove('hero-in'); } }); } } // telefonda hero ekrandayken yüzen düğmeler hero düğmeleriyle çakışmasın
-    { const ap = $('.appt2'); if (ap) { const io = new IntersectionObserver(([e]) => document.body.classList.toggle('ap-in', e.isIntersecting), { threshold: 0.25 }); io.observe(ap); rooms.push({ stop() { io.disconnect(); document.body.classList.remove('ap-in'); } }); } } // telefonda randevu bölümündeyken yüzen düğmeler CTA'yı örtmez
-    // Malzemelerimiz ve Atölye hizmetleri: ekrana gelince perde açılır, ışık süzülür; masaüstünde kaydırmada derinlik, telefonda ortadaki kart öne çıkar
-    { const secs = $$('.lxsvc', V); if (secs.length && !RM && 'IntersectionObserver' in window) {
-        const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -18% 0px' });
-        secs.forEach((s) => { s.classList.add('lxa'); io.observe(s); });
-        const figs = $$('.lxsvf img', V), wide = matchMedia('(min-width:861px)'); let raf = 0;
-        const par = () => { raf = 0; if (!wide.matches) return; const vh = innerHeight; figs.forEach((m) => { const r = m.parentNode.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh) return; const k = (r.top + r.height / 2 - vh / 2) / vh; m.style.setProperty('--py', (k * -38).toFixed(1) + 'px'); }); };
-        const onS = () => { if (!raf) raf = requestAnimationFrame(par); }; addEventListener('scroll', onS, { passive: true }); par();
-        const rows = $$('.lxsvr', V); const flow = (row) => { if (wide.matches) return; const rr = row.getBoundingClientRect(), c = rr.left + rr.width / 2; [...row.children].forEach((el) => { const r = el.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - c) / Math.max(1, r.width); el.style.setProperty('--k', Math.min(1, d).toFixed(3)); }); };
-        const hs = rows.map((r) => { const h = () => requestAnimationFrame(() => flow(r)); r.addEventListener('scroll', h, { passive: true }); flow(r); return [r, h]; });
-        rooms.push({ stop() { io.disconnect(); removeEventListener('scroll', onS); hs.forEach(([r, h]) => r.removeEventListener('scroll', h)); } });
-      } }
+    { const ap = $('.ap3'); if (ap) { const io = new IntersectionObserver(([e]) => document.body.classList.toggle('ap-in', e.isIntersecting), { threshold: 0.25 }); io.observe(ap); rooms.push({ stop() { io.disconnect(); document.body.classList.remove('ap-in'); } }); } } // telefonda randevu bölümündeyken yüzen düğmeler CTA'yı örtmez
     // Salonlar — dört kapı: biri açılır, diğerleri dikey isimli şeritlere iner; ilerleme çizgisi dolunca sıradaki açılır
     { const r = $('.sl4r', V); if (r) { const ps = $$('.sl4p', r), cur = $('.sl4cur', V), FINE = matchMedia('(hover:hover) and (pointer:fine)'), WIDE = matchMedia('(min-width:861px)'); let k = 0;
         const set = (j) => { k = j; ps.forEach((p, q) => p.classList.toggle('on', q === j)); };
@@ -745,6 +745,27 @@
         stg.addEventListener('touchend', (e) => { const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; user = true; if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4) { go((k + (dx < 0 ? 1 : its.length - 1)) % its.length, dx < 0 ? '100%' : '0%', '50%'); } else if (!moved) { const R = stg.getBoundingClientRect(); its[k].style.setProperty('--zx', ((sx - R.left) / R.width * 100) + '%'); its[k].style.setProperty('--zy', ((sy - R.top) / R.height * 100) + '%'); stg.classList.toggle('zoom'); } }, { passive: true });
         rooms.push({ stop() { clearInterval(auto); io.disconnect(); } });
       } }
+    // İstanbul'dan, size — masaüstünde kaydırdıkça tam ekran fotoğraf bir pencereye küçülür, ikinci kart yerine oturur, damga döner
+    { const sc = $('.ist', V); if (sc) { const WIDE = matchMedia('(min-width:861px)'); let raf = 0;
+        const upd = () => { raf = 0; if (!WIDE.matches || RM) { sc.style.removeProperty('--p'); sc.style.removeProperty('--q'); return; } const r = sc.getBoundingClientRect(), tot = Math.max(1, r.height - innerHeight), p = Math.max(0, Math.min(1, (-r.top / tot) * 1.3)); sc.style.setProperty('--p', p.toFixed(4)); sc.style.setProperty('--q', Math.max(0, Math.min(1, (p - 0.3) / 0.6)).toFixed(4)); };
+        const on = () => { if (!raf) raf = requestAnimationFrame(upd); }; addEventListener('scroll', on, { passive: true }); addEventListener('resize', on); upd();
+        const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { sc.classList.add('in'); io.disconnect(); } }, { threshold: 0.2 }); io.observe(sc);
+        rooms.push({ stop() { removeEventListener('scroll', on); removeEventListener('resize', on); io.disconnect(); } }); } }
+    // Atölye hizmetleri — masaüstünde satırın üstünde imleci izleyen görsel; telefonda ekranın ortasındaki satır açılır
+    { const sv = $('.sv3', V); if (sv) { const lis = $$('.sv3l li', sv), pk = $('.sv3peek', sv), ims = $$('[data-k]', pk), FINE = matchMedia('(hover:hover) and (pointer:fine)'), WIDE = matchMedia('(min-width:861px)');
+        let x = 0, y = 0, cx = 0, cy = 0, run = 0;
+        const loop = () => { const vx = x - cx; cx += vx * 0.14; cy += (y - cy) * 0.14; pk.style.transform = `translate(${cx}px,${cy}px) rotate(${Math.max(-9, Math.min(9, vx * 0.12))}deg)`; run = Math.abs(x - cx) + Math.abs(y - cy) > 0.3 ? requestAnimationFrame(loop) : 0; };
+        lis.forEach((l) => { l.addEventListener('mouseenter', (e) => { if (!FINE.matches || !WIDE.matches) return; if (!pk.classList.contains('on')) { cx = x = e.clientX; cy = y = e.clientY; } pk.classList.add('on'); ims.forEach((m) => m.classList.toggle('on', m.dataset.k === l.dataset.k)); }); });
+        $('.sv3l', sv).addEventListener('mouseleave', () => pk.classList.remove('on'));
+        sv.addEventListener('pointermove', (e) => { x = e.clientX; y = e.clientY; if (!run) run = requestAnimationFrame(loop); }, { passive: true });
+        const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting && !WIDE.matches) lis.forEach((l) => l.classList.toggle('act', l === e.target)); }), { rootMargin: '-42% 0px -42% 0px' }); lis.forEach((l) => io.observe(l));
+        const io2 = new IntersectionObserver(([e]) => { if (e.isIntersecting) { sv.classList.add('in'); io2.disconnect(); } }, { threshold: 0.15 }); io2.observe(sv);
+        rooms.push({ stop() { io.disconnect(); io2.disconnect(); cancelAnimationFrame(run); } }); } }
+    // Özel randevu — davetiye: kart yatarak gelir, mühür basılır; masaüstünde imleçle hafif eğilir
+    { const ap = $('.ap3', V), cd = $('.ap3card', ap || V); if (ap && cd) {
+        const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { ap.classList.add('in'); io.disconnect(); } }, { threshold: 0.3 }); io.observe(ap);
+        if (!RM && matchMedia('(hover:hover) and (pointer:fine)').matches) { ap.addEventListener('pointermove', (e) => { const r = ap.getBoundingClientRect(); const dx = (e.clientX - r.left) / r.width - 0.5, dy = (e.clientY - r.top) / r.height - 0.5; cd.style.setProperty('--rx', (-dy * 5).toFixed(2) + 'deg'); cd.style.setProperty('--ry', (dx * 6).toFixed(2) + 'deg'); ap.style.setProperty('--bx', (dx * -18).toFixed(1) + 'px'); ap.style.setProperty('--by', (dy * -12).toFixed(1) + 'px'); }, { passive: true }); ap.addEventListener('pointerleave', () => { cd.style.setProperty('--rx', '0deg'); cd.style.setProperty('--ry', '0deg'); ap.style.setProperty('--bx', '0px'); ap.style.setProperty('--by', '0px'); }); }
+        rooms.push({ stop() { io.disconnect(); } }); } }
     rooms.push(turntable(vit));
     if (window.VPFur && !occ()) rooms.push(VPFur.heroScene($('#vitrin'), { forest: false, density: MOB.matches ? 0.22 : 0.38 })); // sade: daha az süzülen tüy // özel gün açıksa yerini temanın süzülen parçaları alır // vitrinde süzülen tilki tüyleri
     // 2. hero: ekrana gelince tüylerden "VİZYON PELLE" yazılır, sonra yazı tilkiye dönüşür
