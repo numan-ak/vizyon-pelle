@@ -603,7 +603,7 @@
       <p class="hdots" aria-hidden="true"><i></i><i></i></p>
       <div class="htabs" role="tablist"><button type="button" role="tab" data-h="0"></button><button type="button" role="tab" data-h="1"></button><i class="hbar" aria-hidden="true"></i></div>
       </div>
-      <section class="tilesec" id="salonlar" aria-labelledby="slH"><h2 id="slH" class="vh">${t('salonsH')}</h2><div class="tiles ${dark ? 'dk' : ''}">${SALON_IDS.map((id, i) => `<a class="tile${salonRep[id]?.id ? ' own' : ''}" style="--i:${i}" data-salon="${id}" href="${href('salon/' + id)}"><span class="tart">${media(salonRep[id])}</span><span class="tcap"><span><h3>${esc(salonName(id))}</h3><p>${esc(salonNote(id))}</p></span><span class="ulink">${salonList(id).length ? t('shopNow') : t('soonEb')}</span></span></a>`).join('')}</div></section>
+      <section class="tilesec sl4" id="salonlar" aria-labelledby="slH"><h2 id="slH" class="vh">${t('salonsH')}</h2><div class="sl4r">${SALON_IDS.map((id, i) => { const soon = !salonList(id).length; return `<a class="sl4p${i ? '' : ' on'}${soon ? ' soon' : ''}" style="--i:${i}" data-k="${i}" data-salon="${id}" href="${href('salon/' + id)}"><span class="sl4f">${media(salonRep[id])}</span><span class="sl4n" aria-hidden="true">0${i + 1}</span><span class="sl4v" aria-hidden="true">${esc(salonName(id))}</span><span class="sl4c"><span class="sl4no" aria-hidden="true">0${i + 1} <i></i> 0${SALON_IDS.length}</span><h3>${esc(salonName(id))}</h3><p>${esc(salonNote(id))}</p><span class="ulink">${soon ? t('soonEb') : t('shopNow')}</span></span><i class="sl4bar" aria-hidden="true"></i></a>`; }).join('')}</div><span class="sl4cur" aria-hidden="true"></span></section>
       ${oc && occPicks.length ? `<section class="band occsec" aria-labelledby="ocH"><div class="wrap"><div class="shead"><div><p class="caps eb"><span class="occico" aria-hidden="true">${ORN[oc.id](ORNC[oc.id][1])}</span>${t('occName_' + oc.id)}</p><h2 id="ocH">${t('occStrip_' + oc.id)}</h2><p class="muted" style="margin:6px 0 0">${t('occStripP')}</p></div><div class="row" style="display:flex;gap:24px;align-items:center"><div class="arrows"><button type="button" id="oPrev" aria-label="${esc(t('prev'))}">${arrowSvg('M15 5l-7 7 7 7')}</button><button type="button" id="oNext" aria-label="${esc(t('next'))}">${arrowSvg('M9 5l7 7-7 7')}</button></div></div></div>
         <div class="carousel" id="ocar">${occPicks.map(cardHtml).join('')}</div></div></section>` : ''}
       <section class="band featsec"><div class="wrap"><div class="shead"><div><p class="caps eb">${t('season')}</p><h2>${t('featured')}</h2></div><div class="row" style="display:flex;gap:24px;align-items:center"><a class="ulink" href="${href('shop')}">${t('viewAll')}</a><div class="arrows"><button type="button" id="cPrev" aria-label="${esc(t('prev'))}">${arrowSvg('M15 5l-7 7 7 7')}</button><button type="button" id="cNext" aria-label="${esc(t('next'))}">${arrowSvg('M9 5l7 7-7 7')}</button></div></div></div>
@@ -617,8 +617,11 @@
           <a class="ulink" href="${href('shop')}">${t('heroCta')}</a></div>
       </div></section>`; })()}
       <section class="quote${edImg('quote') ? ' lxq' : ''}"${edImg('quote') ? ` style="--qbg:url('/uploads/${esc(edImg('quote'))}')"` : ''}><blockquote>${t('craftQ')}</blockquote><p class="caps">Vizyon Pelle · Istanbul</p></section>
-      <section class="lxmat" aria-labelledby="matH"><header class="lxmh"><p class="caps eb">${t('matEb')}</p><h2 id="matH">${t('materialsH')}</h2><p class="muted">${t('matLead')}</p></header>
-        <div class="lxmrow">${mats.map(([k, p, link], i) => { const f = p?.images?.[0]; return `<a class="lxm${f && !isCut(f) ? ' ph' : ''}" href="${esc(link)}"><span class="lxmfig">${f ? (isCut(f) ? art(p) : `<img src="/uploads/${esc(smallOf(f))}" srcset="/uploads/${esc(smallOf(f))} 640w, /uploads/${esc(f)} 1800w" sizes="(max-width: 860px) 84vw, 33vw" alt="" loading="lazy" decoding="async">`) : ''}</span><span class="lxmtx"><span class="lxmn">0${i + 1}</span><h3>${t('mat_' + k + '_t')}</h3><p>${t('mat_' + k + '_p')}</p><span class="ulink">${t('shopNow')}</span></span></a>`; }).join('')}</div></section>
+      <section class="mtl" aria-labelledby="matH"><div class="mtlw">
+        <header class="mtlh"><p class="caps eb">${t('matEb')}</p><h2 id="matH">${t('materialsH')}</h2><p class="muted">${t('matLead')}</p></header>
+        <div class="mtls" aria-hidden="true">${mats.map(([k, p], i) => { const f = p?.images?.[0]; return `<span class="mtli${i ? '' : ' on'}${f && isCut(f) ? ' cut' : ''}" data-k="${i}"${f ? ` data-hi="/uploads/${esc(f)}"` : ''}>${f ? `<img src="/uploads/${esc(smallOf(f))}" srcset="/uploads/${esc(smallOf(f))} 640w, /uploads/${esc(f)} 1800w" sizes="(max-width: 860px) 100vw, 52vw" alt="" loading="lazy" decoding="async">` : ''}</span>`; }).join('')}<span class="mtlz"></span><span class="mtlhint"><i></i><span class="hf">${t('mtlHint')}</span><span class="ht">${t('mtlTap')}</span></span><span class="mtlno"><b>01</b> / 0${mats.length}</span></div>
+        <ol class="mtll">${mats.map(([k, , link], i) => `<li${i ? '' : ' class="on"'} data-k="${i}"><a href="${esc(link)}"><span class="n">0${i + 1}</span><span class="t"><b>${t('mat_' + k + '_t')}</b><span class="d"><span><span class="dp">${t('mat_' + k + '_p')}</span><span class="ulink">${t('shopNow')}</span></span></span></span></a></li>`).join('')}</ol>
+      </div></section>
       ${edImg('duo1') ? `<section class="lxduo" aria-labelledby="duoH"><figure class="d1"><img src="/uploads/${esc(smallOf(edImg('duo1')))}" srcset="/uploads/${esc(smallOf(edImg('duo1')))} 640w, /uploads/${esc(edImg('duo1'))} 1800w" sizes="(max-width: 860px) 100vw, 50vw" alt="" loading="lazy" decoding="async"></figure>${edImg('duo2') ? `<figure class="d2"><img src="/uploads/${esc(smallOf(edImg('duo2')))}" srcset="/uploads/${esc(smallOf(edImg('duo2')))} 640w, /uploads/${esc(edImg('duo2'))} 1800w" sizes="(max-width: 860px) 100vw, 50vw" alt="" loading="lazy" decoding="async"></figure>` : ''}<div class="lxduotx"><p class="caps eb">${t('duoEb')}</p><h2 id="duoH">${t('duoH')}</h2><a class="btn light" href="${href('shop')}">${t('heroCta')}</a></div></section>` : ''}
       ${igHtml()}
       ${(() => { const im = [1, 2, 3].map((i) => edImg('svc' + i) || [edImg('step2'), edImg('craft2'), edImg('step3')][i - 1]); const wa = `https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}`;
@@ -695,15 +698,52 @@
     { const hz = $('.heroes'); if (hz) { const io = new IntersectionObserver(([e]) => document.body.classList.toggle('hero-in', e.intersectionRatio > 0.35), { threshold: [0, 0.35, 0.6] }); io.observe(hz); rooms.push({ stop() { io.disconnect(); document.body.classList.remove('hero-in'); } }); } } // telefonda hero ekrandayken yüzen düğmeler hero düğmeleriyle çakışmasın
     { const ap = $('.appt2'); if (ap) { const io = new IntersectionObserver(([e]) => document.body.classList.toggle('ap-in', e.isIntersecting), { threshold: 0.25 }); io.observe(ap); rooms.push({ stop() { io.disconnect(); document.body.classList.remove('ap-in'); } }); } } // telefonda randevu bölümündeyken yüzen düğmeler CTA'yı örtmez
     // Malzemelerimiz ve Atölye hizmetleri: ekrana gelince perde açılır, ışık süzülür; masaüstünde kaydırmada derinlik, telefonda ortadaki kart öne çıkar
-    { const secs = $$('.lxmat, .lxsvc', V); if (secs.length && !RM && 'IntersectionObserver' in window) {
+    { const secs = $$('.lxsvc', V); if (secs.length && !RM && 'IntersectionObserver' in window) {
         const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -18% 0px' });
         secs.forEach((s) => { s.classList.add('lxa'); io.observe(s); });
-        const figs = $$('.lxmfig img, .lxsvf img', V), wide = matchMedia('(min-width:861px)'); let raf = 0;
+        const figs = $$('.lxsvf img', V), wide = matchMedia('(min-width:861px)'); let raf = 0;
         const par = () => { raf = 0; if (!wide.matches) return; const vh = innerHeight; figs.forEach((m) => { const r = m.parentNode.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh) return; const k = (r.top + r.height / 2 - vh / 2) / vh; m.style.setProperty('--py', (k * -38).toFixed(1) + 'px'); }); };
         const onS = () => { if (!raf) raf = requestAnimationFrame(par); }; addEventListener('scroll', onS, { passive: true }); par();
-        const rows = $$('.lxmrow, .lxsvr', V); const flow = (row) => { if (wide.matches) return; const rr = row.getBoundingClientRect(), c = rr.left + rr.width / 2; [...row.children].forEach((el) => { const r = el.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - c) / Math.max(1, r.width); el.style.setProperty('--k', Math.min(1, d).toFixed(3)); }); };
+        const rows = $$('.lxsvr', V); const flow = (row) => { if (wide.matches) return; const rr = row.getBoundingClientRect(), c = rr.left + rr.width / 2; [...row.children].forEach((el) => { const r = el.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - c) / Math.max(1, r.width); el.style.setProperty('--k', Math.min(1, d).toFixed(3)); }); };
         const hs = rows.map((r) => { const h = () => requestAnimationFrame(() => flow(r)); r.addEventListener('scroll', h, { passive: true }); flow(r); return [r, h]; });
         rooms.push({ stop() { io.disconnect(); removeEventListener('scroll', onS); hs.forEach(([r, h]) => r.removeEventListener('scroll', h)); } });
+      } }
+    // Salonlar — dört kapı: biri açılır, diğerleri dikey isimli şeritlere iner; ilerleme çizgisi dolunca sıradaki açılır
+    { const r = $('.sl4r', V); if (r) { const ps = $$('.sl4p', r), cur = $('.sl4cur', V), FINE = matchMedia('(hover:hover) and (pointer:fine)'), WIDE = matchMedia('(min-width:861px)'); let k = 0;
+        const set = (j) => { k = j; ps.forEach((p, q) => p.classList.toggle('on', q === j)); };
+        const hold = (on) => r.classList.toggle('hold', on);
+        ps.forEach((p, j) => {
+          $('.sl4bar', p).addEventListener('animationend', () => { if (!r.classList.contains('hold')) set((j + 1) % ps.length); });
+          p.addEventListener('mouseenter', () => { if (FINE.matches && WIDE.matches) { hold(true); set(j); if (cur) cur.textContent = $('.ulink', p).textContent; } });
+          p.addEventListener('click', (e) => { if (!p.classList.contains('on')) { e.preventDefault(); r.classList.add('touched'); hold(true); set(j); } });
+        });
+        r.addEventListener('mouseleave', () => { if (!r.classList.contains('touched')) hold(false); cur?.classList.remove('on'); });
+        if (cur && FINE.matches) { r.addEventListener('pointermove', (e) => { cur.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; cur.classList.add('on'); }, { passive: true }); }
+        if (!RM && 'IntersectionObserver' in window) { r.classList.add('pre'); const io = new IntersectionObserver(([e]) => { r.classList.toggle('vis', e.isIntersecting); if (e.isIntersecting) r.classList.add('seen'); }, { threshold: 0.3 }); io.observe(r); rooms.push({ stop() { io.disconnect(); } }); }
+      } }
+    // Malzemelerimiz — doku sahnesi: daire açılarak geçiş, masaüstünde büyüteç, telefonda dokununca yakınlaşma, kaydırarak geçiş
+    { const sec = $('.mtl', V), stg = $('.mtls', sec || V); if (sec && stg) {
+        const its = $$('.mtli', stg), lis = $$('.mtll li', sec), no = $('.mtlno b', stg), lz = $('.mtlz', stg), FINE = matchMedia('(hover:hover) and (pointer:fine)');
+        let k = 0, user = false, vis = false;
+        const go = (j, cx = '50%', cy = '50%') => { if (j === k) return; stg.classList.remove('zoom'); its.forEach((m, q) => { m.classList.toggle('prev', q === k); if (q === j) { m.style.setProperty('--cx', cx); m.style.setProperty('--cy', cy); } m.classList.remove('on'); }); void stg.offsetWidth; its[j].classList.add('on'); lis.forEach((l, q) => l.classList.toggle('on', q === j)); if (no) no.textContent = '0' + (j + 1); k = j; };
+        lis.forEach((l, j) => {
+          const fromRow = () => { const a = stg.getBoundingClientRect(), b = l.getBoundingClientRect(); const wide = a.right < b.left; return wide ? ['100%', Math.max(0, Math.min(100, ((b.top + b.height / 2 - a.top) / a.height) * 100)) + '%'] : ['50%', '100%']; };
+          l.addEventListener('mouseenter', () => { if (FINE.matches) { user = true; go(j, ...fromRow()); } });
+          $('a', l).addEventListener('click', (e) => { if (j !== k) { e.preventDefault(); user = true; go(j, ...fromRow()); } });
+        });
+        const auto = setInterval(() => { if (vis && !user && !document.hidden && !RM) go((k + 1) % its.length, (20 + Math.random() * 60) + '%', (20 + Math.random() * 60) + '%'); }, 5200);
+        const io = new IntersectionObserver(([e]) => { vis = e.isIntersecting; if (vis) sec.classList.add('in'); }, { threshold: 0.2 }); io.observe(sec);
+        // büyüteç: görselin gerçek kadrajına göre (cover/contain) yüksek çözünürlüklü dosyadan
+        const lens = (e) => { const m = its[k], im = $('img', m); if (!im || !im.naturalWidth || !lz) return; const R = stg.getBoundingClientRect(), x = e.clientX - R.left, y = e.clientY - R.top, W = R.width, H = R.height, nw = im.naturalWidth, nh = im.naturalHeight; const cut = m.classList.contains('cut'); const sc = cut ? Math.min(W / nw, H / nh) : Math.max(W / nw, H / nh), dw = nw * sc, dh = nh * sc, ox = (W - dw) / 2, oy = (H - dh) / 2, Z = 2.6, D = lz.offsetWidth / 2;
+          if (lz.dataset.k !== String(k)) { lz.dataset.k = k; lz.style.backgroundImage = `url("${m.dataset.hi}")`; }
+          lz.style.backgroundSize = `${dw * Z}px ${dh * Z}px`; lz.style.backgroundPosition = `${-((x - ox) * Z - D)}px ${-((y - oy) * Z - D)}px`; lz.style.transform = `translate(${x - D}px,${y - D}px)`; };
+        stg.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { user = true; lens(e); } }, { passive: true });
+        // telefon: dokun → yakınlaş / uzaklaş; sağa-sola kaydır → diğer malzeme
+        let sx = 0, sy = 0, moved = false;
+        stg.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; moved = false; }, { passive: true });
+        stg.addEventListener('touchmove', (e) => { if (Math.abs(e.touches[0].clientX - sx) > 12 || Math.abs(e.touches[0].clientY - sy) > 12) moved = true; }, { passive: true });
+        stg.addEventListener('touchend', (e) => { const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; user = true; if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4) { go((k + (dx < 0 ? 1 : its.length - 1)) % its.length, dx < 0 ? '100%' : '0%', '50%'); } else if (!moved) { const R = stg.getBoundingClientRect(); its[k].style.setProperty('--zx', ((sx - R.left) / R.width * 100) + '%'); its[k].style.setProperty('--zy', ((sy - R.top) / R.height * 100) + '%'); stg.classList.toggle('zoom'); } }, { passive: true });
+        rooms.push({ stop() { clearInterval(auto); io.disconnect(); } });
       } }
     rooms.push(turntable(vit));
     if (window.VPFur && !occ()) rooms.push(VPFur.heroScene($('#vitrin'), { forest: false, density: MOB.matches ? 0.22 : 0.38 })); // sade: daha az süzülen tüy // özel gün açıksa yerini temanın süzülen parçaları alır // vitrinde süzülen tilki tüyleri

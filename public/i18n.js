@@ -805,3 +805,7 @@ window.VP_FAQ = {"tr": [{"k": "made", "shop": false, "q": "Parçalarınız nered
   add('istanbulCity', 'İstanbul', 'Istanbul', 'Istanbul', 'Istanbul');
   add('heroSw', 'Vitrin seçimi', 'Showcase', 'Izlog', 'Vitrină');
 })();
+(() => { const U = window.VP_UI; const add = (k, tr, en, hr, ro) => { U[k] = { tr, en, hr, ro }; };
+  add('mtlHint', 'Dokuyu yakından görün', 'Look closer at the texture', 'Pogledajte teksturu izbliza', 'Priviți textura de aproape');
+  add('mtlTap', 'Yakınlaştırmak için dokunun', 'Tap to zoom in', 'Dodirnite za povećanje', 'Atingeți pentru a mări');
+})();
