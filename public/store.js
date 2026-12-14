@@ -694,6 +694,17 @@
       } }
     { const hz = $('.heroes'); if (hz) { const io = new IntersectionObserver(([e]) => document.body.classList.toggle('hero-in', e.intersectionRatio > 0.35), { threshold: [0, 0.35, 0.6] }); io.observe(hz); rooms.push({ stop() { io.disconnect(); document.body.classList.remove('hero-in'); } }); } } // telefonda hero ekrandayken yüzen düğmeler hero düğmeleriyle çakışmasın
     { const ap = $('.appt2'); if (ap) { const io = new IntersectionObserver(([e]) => document.body.classList.toggle('ap-in', e.isIntersecting), { threshold: 0.25 }); io.observe(ap); rooms.push({ stop() { io.disconnect(); document.body.classList.remove('ap-in'); } }); } } // telefonda randevu bölümündeyken yüzen düğmeler CTA'yı örtmez
+    // Malzemelerimiz ve Atölye hizmetleri: ekrana gelince perde açılır, ışık süzülür; masaüstünde kaydırmada derinlik, telefonda ortadaki kart öne çıkar
+    { const secs = $$('.lxmat, .lxsvc', V); if (secs.length && !RM && 'IntersectionObserver' in window) {
+        const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -18% 0px' });
+        secs.forEach((s) => { s.classList.add('lxa'); io.observe(s); });
+        const figs = $$('.lxmfig img, .lxsvf img', V), wide = matchMedia('(min-width:861px)'); let raf = 0;
+        const par = () => { raf = 0; if (!wide.matches) return; const vh = innerHeight; figs.forEach((m) => { const r = m.parentNode.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh) return; const k = (r.top + r.height / 2 - vh / 2) / vh; m.style.setProperty('--py', (k * -38).toFixed(1) + 'px'); }); };
+        const onS = () => { if (!raf) raf = requestAnimationFrame(par); }; addEventListener('scroll', onS, { passive: true }); par();
+        const rows = $$('.lxmrow, .lxsvr', V); const flow = (row) => { if (wide.matches) return; const rr = row.getBoundingClientRect(), c = rr.left + rr.width / 2; [...row.children].forEach((el) => { const r = el.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - c) / Math.max(1, r.width); el.style.setProperty('--k', Math.min(1, d).toFixed(3)); }); };
+        const hs = rows.map((r) => { const h = () => requestAnimationFrame(() => flow(r)); r.addEventListener('scroll', h, { passive: true }); flow(r); return [r, h]; });
+        rooms.push({ stop() { io.disconnect(); removeEventListener('scroll', onS); hs.forEach(([r, h]) => r.removeEventListener('scroll', h)); } });
+      } }
     rooms.push(turntable(vit));
     if (window.VPFur && !occ()) rooms.push(VPFur.heroScene($('#vitrin'), { forest: false, density: MOB.matches ? 0.22 : 0.38 })); // sade: daha az süzülen tüy // özel gün açıksa yerini temanın süzülen parçaları alır // vitrinde süzülen tilki tüyleri
     // 2. hero: ekrana gelince tüylerden "VİZYON PELLE" yazılır, sonra yazı tilkiye dönüşür
