@@ -267,6 +267,13 @@
       <p class="caps">${t('currency')}</p><div class="cgrid">${CURS.map(([c, sm]) => `<button type="button" data-c="${c}" aria-pressed="${c === cur}"><b>${sm}</b>${c}</button>`).join('')}</div>`;
     $('#locPanel').innerHTML = body('locH'); $('#locPanel').setAttribute('aria-labelledby', 'locH');
     $('#menuLoc').innerHTML = body('locH2');
+    // telefonda menü tek ekran: müşteri hizmetleri ve dil/para açılır-kapanır satırlar
+    const side = $('#menuPanel .mside');
+    if (side) {
+      const mk = (id, ctl, cls) => { let b = $('#' + id); if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = id; b.className = 'mtog'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', ctl); $('#' + ctl).before(b); b.onclick = (e) => { e.stopPropagation(); const on = side.classList.toggle(cls); b.setAttribute('aria-expanded', on); }; } return b; };
+      mk('msvcT', 'menuService', 'svc-open').innerHTML = `<span>${t('service')}</span><i aria-hidden="true"></i>`;
+      mk('mlocT', 'menuLoc', 'loc-open').innerHTML = `<span>${t('language')} · ${t('currency')}</span><b><span class="lgflag" aria-hidden="true">${FLAG[lang] || ''}</span>${lang.toUpperCase()} · ${esc(sym)} ${cur}</b><i aria-hidden="true"></i>`;
+    }
   }
   const locClose = (focus) => { const p = $('#locPanel'); if (p.hidden) return; p.hidden = true; $('#locBtn').setAttribute('aria-expanded', 'false'); if (focus) $('#locBtn').focus(); };
   $('#locBtn').onclick = (e) => { e.stopPropagation(); const p = $('#locPanel'), open = p.hidden; p.hidden = !open; $('#locBtn').setAttribute('aria-expanded', open); if (open) $('[aria-pressed=true]', p)?.focus(); };
@@ -2229,7 +2236,7 @@
     if (location.hash) requestAnimationFrame(() => { const el = $(location.hash); if (el) scrollTo(0, el.getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--mh')) || 0)); });
     // üst üste binen kartlar: alttan gelen kart üstüne binerken öndeki hafifçe küçülür ve kararır
     const cards = $$('.sxc'); let raf = 0;
-    const upd = () => { raf = 0; const wide = innerWidth > 860, vh = innerHeight; cards.forEach((c, i) => { const nx = cards[i + 1]; let k = 0; if (wide && nx && !RM) { const r = nx.getBoundingClientRect(); k = Math.max(0, Math.min(1, 1 - (r.top / vh))); } c.style.setProperty('--k', k.toFixed(3)); }); };
+    const upd = () => { raf = 0; const wide = true, vh = innerHeight; cards.forEach((c, i) => { const nx = cards[i + 1]; let k = 0; if (wide && nx && !RM) { const r = nx.getBoundingClientRect(); k = Math.max(0, Math.min(1, 1 - (r.top / vh))); } c.style.setProperty('--k', k.toFixed(3)); }); };
     const onS = () => { if (!raf) raf = requestAnimationFrame(upd); }; addEventListener('scroll', onS, { passive: true }); upd();
     const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.2 }); $$('.sxc, .sxhow, .sxh').forEach((x) => io.observe(x));
     return () => { io.disconnect(); removeEventListener('scroll', onS); };
