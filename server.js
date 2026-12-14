@@ -463,7 +463,7 @@ const LEGAL_PAGES = ['imprint', 'terms', 'privacy', 'withdrawal', 'shipping', 'a
 // İstemcideki yönlendirmenin aynısı: bilinmeyen adres gerçek 404 durum kodu alır (arama motoru "soft 404" görmez).
 function knownRoute(rest) {
   rest = rest.replace(/\/$/, '');
-  if (['', 'shop', 'visit', 'faq', 'checkout', 'withdraw', 'favorites', 'account'].includes(rest)) return true;
+  if (['', 'shop', 'visit', 'faq', 'services', 'checkout', 'withdraw', 'favorites', 'account'].includes(rest)) return true;
   let m;
   if ((m = rest.match(/^salon\/([a-z]+)$/))) return SALONS.includes(m[1]);
   if ((m = rest.match(/^legal\/([a-z]+)$/))) return LEGAL_PAGES.includes(m[1]);
@@ -489,6 +489,7 @@ function renderStore(req, res, lang, rest, forceStatus) {
   if (ok && sm) { const n = (I18N.VP_SALONS?.[sm[1]]?.[lang] || [])[0]; if (n) { title = `${n} — Vizyon Pelle`; desc = (I18N.VP_SALONS[sm[1]][lang][1] || desc) + ' ' + SEO[lang][1].split('. ').slice(-1)[0]; crumbs.push([n, `${host}/${lang}/${rest}`]); } }
   if (ok && rest === 'shop') title = `${ui('shopAll', lang)} — Vizyon Pelle`;
   if (ok && rest === 'visit') title = `${ui('visitH', lang)} — Vizyon Pelle`;
+  if (ok && rest === 'services') { title = `${ui('storyH', lang)} — Vizyon Pelle`; desc = ui('svcLead', lang); }
   if (ok && rest === 'favorites') title = `${ui('favH', lang)} — Vizyon Pelle`;
   if (ok && rest === 'account') title = `${ui('accH', lang)} — Vizyon Pelle`;
   if (ok && rest === 'faq') { // SSS: Google'da soru-cevap olarak görünebilir (FAQPage)
@@ -588,7 +589,8 @@ function ssrBody(lang, rest, cat, title, desc) {
     const show = sale.mode === 'showcase', days = settings().shipping?.days || '3–6';
     const qa = (I18N.VP_FAQ?.[lang] || I18N.VP_FAQ?.en || []).filter((x) => !x.shop || !show);
     main = `<h1>${esc(ui('faqH', lang))}</h1>${qa.map((x) => `<h2>${esc(x.q)}</h2><p>${esc(x.a.replace('{days}', days))}</p>`).join('')}`;
-  } else if (rest === 'visit') main = `<h1>${esc(ui('visitH', lang))}</h1><p>${esc(ui('visitP', lang))}</p><p>${esc(st.address || '')}</p><p>${hrs}</p>`;
+  } else if (rest === 'services') main = `<h1>${esc(ui('storyH', lang))}</h1><p>${esc(ui('svcLead', lang))}</p>${[['appt', 'apptH'], ['s1', 's1t'], ['s2', 's2t'], ['s3', 's3t']].map(([k, h]) => `<h2>${esc(ui(h, lang))}</h2><p>${esc(ui('svcL_' + k, lang))}</p>`).join('')}`;
+  else if (rest === 'visit') main = `<h1>${esc(ui('visitH', lang))}</h1><p>${esc(ui('visitP', lang))}</p><p>${esc(st.address || '')}</p><p>${hrs}</p>`;
   else main = `<h1>${esc(title.split(' — ')[0])}</h1>`;
   return `<div class="ssr">${main}${nav}${foot}</div>`;
 }
@@ -603,7 +605,7 @@ function sitemap(req) {
   const host = siteBase(req);
   const prods = db.prepare('SELECT slug, images, tr_name, updated_at FROM products WHERE active = 1 ORDER BY sort').all();
   const latest = prods.reduce((a, r) => (r.updated_at > a ? r.updated_at : a), '2026-01-01');
-  const rows = [['', latest, []], ['shop', latest, []], ['visit', '', []], ['faq', '', []], ...SALONS.map((x) => ['salon/' + x, latest, []]), ...LEGAL_PAGES.map((x) => ['legal/' + x, '', []]), ...prods.map((r) => ['p/' + r.slug, r.updated_at, JSON.parse(r.images).map((f) => [f, r.tr_name])])];
+  const rows = [['', latest, []], ['shop', latest, []], ['visit', '', []], ['faq', '', []], ['services', '', []], ...SALONS.map((x) => ['salon/' + x, latest, []]), ...LEGAL_PAGES.map((x) => ['legal/' + x, '', []]), ...prods.map((r) => ['p/' + r.slug, r.updated_at, JSON.parse(r.images).map((f) => [f, r.tr_name])])];
   const urls = rows.flatMap(([r, mod, imgs]) => LANGS.map((l) => `<url><loc>${esc(`${host}/${l}/${r}`)}</loc>${mod ? `<lastmod>${mod.slice(0, 10)}</lastmod>` : ''}${LANGS.map((x) => `<xhtml:link rel="alternate" hreflang="${x}" href="${esc(`${host}/${x}/${r}`)}"/>`).join('')}<xhtml:link rel="alternate" hreflang="x-default" href="${esc(`${host}/tr/${r}`)}"/>${imgs.map(([f]) => `<image:image><image:loc>${esc(`${host}/uploads/${f}`)}</image:loc></image:image>`).join('')}</url>`));
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">${urls.join('')}</urlset>`;
 }
