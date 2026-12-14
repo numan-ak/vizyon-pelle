@@ -4412,3 +4412,98 @@ footer.lxf.ftv .lxfc:nth-child(4) .lxfh,footer.lxf.ftv .lxfc:nth-child(4) .lxfh:
   .ap3cta .btn{padding:0 14px;letter-spacing:.12em;font-size:11px;white-space:nowrap}
 }
 @media(max-width:860px){.istbig{top:calc(var(--mh,56px) + 3vw)}}
+/* v114 · HER MANTO ELDE KESİLİR — manifesto: kaydırdıkça kelimeler koyulaşır, el dikişi çizgisi kendini çizer */
+.mf{--p:0;position:relative;background:var(--bg);padding:clamp(90px,13vw,200px) max(5vw,22px) clamp(80px,11vw,170px);text-align:center;overflow:hidden}
+.mfst{max-width:1180px;margin:0 auto}
+.mfeb{margin:0 0 clamp(26px,3vw,40px);color:var(--acc)}
+.mfq{margin:0;font:400 clamp(38px,6.2vw,104px)/1.06 var(--serif);letter-spacing:-.005em;color:var(--ink);text-wrap:balance}
+.mfq span{display:inline-block;opacity:calc(.14 + var(--o,0) * .86);translate:0 calc((1 - var(--o,0)) * 14px);transition:opacity .25s linear}
+.mfq span:nth-last-child(-n+2){font-style:italic}
+.mfstitch{display:block;width:min(100%,980px);height:clamp(28px,4vw,52px);margin:clamp(30px,4vw,56px) auto clamp(18px,2vw,28px);overflow:visible}
+.mfstitch path{fill:none;vector-effect:non-scaling-stroke}
+.mfthread{stroke:color-mix(in srgb,var(--acc) 35%,transparent);stroke-width:1;stroke-dasharray:1300;stroke-dashoffset:calc(1300 - var(--p) * 1300)}
+.mfdash{stroke:var(--acc);stroke-width:2;stroke-linecap:round;stroke-dasharray:8 12;clip-path:inset(0 calc(100% - var(--p) * 100%) 0 0)}
+.mfsig{margin:0;font:500 11px/1 var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--mute);opacity:calc(var(--p) * 2 - 1)}
+@media(max-width:860px){.mf{padding:84px 22px 72px}.mfq{font-size:clamp(34px,10vw,46px);line-height:1.1}}
+/* v114 · BİR MANTO NASIL DOĞAR — yatay akan atölye günlüğü */
+.tl{--p:0;position:relative;background:var(--stone)}
+.tlst{position:sticky;top:var(--mh,0px);height:calc(100svh - var(--mh,0px));overflow:hidden}
+.tltrack{display:flex;align-items:center;gap:clamp(40px,6vw,110px);height:100%;padding:0 max(6vw,24px);will-change:transform;overflow:visible}
+.tlin{flex:0 0 auto;width:min(36vw,520px);display:grid;gap:0}
+.tlin .eb{margin:0;color:var(--acc)}
+.tlin h2{margin:18px 0 34px;font-size:clamp(52px,6.4vw,112px);line-height:.95;text-wrap:balance}
+.tlhint{display:flex;align-items:center;gap:16px;margin:0;font:500 11px/1 var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--mute)}
+.tlhint i{position:relative;width:90px;height:1px;background:var(--line);overflow:hidden}
+.tlhint i::after{content:"";position:absolute;inset:0;background:var(--ink);transform:translateX(-100%);animation:tlhint 2.2s cubic-bezier(.7,0,.2,1) infinite}
+@keyframes tlhint{60%,100%{transform:translateX(100%)}}
+.tlc{position:relative;flex:0 0 auto;display:grid;grid-template-columns:auto;width:min(34vw,500px);align-content:center}
+.tlc:nth-of-type(even){margin-top:12vh}
+.tlc:nth-of-type(odd){margin-bottom:10vh}
+.tlnum{position:absolute;z-index:0;left:-.32em;top:-.5em;font:400 clamp(140px,15vw,260px)/1 var(--serif);color:transparent;-webkit-text-stroke:1px color-mix(in srgb,var(--ink) 30%,transparent);pointer-events:none;translate:calc((var(--p) - .5) * -60px) 0}
+.tlf{position:relative;z-index:1;margin:0;aspect-ratio:4/5;max-height:58svh;overflow:hidden;background:#1a130f;clip-path:inset(8% 8% 8% 8%);transition:clip-path 1.3s cubic-bezier(.77,0,.18,1)}
+.tlf img{width:100%;height:100%;object-fit:cover;display:block;scale:1.18;transition:scale 2s cubic-bezier(.19,1,.22,1)}
+.tlc.on .tlf{clip-path:inset(0)}
+.tlc.on .tlf img{scale:1.02}
+.tltx{position:relative;z-index:1;padding-top:22px;max-width:40ch}
+.tltx .caps{margin:0;color:var(--acc)}
+.tltx h3{margin:10px 0 10px;font:400 clamp(30px,2.8vw,46px)/1.05 var(--serif)}
+.tltx>p:last-child{margin:0;color:var(--mute);font-size:15px;line-height:1.65}
+.tltx>*{opacity:.25;translate:0 10px;transition:opacity .9s .25s,translate 1s cubic-bezier(.19,1,.22,1) .25s}
+.tlc.on .tltx>*{opacity:1;translate:0 0}
+.tlend{flex:0 0 auto;display:grid;justify-items:start;gap:22px;padding-right:max(6vw,24px)}
+.tlend .eb{margin:0;color:var(--acc)}
+.tlbar{position:absolute;left:max(6vw,24px);right:max(6vw,24px);bottom:clamp(22px,4vh,40px);height:1px;background:var(--line)}
+.tlbar i{position:absolute;inset:0;background:var(--ink);transform:scaleX(0);transform-origin:left}
+.tl.free{height:auto!important}
+.tl.free .tlst{position:relative;top:auto;height:auto;overflow-x:auto;padding:80px 0}
+.tl.free .tlf{clip-path:none}.tl.free .tltx>*{opacity:1;translate:none}
+@media(max-width:860px){
+  .tltrack{gap:28px;padding:0 22px}
+  .tlin{width:72vw}
+  .tlin h2{font-size:clamp(44px,12vw,58px);margin:14px 0 26px}
+  .tlc{width:74vw}
+  .tlc:nth-of-type(even),.tlc:nth-of-type(odd){margin:0}
+  .tlf{max-height:46svh}
+  .tlnum{font-size:120px;top:-.42em;left:-.18em}
+  .tltx{padding-top:16px}
+  .tltx h3{font-size:30px}
+  .tltx>p:last-child{font-size:14px}
+  .tlend{padding-right:22px;width:60vw}
+}
+/* v114 · ATÖLYE HİZMETLERİ — Kapalıçarşı kemerleri */
+.ar{padding:clamp(80px,10vw,150px) max(4vw,20px);background:var(--bg)}
+.arh{text-align:center;max-width:720px;margin:0 auto clamp(40px,5vw,72px)}
+.arh .eb{margin:0;color:var(--acc)}
+.arh h2{margin:12px 0 0;font-size:clamp(42px,5vw,76px);line-height:1}
+.arr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,3vw,48px);max-width:1280px;margin:0 auto}
+.arc{display:grid;gap:0;color:inherit;text-decoration:none;--k:0}
+.arf{position:relative;display:block;aspect-ratio:5/7}
+.arw{position:absolute;inset:0;overflow:hidden;border-radius:999px 999px 0 0;background:#1a130f;clip-path:inset(100% 0 0 0 round 999px 999px 0 0);transition:clip-path 1.5s cubic-bezier(.77,0,.18,1) calc(var(--i) * .16s)}
+.arw img{width:100%;height:100%;object-fit:cover;display:block;scale:1.2;transition:scale 2.2s cubic-bezier(.19,1,.22,1) calc(var(--i) * .16s)}
+.ar.in .arw{clip-path:inset(0 0 0 0 round 999px 999px 0 0)}
+.ar.in .arw img{scale:1.04}
+.arline{position:absolute;inset:-12px -12px 0;width:calc(100% + 24px);height:calc(100% + 12px);overflow:visible;pointer-events:none}
+.arline path{fill:none;stroke:var(--acc);stroke-width:1;vector-effect:non-scaling-stroke;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 2s cubic-bezier(.65,0,.35,1) calc(.7s + var(--i) * .16s)}
+.ar.in .arline path{stroke-dashoffset:0}
+.arn{position:absolute;left:50%;bottom:-18px;translate:-50% 0;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--bg);border:1px solid var(--acc);color:var(--acc);font:500 10px/1 var(--sans);letter-spacing:.1em;z-index:2}
+.art{display:grid;justify-items:center;text-align:center;gap:10px;padding:38px 8px 0}
+.art h3{margin:0;font:400 clamp(26px,2.4vw,38px)/1.1 var(--serif)}
+.arp{color:var(--mute);font-size:14.5px;line-height:1.6;max-width:32ch}
+.art .ulink{margin-top:4px}
+.art>*{opacity:0;translate:0 14px;transition:opacity .9s calc(1s + var(--i) * .16s),translate 1s cubic-bezier(.19,1,.22,1) calc(1s + var(--i) * .16s)}
+.ar.in .art>*{opacity:1;translate:0 0}
+@media(hover:hover){.arc:hover .arw img{scale:1.1;transition-duration:1.4s;transition-delay:0s}.arc .arf{transition:translate .8s cubic-bezier(.19,1,.22,1)}.arc:hover .arf{translate:0 -8px}.arc:hover .arline path{stroke-width:1.6}}
+@media(max-width:860px){
+  .ar{padding:72px 0 64px}
+  .arh{padding:0 22px}
+  .arh h2{font-size:42px}
+  .arr{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;gap:16px;padding:14px 11vw 8px}
+  .arr::-webkit-scrollbar{display:none}
+  .arc{flex:0 0 78vw;scroll-snap-align:center;scale:calc(1 - var(--k) * .08);opacity:calc(1 - var(--k) * .4);transition:scale .3s,opacity .3s}
+  .arp{font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){.mf *,.tl *,.ar *{transition:none!important;animation:none!important}.ar .arw{clip-path:inset(0 round 999px 999px 0 0)}.ar .art>*,.tltx>*{opacity:1;translate:none}.arline path{stroke-dashoffset:0}.mfq span{opacity:1;translate:none}}
+@media(min-width:861px){.tlc:nth-of-type(even){margin-top:5vh}.tlc:nth-of-type(odd){margin-bottom:9vh}.tlf{max-height:50svh}}
+/* v114 · favoriler boşken başlık ile boş durum arası gereksiz boşluk */
+.band.favpage:has(.favempty){padding-top:clamp(16px,3vw,40px)}
+.favpage .favempty{padding-top:clamp(24px,4vw,56px)}

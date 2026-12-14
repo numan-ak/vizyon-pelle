@@ -609,14 +609,14 @@
       <section class="band featsec"><div class="wrap"><div class="shead"><div><p class="caps eb">${t('season')}</p><h2>${t('featured')}</h2></div><div class="row" style="display:flex;gap:24px;align-items:center"><a class="ulink" href="${href('shop')}">${t('viewAll')}</a><div class="arrows"><button type="button" id="cPrev" aria-label="${esc(t('prev'))}">${arrowSvg('M15 5l-7 7 7 7')}</button><button type="button" id="cNext" aria-label="${esc(t('next'))}">${arrowSvg('M9 5l7 7-7 7')}</button></div></div></div>
         <div class="carousel" id="car">${featured.map(cardHtml).join('')}</div></div></section>
       ${(() => { const sim = [1, 2, 3, 4].map((i) => edImg('step' + i) || [edImg('craft1'), edImg('craft2'), edImg('story'), edImg('appt')][i - 1]).map((f, i, arr) => f || arr.find(Boolean));
-        return `<section class="lxtale${sim[0] ? '' : ' nofig'}" id="tale" aria-labelledby="taleH"><div class="lxtw">
-        ${sim[0] ? `<div class="lxtfig" aria-hidden="true">${sim.map((f, i) => `<img class="${i ? '' : 'on'}" src="/uploads/${esc(smallOf(f))}" srcset="/uploads/${esc(smallOf(f))} 640w, /uploads/${esc(f)} 1800w" sizes="(max-width: 860px) 100vw, 55vw" alt="" loading="lazy" decoding="async">`).join('')}<span class="lxtshade"></span><span class="lxtno"><b>01</b><i>/ 04</i></span><span class="lxtcap">${t('tale1t')}</span><span class="lxtbar"><i></i></span></div>` : ''}
-        <div class="lxtx"><header class="lxth"><p class="caps eb">${t('taleEb')}</p><h2 id="taleH">${t('taleH')}</h2></header>
-          <ol class="lxtsteps">${[1, 2, 3, 4].map((i) => `<li data-k="${i - 1}"${i === 1 ? ' class="on"' : ''}>${sim[i - 1] ? `<figure class="lxtli" aria-hidden="true"><img src="/uploads/${esc(smallOf(sim[i - 1]))}" alt="" loading="lazy" decoding="async"><b>0${i}</b></figure>` : ''}<span class="n">0${i}</span><div><h3>${t('tale' + i + 't')}</h3><p>${t('tale' + i + 'p')}</p></div></li>`).join('')}</ol>
-          <p class="lxtdots" aria-hidden="true">${[1, 2, 3, 4].map((i) => `<i${i === 1 ? ' class="on"' : ''}></i>`).join('')}</p>
-          <a class="ulink" href="${href('shop')}">${t('heroCta')}</a></div>
-      </div></section>`; })()}
-      <section class="quote${edImg('quote') ? ' lxq' : ''}"${edImg('quote') ? ` style="--qbg:url('/uploads/${esc(edImg('quote'))}')"` : ''}><blockquote>${t('craftQ')}</blockquote><p class="caps">Vizyon Pelle · Istanbul</p></section>
+        return `<section class="tl" id="tale" aria-labelledby="taleH"><div class="tlst"><div class="tltrack">
+          <div class="tlin"><p class="caps eb">${t('taleEb')}</p><h2 id="taleH">${t('taleH')}</h2><p class="tlhint" aria-hidden="true"><span>${t('scroll')}</span><i></i></p></div>
+          ${[1, 2, 3, 4].map((i) => `<article class="tlc" data-k="${i - 1}"><span class="tlnum" aria-hidden="true">0${i}</span><figure class="tlf">${sim[i - 1] ? `<img src="/uploads/${esc(smallOf(sim[i - 1]))}" srcset="/uploads/${esc(smallOf(sim[i - 1]))} 640w, /uploads/${esc(sim[i - 1])} 1800w" sizes="(max-width: 860px) 80vw, 34vw" alt="" loading="lazy" decoding="async">` : ''}</figure><div class="tltx"><p class="caps">0${i} / 04</p><h3>${t('tale' + i + 't')}</h3><p>${t('taleL' + i)}</p></div></article>`).join('')}
+          <div class="tlend"><p class="caps eb">Vizyon Pelle · ${t('istanbulCity')}</p><a class="btn" href="${href('shop')}">${t('heroCta')}</a></div>
+        </div><div class="tlbar" aria-hidden="true"><i></i></div></div></section>`; })()}
+      <section class="mf" aria-label="${esc(t('craftQ'))}"><div class="mfst"><p class="caps mfeb">Vizyon Pelle · ${t('istanbulCity')}</p><blockquote class="mfq" aria-hidden="true">${t('craftQ').split(' ').map((w, i) => `<span style="--i:${i}">${esc(w)}</span>`).join(' ')}</blockquote>
+        <svg class="mfstitch" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path class="mfthread" d="M0 30 C150 6 300 54 450 30 S750 6 900 30 S1100 54 1200 30"/><path class="mfdash" d="M0 30 C150 6 300 54 450 30 S750 6 900 30 S1100 54 1200 30"/></svg>
+        <p class="mfsig">${t('fTag')}</p></div></section>
       <section class="mtl" aria-labelledby="matH"><div class="mtlw">
         <header class="mtlh"><p class="caps eb">${t('matEb')}</p><h2 id="matH">${t('materialsH')}</h2><p class="muted">${t('matLead')}</p></header>
         <div class="mtls" aria-hidden="true">${mats.map(([k, p], i) => { const f = p?.images?.[0]; return `<span class="mtli${i ? '' : ' on'}${f && isCut(f) ? ' cut' : ''}" data-k="${i}"${f ? ` data-hi="/uploads/${esc(f)}"` : ''}>${f ? `<img src="/uploads/${esc(smallOf(f))}" srcset="/uploads/${esc(smallOf(f))} 640w, /uploads/${esc(f)} 1800w" sizes="(max-width: 860px) 100vw, 52vw" alt="" loading="lazy" decoding="async">` : ''}</span>`; }).join('')}<span class="mtlz"></span><span class="mtlhint"><i></i><span class="hf">${t('mtlHint')}</span><span class="ht">${t('mtlTap')}</span></span><span class="mtlno"><b>01</b> / 0${mats.length}</span></div>
@@ -630,10 +630,9 @@
         <div class="isttx"><p class="caps eb">41°00′N · 28°58′E</p><h2 id="duoH">${t('duoH')}</h2><p class="istp">${t('duoP')}</p><a class="btn light" href="${href('shop')}">${t('heroCta')}</a></div>
       </div></section>` : ''}
       ${igHtml()}
-      ${(() => { const im = [1, 2, 3].map((i) => edImg('svc' + i) || [edImg('step2'), edImg('craft2'), edImg('step3')][i - 1]); const wa = `https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}`; const pic = (f, sz) => f ? `<img src="/uploads/${esc(smallOf(f))}" srcset="/uploads/${esc(smallOf(f))} 640w, /uploads/${esc(f)} 1800w" sizes="${sz}" alt="" loading="lazy" decoding="async">` : '';
-        return `<section class="sv3" aria-labelledby="svcH"><div class="sv3w"><header class="sv3h"><p class="caps eb">${t('service')}</p><h2 id="svcH">${t('storyH')}</h2></header>
-          <ol class="sv3l">${[1, 2, 3].map((i) => `<li data-k="${i - 1}"><a href="${wa}" target="_blank" rel="noopener"><span class="n">0${i}</span><span class="sv3t"><b>${t('s' + i + 't')}</b><span class="sv3p">${t('s' + i + 'p')}</span></span><span class="sv3th" aria-hidden="true"><span>${pic(im[i - 1], '90vw')}</span></span><span class="sv3a" aria-hidden="true">${arrowSvg('M7 17 17 7M8 7h9v9')}</span><span class="vh">· ${t('waAsk')}</span></a></li>`).join('')}</ol></div>
-          <span class="sv3peek" aria-hidden="true">${im.map((f, i) => `<span data-k="${i}">${pic(f, '320px')}</span>`).join('')}</span></section>`; })()}
+      ${(() => { const im = [1, 2, 3].map((i) => edImg('svc' + i) || [edImg('step2'), edImg('craft2'), edImg('step3')][i - 1]); const wa = `https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}`;
+        return `<section class="ar" aria-labelledby="svcH"><header class="arh"><p class="caps eb">${t('service')}</p><h2 id="svcH">${t('storyH')}</h2></header>
+          <div class="arr">${[1, 2, 3].map((i) => `<a class="arc" style="--i:${i - 1}" href="${wa}" target="_blank" rel="noopener"><span class="arf"><span class="arw">${im[i - 1] ? `<img src="/uploads/${esc(smallOf(im[i - 1]))}" srcset="/uploads/${esc(smallOf(im[i - 1]))} 640w, /uploads/${esc(im[i - 1])} 1800w" sizes="(max-width: 860px) 78vw, 30vw" alt="" loading="lazy" decoding="async">` : ''}</span><svg class="arline" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true"><path d="M6 140V50a44 44 0 0 1 88 0v90" pathLength="1"/></svg><span class="arn">0${i}</span></span><span class="art"><h3>${t('s' + i + 't')}</h3><span class="arp">${t('s' + i + 'p')}</span><span class="ulink">${t('waAsk')}</span></span></a>`).join('')}</div></section>`; })()}
       <section class="ap3" aria-labelledby="apH">
         <div class="ap3bg" aria-hidden="true">${edImg('appt') ? `<img src="/uploads/${esc(smallOf(edImg('appt')))}" srcset="/uploads/${esc(smallOf(edImg('appt')))} 640w, /uploads/${esc(edImg('appt'))} 1800w" sizes="100vw" alt="" loading="lazy" decoding="async">` : ''}</div>
         <span class="ap3live"><i aria-hidden="true"></i>${t('apptLive')}</span>
@@ -693,19 +692,6 @@
     // açılış fotoğrafları yavaşça birbirine geçer (hareketi azalt açıksa sabit)
     let lxT = 0;
     { const im = $$('.lux .lxs img'), dots = $$('.lux .lxdots i'); let k = 0; if (im.length > 1 && !RM) lxT = setInterval(() => { if (document.hidden) return; im[k].classList.remove('on'); dots[k]?.classList.remove('on'); k = (k + 1) % im.length; im[k].classList.add('on'); dots[k]?.classList.add('on'); }, 6500); }
-    // "Bir manto nasıl doğar": adımlar kaydırıldıkça sabit kadrajda fotoğraf yumuşakça değişir, ilerleme çizgisi dolar
-    { const tl = $('#tale'), ims = $$('.lxtfig img', tl), lis = $$('.lxtsteps li', tl), no = $('.lxtno b', tl), cap = $('.lxtcap', tl), bar = $('.lxtbar i', tl);
-      const pick = (k) => { lis.forEach((l, j) => l.classList.toggle('on', j === k)); ims.forEach((m, j) => m.classList.toggle('on', j === k)); if (no) no.textContent = '0' + (k + 1); if (cap) cap.textContent = t('tale' + (k + 1) + 't'); if (bar) bar.style.transform = `scaleX(${(k + 1) / lis.length})`; };
-      const dots = $$('.lxtdots i', tl), ol = $('.lxtsteps', tl), NARROW = matchMedia('(max-width:860px)');
-      if (lis.length) {
-        const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) pick(+e.target.dataset.k); }), { rootMargin: NARROW.matches ? '-68% 0px -22% 0px' : '-45% 0px -45% 0px' }); lis.forEach((l) => io.observe(l));
-        // telefonda adımlar yana kaydırılan kartlar: görünen kart etkin, noktalar ilerler
-        const onX = () => { if (!NARROW.matches) return; const k = Math.max(0, Math.min(lis.length - 1, Math.round(ol.scrollLeft / Math.max(1, lis[0].offsetWidth + 12)))); pick(k); dots.forEach((d, j) => d.classList.toggle('on', j === k)); };
-        // telefonda adımlar alt alta: aşağı kaydırdıkça her adımın fotoğrafı yumuşakça belirir
-        const rv = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); rv.unobserve(e.target); } }), { rootMargin: '0px 0px -12% 0px' }); lis.forEach((l) => rv.observe(l)); rooms.push({ stop: () => rv.disconnect() });
-        void onX;
-        rooms.push({ stop: () => io.disconnect() }); pick(0);
-      } }
     { const hz = $('.heroes'); if (hz) { const io = new IntersectionObserver(([e]) => document.body.classList.toggle('hero-in', e.intersectionRatio > 0.35), { threshold: [0, 0.35, 0.6] }); io.observe(hz); rooms.push({ stop() { io.disconnect(); document.body.classList.remove('hero-in'); } }); } } // telefonda hero ekrandayken yüzen düğmeler hero düğmeleriyle çakışmasın
     { const ap = $('.ap3'); if (ap) { const io = new IntersectionObserver(([e]) => document.body.classList.toggle('ap-in', e.isIntersecting), { threshold: 0.25 }); io.observe(ap); rooms.push({ stop() { io.disconnect(); document.body.classList.remove('ap-in'); } }); } } // telefonda randevu bölümündeyken yüzen düğmeler CTA'yı örtmez
     // Salonlar — dört kapı: biri açılır, diğerleri dikey isimli şeritlere iner; ilerleme çizgisi dolunca sıradaki açılır
@@ -751,21 +737,28 @@
         const on = () => { if (!raf) raf = requestAnimationFrame(upd); }; addEventListener('scroll', on, { passive: true }); addEventListener('resize', on); upd();
         const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { sc.classList.add('in'); io.disconnect(); } }, { threshold: 0.2 }); io.observe(sc);
         rooms.push({ stop() { removeEventListener('scroll', on); removeEventListener('resize', on); io.disconnect(); } }); } }
-    // Atölye hizmetleri — masaüstünde satırın üstünde imleci izleyen görsel; telefonda ekranın ortasındaki satır açılır
-    { const sv = $('.sv3', V); if (sv) { const lis = $$('.sv3l li', sv), pk = $('.sv3peek', sv), ims = $$('[data-k]', pk), FINE = matchMedia('(hover:hover) and (pointer:fine)'), WIDE = matchMedia('(min-width:861px)');
-        let x = 0, y = 0, cx = 0, cy = 0, run = 0;
-        const loop = () => { const vx = x - cx; cx += vx * 0.14; cy += (y - cy) * 0.14; pk.style.transform = `translate(${cx}px,${cy}px) rotate(${Math.max(-9, Math.min(9, vx * 0.12))}deg)`; run = Math.abs(x - cx) + Math.abs(y - cy) > 0.3 ? requestAnimationFrame(loop) : 0; };
-        lis.forEach((l) => { l.addEventListener('mouseenter', (e) => { if (!FINE.matches || !WIDE.matches) return; if (!pk.classList.contains('on')) { cx = x = e.clientX; cy = y = e.clientY; } pk.classList.add('on'); ims.forEach((m) => m.classList.toggle('on', m.dataset.k === l.dataset.k)); }); });
-        $('.sv3l', sv).addEventListener('mouseleave', () => pk.classList.remove('on'));
-        sv.addEventListener('pointermove', (e) => { x = e.clientX; y = e.clientY; if (!run) run = requestAnimationFrame(loop); }, { passive: true });
-        const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting && !WIDE.matches) lis.forEach((l) => l.classList.toggle('act', l === e.target)); }), { rootMargin: '-42% 0px -42% 0px' }); lis.forEach((l) => io.observe(l));
-        const io2 = new IntersectionObserver(([e]) => { if (e.isIntersecting) { sv.classList.add('in'); io2.disconnect(); } }, { threshold: 0.15 }); io2.observe(sv);
-        rooms.push({ stop() { io.disconnect(); io2.disconnect(); cancelAnimationFrame(run); } }); } }
     // Özel randevu — davetiye: kart yatarak gelir, mühür basılır; masaüstünde imleçle hafif eğilir
     { const ap = $('.ap3', V), cd = $('.ap3card', ap || V); if (ap && cd) {
         const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { ap.classList.add('in'); io.disconnect(); } }, { threshold: 0.3 }); io.observe(ap);
         if (!RM && matchMedia('(hover:hover) and (pointer:fine)').matches) { ap.addEventListener('pointermove', (e) => { const r = ap.getBoundingClientRect(); const dx = (e.clientX - r.left) / r.width - 0.5, dy = (e.clientY - r.top) / r.height - 0.5; cd.style.setProperty('--rx', (-dy * 5).toFixed(2) + 'deg'); cd.style.setProperty('--ry', (dx * 6).toFixed(2) + 'deg'); ap.style.setProperty('--bx', (dx * -18).toFixed(1) + 'px'); ap.style.setProperty('--by', (dy * -12).toFixed(1) + 'px'); }, { passive: true }); ap.addEventListener('pointerleave', () => { cd.style.setProperty('--rx', '0deg'); cd.style.setProperty('--ry', '0deg'); ap.style.setProperty('--bx', '0px'); ap.style.setProperty('--by', '0px'); }); }
         rooms.push({ stop() { io.disconnect(); } }); } }
+    // Her manto elde kesilir — kaydırdıkça kelimeler sırayla koyulaşır, el dikişi çizgisi kendini çizer
+    { const mf = $('.mf', V); if (mf) { const ws = $$('.mfq span', mf); let raf = 0;
+        const upd = () => { raf = 0; const r = mf.getBoundingClientRect(), vh = innerHeight; const p = RM ? 1 : Math.max(0, Math.min(1, (vh * 0.85 - r.top) / (r.height * 0.75 + vh * 0.25))); mf.style.setProperty('--p', p.toFixed(4)); ws.forEach((w, i) => w.style.setProperty('--o', Math.max(0, Math.min(1, p * (ws.length + 2) - i)).toFixed(3))); };
+        const on = () => { if (!raf) raf = requestAnimationFrame(upd); }; addEventListener('scroll', on, { passive: true }); addEventListener('resize', on); upd();
+        rooms.push({ stop() { removeEventListener('scroll', on); removeEventListener('resize', on); } }); } }
+    // Bir manto nasıl doğar — dikey kaydırma yatay bir şeride dönüşür; bölümler yana akar
+    { const tl = $('.tl', V), tr = $('.tltrack', tl || V), bar = $('.tlbar i', tl || V); if (tl && tr) { let raf = 0, over = 0;
+        const size = () => { tl.classList.toggle('free', RM); if (RM) { tl.style.height = ''; return; } over = Math.max(0, tr.scrollWidth - tr.clientWidth); tl.style.height = `calc(100svh - var(--mh, 0px) + ${over}px)`; upd(); };
+        const upd = () => { raf = 0; if (RM) return; const r = tl.getBoundingClientRect(), mh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--mh')) || 0, tot = Math.max(1, r.height - (innerHeight - mh)); const p = Math.max(0, Math.min(1, (mh - r.top) / tot)); tr.style.transform = `translate3d(${(-p * over).toFixed(1)}px,0,0)`; if (bar) bar.style.transform = `scaleX(${p})`; tl.style.setProperty('--p', p.toFixed(4)); };
+        const on = () => { if (!raf) raf = requestAnimationFrame(upd); }; addEventListener('scroll', on, { passive: true }); addEventListener('resize', size); size(); $$('img', tr).forEach((m) => m.complete || m.addEventListener('load', size, { once: true }));
+        const io = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('on', e.isIntersecting)), { root: null, threshold: 0.55 }); $$('.tlc', tr).forEach((c) => io.observe(c));
+        rooms.push({ stop() { removeEventListener('scroll', on); removeEventListener('resize', size); io.disconnect(); } }); } }
+    // Atölye hizmetleri — kemerler: ekrana gelince alttan yükselir, altın kemer çizgisi çizilir; telefonda ortadaki kemer öne çıkar
+    { const ar = $('.ar', V); if (ar) { const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { ar.classList.add('in'); io.disconnect(); } }, { threshold: 0.2 }); io.observe(ar);
+        const row = $('.arr', ar), flow = () => { if (innerWidth > 860) return; const rr = row.getBoundingClientRect(), c = rr.left + rr.width / 2; $$('.arc', row).forEach((el) => { const r = el.getBoundingClientRect(); el.style.setProperty('--k', Math.min(1, Math.abs(r.left + r.width / 2 - c) / r.width).toFixed(3)); }); };
+        const h = () => requestAnimationFrame(flow); row.addEventListener('scroll', h, { passive: true }); flow();
+        rooms.push({ stop() { io.disconnect(); row.removeEventListener('scroll', h); } }); } }
     rooms.push(turntable(vit));
     if (window.VPFur && !occ()) rooms.push(VPFur.heroScene($('#vitrin'), { forest: false, density: MOB.matches ? 0.22 : 0.38 })); // sade: daha az süzülen tüy // özel gün açıksa yerini temanın süzülen parçaları alır // vitrinde süzülen tilki tüyleri
     // 2. hero: ekrana gelince tüylerden "VİZYON PELLE" yazılır, sonra yazı tilkiye dönüşür

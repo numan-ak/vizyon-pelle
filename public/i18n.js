@@ -812,3 +812,9 @@ window.VP_FAQ = {"tr": [{"k": "made", "shop": false, "q": "Parçalarınız nered
 (() => { const U = window.VP_UI; const add = (k, tr, en, hr, ro) => { U[k] = { tr, en, hr, ro }; };
   add('duoP', 'Kapalıçarşı’nın yanı başındaki atölyemizden, kapınıza kadar.', 'From our atelier beside the Grand Bazaar, to your door.', 'Iz našeg ateljea pokraj Velikog bazara, do vaših vrata.', 'Din atelierul nostru de lângă Marele Bazar, până la ușa dvs.');
 })();
+(() => { const U = window.VP_UI; const add = (k, tr, en, hr, ro) => { U[k] = { tr, en, hr, ro }; };
+  add('taleL1', 'Her post tüy yoğunluğu, rengi ve parlaklığına göre tek tek elde seçilir.', 'Every pelt is chosen by hand for density, colour and lustre.', 'Svako krzno ručno biramo prema gustoći, boji i sjaju.', 'Fiecare blană este aleasă manual după densitate, culoare și luciu.');
+  add('taleL2', 'Post ince şeritlere kesilir; bu teknik tüyün akışını bozmadan boy kazandırır.', 'The pelt is cut into fine strips, gaining length without breaking the flow of the fur.', 'Krzno se reže na tanke trake koje daju duljinu bez prekida toka dlake.', 'Blana este tăiată în fâșii fine, care câștigă lungime fără a rupe curgerea firului.');
+  add('taleL3', 'Şeritler milimetrik hesapla yeniden dizilir ve tek tek elde dikilir.', 'The strips are set out again to the millimetre and sewn one by one by hand.', 'Trake se slažu do milimetra i šivaju ručno, jedna po jedna.', 'Fâșiile sunt reașezate la milimetru și cusute de mână, una câte una.');
+  add('taleL4', 'Haftalar süren işçiliğin sonunda, yalnızca size ait bir parça.', 'After weeks of handwork, a piece that is yours alone.', 'Nakon tjedana ručnog rada, komad samo za vas.', 'După săptămâni de lucru manual, o piesă doar a dumneavoastră.');
+})();
