@@ -610,7 +610,7 @@
       <section class="fp featsec" aria-labelledby="fpH"><header class="fph"><div><p class="caps eb">${t('season')}</p><h2 id="fpH">${t('featured')}</h2></div>
         <div class="fpctl"><p class="fpno" aria-hidden="true"><b>01</b><span>/ ${String(featured.length).padStart(2, '0')}</span></p><div class="fparr"><button type="button" id="cPrev" aria-label="${esc(t('prev'))}">${arrowSvg('M15 5l-7 7 7 7')}</button><button type="button" id="cNext" aria-label="${esc(t('next'))}">${arrowSvg('M9 5l7 7-7 7')}</button></div><a class="ulink" href="${href('shop')}">${t('viewAll')}</a></div></header>
         <div class="fprail" id="car">${featured.map(cardHtml).join('')}</div>
-        <div class="fpbar" aria-hidden="true"><i></i></div><span class="fpcur" aria-hidden="true">${t('fpDrag')}</span></section>
+        <div class="fpbar" aria-hidden="true"><i></i></div></section>
       ${(() => { const sim = [1, 2, 3, 4].map((i) => edImg('step' + i) || [edImg('craft1'), edImg('craft2'), edImg('story'), edImg('appt')][i - 1]).map((f, i, arr) => f || arr.find(Boolean));
         return `<section class="tl" id="tale" aria-labelledby="taleH"><div class="tlst"><div class="tltrack">
           <div class="tlin"><p class="caps eb">${t('taleEb')}</p><h2 id="taleH">${t('taleH')}</h2><p class="tlhint" aria-hidden="true"><span>${t('scroll')}</span><i></i></p></div>
@@ -653,11 +653,12 @@
     $('#cNext').onclick = () => car.scrollBy({ left: step(), behavior: RM ? 'auto' : 'smooth' });
     // Seçili parçalar: ilerleme çizgisi, kaçıncı parça, masaüstünde fareyle sürükleme ve "Sürükleyin" imleci
     { const fp = $('.fp'), bar = $('.fpbar i', fp || V), no = $('.fpno b', fp || V), cur = $('.fpcur', fp || V); if (fp && car) { let raf = 0;
+        const fit = () => { car.style.setProperty('--rh', car.clientHeight + 'px'); }; fit(); addEventListener('resize', fit);
         const upd = () => { raf = 0; const max = Math.max(1, car.scrollWidth - car.clientWidth), r = car.clientWidth / car.scrollWidth; if (bar) { bar.style.width = (r * 100).toFixed(2) + '%'; bar.style.transform = `translateX(${((car.scrollLeft / max) * (1 / r - 1) * 100).toFixed(2)}%)`; } const x0 = car.getBoundingClientRect().left; let k = 0; [...car.children].forEach((c, i) => { if (c.getBoundingClientRect().left - x0 < 24) k = i; }); if (car.scrollLeft >= max - 4) k = car.children.length - 1; if (no) no.textContent = String(k + 1).padStart(2, '0'); };
         car.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(upd); }, { passive: true }); addEventListener('resize', upd); upd();
         if (matchMedia('(hover:hover) and (pointer:fine)').matches) { let sx = 0, sl = 0, down = false, moved = false;
           car.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' || e.button !== 0) return; down = true; moved = false; sx = e.clientX; sl = car.scrollLeft; });
-          addEventListener('pointermove', (e) => { if (cur && e.target.closest?.('.fprail')) { cur.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; cur.classList.add('on'); } else cur?.classList.remove('on'); if (!down) return; const dx = e.clientX - sx; if (Math.abs(dx) > 6) { moved = true; car.classList.add('drag'); } if (moved) car.scrollLeft = sl - dx; }, { passive: true });
+          addEventListener('pointermove', (e) => { if (!down) return; const dx = e.clientX - sx; if (Math.abs(dx) > 6) { moved = true; car.classList.add('drag'); } if (moved) car.scrollLeft = sl - dx; }, { passive: true });
           addEventListener('pointerup', () => { if (!down) return; down = false; car.classList.remove('drag'); });
           car.addEventListener('click', (e) => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
           car.addEventListener('dragstart', (e) => e.preventDefault()); }
@@ -2213,18 +2214,27 @@
     title(t('storyH'));
     const st = S().store, D = S().decor || {}, ed = D.ed || {}, wa = (txt) => `https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}?text=${encodeURIComponent(txt)}`;
     const small = (f) => String(f).replace(/\.(webp|jpg|png)$/, '-s.$1');
+    const pic = (f, sz, lazy = true) => f ? `<img src="/uploads/${esc(small(f))}" srcset="/uploads/${esc(small(f))} 640w, /uploads/${esc(f)} 1800w" sizes="${sz}" alt="" ${lazy ? 'loading="lazy" ' : ''}decoding="async">` : '';
     const SV = [['appt', t('apptH'), ed.appt || ed.svc1], ['s1', t('s1t'), ed.svc1 || ed.step2], ['s2', t('s2t'), ed.svc2 || ed.craft2], ['s3', t('s3t'), ed.svc3 || ed.step3]];
-    V.innerHTML = `${textHero(t('service'), t('storyH'), (D.page || {}).services || ed.svc1 || (D.page || {}).visit)}
-      <div class="sx"><p class="sxlead">${t('svcLead')}</p><nav class="sxnav" aria-label="${esc(t('storyH'))}">${SV.map(([k, h], i) => `<a href="#${k}"><span>0${i + 1}</span>${esc(h)}</a>`).join('')}</nav>
-      ${SV.map(([k, h, f], i) => `<section class="sxc${i % 2 ? ' rev' : ''}" id="${k}" aria-labelledby="sx${k}"><figure class="sxf">${f ? `<img src="/uploads/${esc(small(f))}" srcset="/uploads/${esc(small(f))} 640w, /uploads/${esc(f)} 1800w" sizes="(max-width: 860px) 90vw, 42vw" alt="" loading="${i ? 'lazy' : 'eager'}" decoding="async">` : ''}</figure>
-        <div class="sxt"><p class="caps"><span>0${i + 1}</span> ${t('service')}</p><h2 id="sx${k}">${esc(h)}</h2><p class="sxp">${t('svcL_' + k)}</p><ul>${[1, 2, 3].map((b) => `<li>${t('svcB_' + k + '_' + b)}</li>`).join('')}</ul>
-          <div class="sxcta"><a class="btn" href="${wa(t('svcMsg', { s: h }))}" target="_blank" rel="noopener">${waIcon}<span>${t('waAsk')}</span></a>${k === 'appt' ? `<a class="ulink" href="${href('visit')}">${t('visitH')}</a>` : ''}</div></div></section>`).join('')}
-      <section class="sxhow" aria-labelledby="sxhH"><p class="caps eb">${t('service')}</p><h2 id="sxhH">${t('svcHow')}</h2><ol>${[1, 2, 3].map((i) => `<li><b>0${i}</b><strong>${t('a2s' + i + 't')}</strong><span>${t('a2s' + i + 'p')}</span></li>`).join('')}</ol></section></div>
+    V.innerHTML = `<section class="sxh" aria-labelledby="sxH"><div class="sxht"><p class="caps eb">${t('service')} · Vizyon Pelle</p><h1 id="sxH">${t('storyH')}</h1><p class="sxlead">${t('svcLead')}</p>
+        <ol class="sxidx">${SV.map(([k, h], i) => `<li><a href="#${k}"><span class="n">0${i + 1}</span><span class="h">${esc(h)}</span>${arrowSvg('M5 12h14M13 6l6 6-6 6')}</a></li>`).join('')}</ol></div>
+        <figure class="sxhf">${pic((D.page || {}).services || ed.svc1 || ed.appt, '(max-width: 860px) 90vw, 40vw', false)}<span class="sxhs" aria-hidden="true"><b>VP</b></span></figure></section>
+      <div class="sxstack">${SV.map(([k, h, f], i) => `<section class="sxc" id="${k}" style="--i:${i}" aria-labelledby="sx${k}"><div class="sxci"><figure class="sxf">${pic(f, '(max-width: 860px) 90vw, 46vw')}<span class="sxbig" aria-hidden="true">0${i + 1}</span></figure>
+        <div class="sxt"><p class="caps"><span>0${i + 1} / 04</span> ${t('service')}</p><h2 id="sx${k}">${esc(h)}</h2><p class="sxp">${t('svcL_' + k)}</p><ul>${[1, 2, 3].map((b) => `<li>${t('svcB_' + k + '_' + b)}</li>`).join('')}</ul>
+          <div class="sxcta"><a class="btn" href="${wa(t('svcMsg', { s: h }))}" target="_blank" rel="noopener">${waIcon}<span>${t('waAsk')}</span></a>${k === 'appt' ? `<a class="ulink" href="${href('visit')}">${t('visitH')}</a>` : ''}</div></div></div></section>`).join('')}</div>
+      <section class="sxhow" aria-labelledby="sxhH"><p class="caps eb">${t('service')}</p><h2 id="sxhH">${t('svcHow')}</h2><ol>${[1, 2, 3].map((i) => `<li><b>0${i}</b><strong>${t('a2s' + i + 't')}</strong><span>${t('a2s' + i + 'p')}</span></li>`).join('')}</ol></section>
       <section class="sxend"><p class="caps eb">Vizyon Pelle · ${t('istanbulCity')}</p><h2>${t('svcEnd')}</h2><a class="btn light" href="${wa(t('svcMsg', { s: t('storyH') }))}" target="_blank" rel="noopener">${waIcon}<span>WhatsApp</span></a></section>`;
-    if (location.hash) requestAnimationFrame(() => $(location.hash)?.scrollIntoView({ block: 'start' }));
-    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -12% 0px' }); $$('.sxc, .sxhow').forEach((x) => io.observe(x));
-    return () => io.disconnect();
+    // dizin bağlantıları: ilgili bölüme yumuşak kaydırma
+    $('.sxidx').addEventListener('click', (e) => { const a = e.target.closest('a[href^="#"]'); if (!a) return; e.preventDefault(); const el = $(a.getAttribute('href')); if (el) { scrollTo({ top: el.getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--mh')) || 0), behavior: RM ? 'auto' : 'smooth' }); history.replaceState(null, '', a.getAttribute('href')); } });
+    if (location.hash) requestAnimationFrame(() => { const el = $(location.hash); if (el) scrollTo(0, el.getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--mh')) || 0)); });
+    // üst üste binen kartlar: alttan gelen kart üstüne binerken öndeki hafifçe küçülür ve kararır
+    const cards = $$('.sxc'); let raf = 0;
+    const upd = () => { raf = 0; const wide = innerWidth > 860, vh = innerHeight; cards.forEach((c, i) => { const nx = cards[i + 1]; let k = 0; if (wide && nx && !RM) { const r = nx.getBoundingClientRect(); k = Math.max(0, Math.min(1, 1 - (r.top / vh))); } c.style.setProperty('--k', k.toFixed(3)); }); };
+    const onS = () => { if (!raf) raf = requestAnimationFrame(upd); }; addEventListener('scroll', onS, { passive: true }); upd();
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.2 }); $$('.sxc, .sxhow, .sxh').forEach((x) => io.observe(x));
+    return () => { io.disconnect(); removeEventListener('scroll', onS); };
   }
+
 
   /* ---------- legal pages ---------- */
   function legal(page) {

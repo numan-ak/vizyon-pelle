@@ -4740,3 +4740,103 @@ footer.lxf.ftv .lxfc:nth-child(4) .lxfh,footer.lxf.ftv .lxfc:nth-child(4) .lxfh:
 .lgs{scroll-margin-top:calc(var(--mh,0px) + 24px)}
 .sxnav a{flex:none}
 .fqnone .btn{gap:10px}.fqnone .btn svg{width:18px;height:18px}
+/* v116 · MENÜ başlıkları yeniden büyük: genişlik ve yüksekliğe göre, kısa ekranda da iri */
+@media(min-width:861px){#menuPanel .mnav a{font-size:clamp(44px,min(6vw,13vh),92px)!important;line-height:1.08!important}}
+/* v116 · Seçili parçalar: imleç dairesi yok, normal tutma imleci */
+.fpcur{display:none!important}
+@media(hover:hover) and (pointer:fine){.fprail{cursor:grab}.fprail.drag{cursor:grabbing}}
+.fp{--fh:clamp(420px,calc(100svh - var(--mh,0px)),1000px);min-height:0;gap:clamp(12px,2.4vh,28px);padding:clamp(18px,4vh,56px) 0 clamp(16px,3vh,40px)}
+.fp .fprail>.card{width:calc((var(--fh) - 250px) * .8)}
+.fp .fprail>.card:first-child{width:calc((var(--fh) - 250px) * 1.6)}
+.fph h2{font-size:clamp(36px,min(5vw,8vh),78px)}
+@media(max-width:860px){.fp .fprail>.card{width:66vw}.fp .fprail>.card:first-child{width:88vw}}
+/* v116 · Bir manto nasıl doğar: görsel sahnenin neredeyse tamamı, metin yanında */
+@media(min-width:861px){
+  .tl{--th:calc(100svh - var(--mh,0px) - 110px)}
+  .tlc{display:grid!important;grid-template-columns:auto minmax(220px,300px);align-items:end;column-gap:clamp(20px,2.4vw,36px)}
+  .tlf{height:var(--th);width:calc(var(--th) * .8)}
+  .tltx{max-width:none;padding:0 0 6px}
+  .tlc:nth-of-type(even) .tlf,.tlc:nth-of-type(even) .tltx{translate:none}
+  .tlnum{top:-.2em;left:auto;right:-.05em;font-size:clamp(120px,24vh,240px)}
+  .tltx h3{font-size:clamp(30px,min(3vw,6vh),48px)}
+  .tlin h2{font-size:clamp(48px,min(6.4vw,12vh),112px)}
+}
+/* v116 · Atölye hizmetleri: gerçekten tek ekran — kemer yüksekliği ekrandan, başlıklar tek satır */
+.ar{--ah:clamp(150px,calc(100svh - var(--mh,0px) - 300px),560px);min-height:0;height:calc(100svh - var(--mh,0px));padding:clamp(16px,3.4vh,48px) max(4vw,20px)}
+.arc{width:min(30vw,400px)!important}
+.arf{height:var(--ah);width:calc(var(--ah) * .714);aspect-ratio:auto;margin:0 auto}
+.arh{margin-bottom:clamp(14px,3vh,40px)}
+.art{padding-top:clamp(24px,4vh,36px);gap:6px}
+.art h3{white-space:nowrap}
+.arp{display:block}
+@media(max-height:820px) and (min-width:861px){.arp{display:none}}
+@media(max-width:860px){
+  .ar{--ah:clamp(200px,calc(100svh - var(--mh,56px) - 330px),540px);height:calc(100svh - var(--mh,56px));padding:22px 0 16px}
+  .arc{flex:0 0 min(80vw,calc(var(--ah) * .714 + 40px))!important;width:auto!important}
+  .art h3{white-space:normal}
+  .arp{display:none}
+}
+/* v116 · Özel randevu: tek ekran, kısa ekranda adım açıklamaları ve adres gizlenir */
+.ap3{min-height:0!important;height:calc(100svh - var(--mh,0px))}
+@media(max-height:820px) and (min-width:861px){
+  .ap3s li span,.ap3addr{display:none}
+  .ap3card{padding:clamp(40px,7vh,56px) 40px clamp(18px,3vh,28px)}
+  .ap3card h2{font-size:clamp(34px,7vh,56px)}
+  .ap3s{margin:clamp(12px,2.4vh,24px) 0}
+  .ap3p{font-size:14px}
+  .ap3seal{width:70px;height:70px}.ap3seal b{font-size:22px}
+}
+@media(max-width:860px){.ap3{height:calc(100svh - var(--mh,56px))}}
+@media(max-height:740px) and (max-width:860px){.ap3s li span,.ap3addr{display:none}}
+/* v116 · Malzemelerimiz kısa ekranda da sığar */
+@media(max-height:820px) and (min-width:861px){.mtll .t b{font-size:clamp(32px,7vh,60px)}.mtll a{padding:8px 0}.mtlh h2{font-size:clamp(34px,7vh,60px);margin:6px 0 6px}.mtlh{padding-bottom:12px}.mtll .dp{margin-top:6px;font-size:14px}}
+/* v116 · HİZMETLER sayfası — tek ekran açılış (dizin + kemer) ve üst üste binen tam ekran bölümler */
+.sxh{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(30px,6vw,110px);align-items:center;height:calc(100svh - var(--mh,0px));min-height:520px;max-height:1000px;box-sizing:border-box;padding:clamp(24px,5vh,64px) max(5vw,22px);max-width:1440px;margin:0 auto}
+.sxht .eb{margin:0;color:var(--acc)}
+.sxh h1{margin:14px 0 16px;font-size:clamp(52px,min(7vw,12vh),120px);line-height:.95}
+.sxh .sxlead{margin:0;text-align:left;max-width:42ch;font:400 clamp(16px,min(1.4vw,2.6vh),20px)/1.6 var(--sans);color:var(--mute)}
+.sxidx{list-style:none;margin:clamp(20px,4vh,44px) 0 0;padding:0;border-top:1px solid var(--ink)}
+.sxidx li{border-bottom:1px solid var(--line)}
+.sxidx a{display:grid;grid-template-columns:44px minmax(0,1fr) 22px;align-items:center;gap:12px;padding:clamp(10px,2vh,18px) 0;color:var(--ink);text-decoration:none}
+.sxidx .n{font:500 11px/1 var(--sans);letter-spacing:.18em;color:var(--acc)}
+.sxidx .h{font:400 clamp(22px,min(2.2vw,4.4vh),34px)/1.1 var(--serif);transition:translate .5s cubic-bezier(.19,1,.22,1)}
+.sxidx svg{width:20px;height:20px;transition:translate .5s cubic-bezier(.19,1,.22,1)}
+@media(hover:hover){.sxidx a:hover .h{translate:10px 0}.sxidx a:hover svg{translate:4px 0}}
+.sxhf{position:relative;margin:0;justify-self:center;height:calc(100svh - var(--mh,0px) - 2 * clamp(24px,5vh,64px));max-height:860px;aspect-ratio:3/4;border-radius:999px 999px 0 0;overflow:hidden;background:#1a130f}
+.sxhf img{width:100%;height:100%;object-fit:cover;display:block;scale:1.1;transition:scale 2.4s cubic-bezier(.19,1,.22,1)}
+.sxh.in .sxhf img{scale:1}
+.sxhs{position:absolute;left:50%;bottom:28px;translate:-50% 0;width:74px;height:74px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 34% 30%,#a8463c,#6e2420 58%,#4a1512);box-shadow:inset 0 -6px 12px rgba(0,0,0,.35),0 10px 22px rgba(0,0,0,.4)}
+.sxhs b{font:400 22px/1 var(--serif);color:#f2c9b8;letter-spacing:.06em}
+.sxht>*{opacity:0;translate:0 18px;transition:opacity 1s,translate 1.2s cubic-bezier(.19,1,.22,1)}
+.sxht>:nth-child(2){transition-delay:.1s}.sxht>:nth-child(3){transition-delay:.2s}.sxht>:nth-child(4){transition-delay:.3s}
+.sxh.in .sxht>*{opacity:1;translate:0 0}
+.sxstack{position:relative}
+.sxc{position:sticky;top:var(--mh,0px);height:calc(100svh - var(--mh,0px));min-height:520px;padding:0;scroll-margin-top:var(--mh,0px);display:block;background:var(--bg);border-top:1px solid var(--line);z-index:calc(1 + var(--i));overflow:hidden}
+.sxci{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);height:100%;transform-origin:50% 0;scale:calc(1 - var(--k,0) * .06);opacity:calc(1 - var(--k,0) * .5);will-change:scale}
+.sxc:nth-child(even) .sxf{order:2}
+.sxf{position:relative;margin:0;height:100%;max-height:none;aspect-ratio:auto;border-radius:0;clip-path:none;overflow:hidden;background:#1a130f}
+.sxf img{width:100%;height:100%;object-fit:cover;display:block;scale:1.08;transition:scale 2.2s cubic-bezier(.19,1,.22,1)}
+.sxc.in .sxf img{scale:1}
+.sxbig{position:absolute;left:24px;bottom:-.18em;font:400 clamp(120px,26vh,280px)/1 var(--serif);color:transparent;-webkit-text-stroke:1px rgba(246,241,234,.75);pointer-events:none}
+.sxc .sxt{display:flex;flex-direction:column;justify-content:center;padding:clamp(24px,5vh,64px) clamp(28px,6vw,110px)}
+.sxc .sxt h2{font-size:clamp(40px,min(4.8vw,9vh),80px);margin:12px 0 14px}
+.sxc .sxp{font-size:clamp(14.5px,min(1.2vw,2.4vh),17px)}
+.sxc .sxt ul{margin:clamp(14px,3vh,30px) 0 clamp(16px,3.4vh,34px)}
+.sxc .sxt li{padding:clamp(9px,1.6vh,14px) 0 clamp(9px,1.6vh,14px) 30px}
+.sxnav{display:none!important}
+@media(max-width:860px){
+  .sxh{grid-template-columns:1fr;height:auto;min-height:0;max-height:none;padding:28px 20px 40px;gap:26px}
+  .sxh h1{font-size:52px}
+  .sxhf{order:-1;height:56svh;width:auto;max-width:100%}
+  .sxc{position:relative;top:auto;height:auto;min-height:0}
+  .sxci{grid-template-columns:1fr;scale:1;opacity:1}
+  .sxc:nth-child(even) .sxf{order:0}
+  .sxf{height:52svh}
+  .sxc .sxt{padding:28px 20px 44px}
+  .sxc .sxt h2{font-size:38px}
+}
+@media(min-width:861px){.arf{width:calc(var(--ah) * .86)}}
+@media(min-width:861px){.fp .fprail>.card{width:calc((var(--rh,420px) - 84px) * .8)}.fp .fprail>.card:first-child{width:calc((var(--rh,420px) - 84px) * 1.6)}}
+@media(min-width:861px){.fp .fprail>.card{width:calc((var(--rh,420px) - 98px) * .8)}.fp .fprail>.card:first-child{width:calc((var(--rh,420px) - 98px) * 1.6)}}
+.sxc .sxf,.sxc.in .sxf{clip-path:none;border-radius:0;width:100%;max-height:none}
+@media(max-width:860px){.sxc .sxf,.sxc.in .sxf{height:50svh}}
