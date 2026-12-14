@@ -102,6 +102,7 @@
     else if (rest === 'shop') cleanup = shop();
     else if (rest === 'visit') cleanup = visit();
     else if (rest === 'faq') cleanup = faq();
+    else if (rest === 'services') cleanup = services();
     else if (rest === 'favorites') cleanup = favoritesPage();
     else if (rest === 'account') { cleanup = accountPage(); accFavStrip(); }
     else if ((m = rest.match(/^p\/([a-z0-9-]+)$/))) cleanup = product(m[1]);
@@ -191,7 +192,7 @@
     $('#toTop').setAttribute('aria-label', t('toTop')); $('#toTop .ftip').textContent = t('toTop');
     $('#menuNav').innerHTML = navLinks(rest);
     const st = S().store;
-    $('#menuService').innerHTML = `<a href="${href('visit')}">${t('visitH')}</a><a href="${href('faq')}">${t('faqH')}</a><a href="https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">${t('apptH')}</a>${SHOW() ? '' : `<a href="${href('legal/shipping')}">${t('l_shipping')}</a><a href="${href('legal/withdrawal')}">${t('l_withdrawal')}</a><a href="${href('withdraw')}">${t('withdrawBtn')}</a>`}<a href="mailto:${esc(st.email)}">${esc(st.email)}</a>`;
+    $('#menuService').innerHTML = `<a href="${href('visit')}">${t('visitH')}</a><a href="${href('faq')}">${t('faqH')}</a><a href="${href('services')}">${t('storyH')}</a><a href="${href('services')}#appt">${t('apptH')}</a>${SHOW() ? '' : `<a href="${href('legal/shipping')}">${t('l_shipping')}</a><a href="${href('legal/withdrawal')}">${t('l_withdrawal')}</a><a href="${href('withdraw')}">${t('withdrawBtn')}</a>`}<a href="mailto:${esc(st.email)}">${esc(st.email)}</a>`;
     $('#menuService').insertAdjacentHTML('afterbegin', `<a href="${href('favorites')}" class="mfav">${t('favH')}</a><a href="${href('account')}">${ME ? t('accH') : `${t('accLogin')} · ${t('accRegister')}`}</a>`);
     favPaint();
     $('#menuPanel').setAttribute('aria-label', t('menu'));
@@ -203,7 +204,7 @@
       $('#lxfHelp')?.remove();
       $('#lxfCols').insertAdjacentHTML('beforebegin', `<div class="lxfhelp" id="lxfHelp"><p class="lxfhq">${t('fHelpQ')}</p><div class="lxfhb"><a class="btn light" href="${waU}"${ext}>${IC.wa}<span>WhatsApp</span></a><a class="btn ghost inv" href="tel:${esc(st.whatsapp.replace(/[^\d+]/g, ''))}">${IC.tel}<span>${t('fCall')}</span></a></div><div class="lxfsoc">${st.instagram ? `<a href="https://instagram.com/${esc(st.instagram)}"${ext} aria-label="Instagram">${IC.ig}</a>` : ''}<a href="${waU}"${ext} aria-label="WhatsApp">${IC.wa}</a>${st.email ? `<a href="mailto:${esc(st.email)}" aria-label="E-posta">${IC.em}</a>` : ''}</div></div>`);
       $('#lxfCols').innerHTML = col(t('fHelp'), [`<a href="${href('faq')}">${t('faqH')}</a>`, `<a href="${href('visit')}">${t('visitH')}</a>`, `<a href="${waU}"${ext}>WhatsApp · ${esc(st.phone)}</a>`, st.email ? `<a href="mailto:${esc(st.email)}">${esc(st.email)}</a>` : '', SHOW() ? '' : `<a href="${href('legal/shipping')}">${t('l_shipping')}</a><a href="${href('withdraw')}">${t('withdrawBtn')}</a>`])
-        + col(t('fServices'), [`<a href="${waU}"${ext}>${t('apptH')}</a>`, `<a href="${waU}"${ext}>${t('s1t')}</a>`, `<a href="${waU}"${ext}>${t('s2t')}</a>`, `<a href="${waU}"${ext}>${t('s3t')}</a>`])
+        + col(t('fServices'), [`<a href="${href('services')}">${t('svcAll')}</a>`, `<a href="${href('services')}#appt">${t('apptH')}</a>`, `<a href="${href('services')}#s1">${t('s1t')}</a>`, `<a href="${href('services')}#s2">${t('s2t')}</a>`, `<a href="${href('services')}#s3">${t('s3t')}</a>`])
         + col(t('fColl'), [`<a href="${href('shop')}">${t('shopAll')}</a>`, ...SALON_IDS.map((id) => `<a href="${href('salon/' + id)}">${esc(salonName(id))}</a>`)])
         + `<details class="lxfc"${wide ? ' open' : ''}><summary class="caps lxfh">${t('fBoutique')}</summary><p class="lxfaddr">${esc(st.address)}</p><p class="lxfaddr">${hoursHtml(st)}</p><nav><a href="${mapsUrl(st.address)}"${ext}>${t('directions')}</a>${st.instagram ? `<a href="https://instagram.com/${esc(st.instagram)}"${ext}>Instagram · @${esc(st.instagram)}</a>` : ''}</nav></details>`;
       $('#fLoc').innerHTML = `<span class="lgflag" aria-hidden="true">${FLAG[lang] || ''}</span><span>${esc(LG[lang]?.name || lang.toUpperCase())} · ${esc(cur)}</span>`;
@@ -606,8 +607,10 @@
       <section class="tilesec sl4" id="salonlar" aria-labelledby="slH"><h2 id="slH" class="vh">${t('salonsH')}</h2><div class="sl4r">${SALON_IDS.map((id, i) => { const soon = !salonList(id).length; return `<a class="sl4p${i ? '' : ' on'}${soon ? ' soon' : ''}" style="--i:${i}" data-k="${i}" data-salon="${id}" href="${href('salon/' + id)}"><span class="sl4f">${media(salonRep[id])}</span><span class="sl4n" aria-hidden="true">0${i + 1}</span><span class="sl4v" aria-hidden="true">${esc(salonName(id))}</span><span class="sl4c"><span class="sl4no" aria-hidden="true">0${i + 1} <i></i> 0${SALON_IDS.length}</span><h3>${esc(salonName(id))}</h3><p>${esc(salonNote(id))}</p><span class="ulink">${soon ? t('soonEb') : t('shopNow')}</span></span><i class="sl4bar" aria-hidden="true"></i></a>`; }).join('')}</div><span class="sl4cur" aria-hidden="true"></span></section>
       ${oc && occPicks.length ? `<section class="band occsec" aria-labelledby="ocH"><div class="wrap"><div class="shead"><div><p class="caps eb"><span class="occico" aria-hidden="true">${ORN[oc.id](ORNC[oc.id][1])}</span>${t('occName_' + oc.id)}</p><h2 id="ocH">${t('occStrip_' + oc.id)}</h2><p class="muted" style="margin:6px 0 0">${t('occStripP')}</p></div><div class="row" style="display:flex;gap:24px;align-items:center"><div class="arrows"><button type="button" id="oPrev" aria-label="${esc(t('prev'))}">${arrowSvg('M15 5l-7 7 7 7')}</button><button type="button" id="oNext" aria-label="${esc(t('next'))}">${arrowSvg('M9 5l7 7-7 7')}</button></div></div></div>
         <div class="carousel" id="ocar">${occPicks.map(cardHtml).join('')}</div></div></section>` : ''}
-      <section class="band featsec"><div class="wrap"><div class="shead"><div><p class="caps eb">${t('season')}</p><h2>${t('featured')}</h2></div><div class="row" style="display:flex;gap:24px;align-items:center"><a class="ulink" href="${href('shop')}">${t('viewAll')}</a><div class="arrows"><button type="button" id="cPrev" aria-label="${esc(t('prev'))}">${arrowSvg('M15 5l-7 7 7 7')}</button><button type="button" id="cNext" aria-label="${esc(t('next'))}">${arrowSvg('M9 5l7 7-7 7')}</button></div></div></div>
-        <div class="carousel" id="car">${featured.map(cardHtml).join('')}</div></div></section>
+      <section class="fp featsec" aria-labelledby="fpH"><header class="fph"><div><p class="caps eb">${t('season')}</p><h2 id="fpH">${t('featured')}</h2></div>
+        <div class="fpctl"><p class="fpno" aria-hidden="true"><b>01</b><span>/ ${String(featured.length).padStart(2, '0')}</span></p><div class="fparr"><button type="button" id="cPrev" aria-label="${esc(t('prev'))}">${arrowSvg('M15 5l-7 7 7 7')}</button><button type="button" id="cNext" aria-label="${esc(t('next'))}">${arrowSvg('M9 5l7 7-7 7')}</button></div><a class="ulink" href="${href('shop')}">${t('viewAll')}</a></div></header>
+        <div class="fprail" id="car">${featured.map(cardHtml).join('')}</div>
+        <div class="fpbar" aria-hidden="true"><i></i></div><span class="fpcur" aria-hidden="true">${t('fpDrag')}</span></section>
       ${(() => { const sim = [1, 2, 3, 4].map((i) => edImg('step' + i) || [edImg('craft1'), edImg('craft2'), edImg('story'), edImg('appt')][i - 1]).map((f, i, arr) => f || arr.find(Boolean));
         return `<section class="tl" id="tale" aria-labelledby="taleH"><div class="tlst"><div class="tltrack">
           <div class="tlin"><p class="caps eb">${t('taleEb')}</p><h2 id="taleH">${t('taleH')}</h2><p class="tlhint" aria-hidden="true"><span>${t('scroll')}</span><i></i></p></div>
@@ -645,9 +648,20 @@
       </section>
       `;
     const ocar = $('#ocar'); if (ocar) { const os = () => ocar.clientWidth * 0.8; $('#oPrev').onclick = () => ocar.scrollBy({ left: -os(), behavior: 'smooth' }); $('#oNext').onclick = () => ocar.scrollBy({ left: os(), behavior: 'smooth' }); }
-    const car = $('#car'), step = () => car.clientWidth * 0.8;
-    $('#cPrev').onclick = () => car.scrollBy({ left: -step(), behavior: 'smooth' });
-    $('#cNext').onclick = () => car.scrollBy({ left: step(), behavior: 'smooth' });
+    const car = $('#car'), step = () => { const c = car.children[1] || car.children[0]; return c ? c.getBoundingClientRect().width + 18 : car.clientWidth * 0.8; };
+    $('#cPrev').onclick = () => car.scrollBy({ left: -step(), behavior: RM ? 'auto' : 'smooth' });
+    $('#cNext').onclick = () => car.scrollBy({ left: step(), behavior: RM ? 'auto' : 'smooth' });
+    // Seçili parçalar: ilerleme çizgisi, kaçıncı parça, masaüstünde fareyle sürükleme ve "Sürükleyin" imleci
+    { const fp = $('.fp'), bar = $('.fpbar i', fp || V), no = $('.fpno b', fp || V), cur = $('.fpcur', fp || V); if (fp && car) { let raf = 0;
+        const upd = () => { raf = 0; const max = Math.max(1, car.scrollWidth - car.clientWidth), r = car.clientWidth / car.scrollWidth; if (bar) { bar.style.width = (r * 100).toFixed(2) + '%'; bar.style.transform = `translateX(${((car.scrollLeft / max) * (1 / r - 1) * 100).toFixed(2)}%)`; } const x0 = car.getBoundingClientRect().left; let k = 0; [...car.children].forEach((c, i) => { if (c.getBoundingClientRect().left - x0 < 24) k = i; }); if (car.scrollLeft >= max - 4) k = car.children.length - 1; if (no) no.textContent = String(k + 1).padStart(2, '0'); };
+        car.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(upd); }, { passive: true }); addEventListener('resize', upd); upd();
+        if (matchMedia('(hover:hover) and (pointer:fine)').matches) { let sx = 0, sl = 0, down = false, moved = false;
+          car.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' || e.button !== 0) return; down = true; moved = false; sx = e.clientX; sl = car.scrollLeft; });
+          addEventListener('pointermove', (e) => { if (cur && e.target.closest?.('.fprail')) { cur.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; cur.classList.add('on'); } else cur?.classList.remove('on'); if (!down) return; const dx = e.clientX - sx; if (Math.abs(dx) > 6) { moved = true; car.classList.add('drag'); } if (moved) car.scrollLeft = sl - dx; }, { passive: true });
+          addEventListener('pointerup', () => { if (!down) return; down = false; car.classList.remove('drag'); });
+          car.addEventListener('click', (e) => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+          car.addEventListener('dragstart', (e) => e.preventDefault()); }
+      } }
     // showroom ekrana yaklaşınca kurulur (ilk açılışı yavaşlatmaz)
     // oklar salonun sonuna gelince bir sonraki salona geçer (sekmeler de güncellenir)
     // mobil atölye altı: kaçıncı parça (çizgi dolar) ve bu salonun tümüne bağlantı
@@ -702,6 +716,7 @@
           $('.sl4bar', p).addEventListener('animationend', () => { if (!r.classList.contains('hold')) set((j + 1) % ps.length); });
           p.addEventListener('mouseenter', () => { if (FINE.matches && WIDE.matches) { hold(true); set(j); if (cur) cur.textContent = $('.ulink', p).textContent; } });
           p.addEventListener('click', (e) => { if (!p.classList.contains('on')) { e.preventDefault(); r.classList.add('touched'); hold(true); set(j); } });
+          p.addEventListener('focus', () => { hold(true); set(j); });
         });
         r.addEventListener('mouseleave', () => { if (!r.classList.contains('touched')) hold(false); cur?.classList.remove('on'); });
         if (cur && FINE.matches) { r.addEventListener('pointermove', (e) => { cur.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; cur.classList.add('on'); }, { passive: true }); }
@@ -716,6 +731,7 @@
           const fromRow = () => { const a = stg.getBoundingClientRect(), b = l.getBoundingClientRect(); const wide = a.right < b.left; return wide ? ['100%', Math.max(0, Math.min(100, ((b.top + b.height / 2 - a.top) / a.height) * 100)) + '%'] : ['50%', '100%']; };
           l.addEventListener('mouseenter', () => { if (FINE.matches) { user = true; go(j, ...fromRow()); } });
           $('a', l).addEventListener('click', (e) => { if (j !== k) { e.preventDefault(); user = true; go(j, ...fromRow()); } });
+          $('a', l).addEventListener('focus', () => { user = true; go(j, ...fromRow()); });
         });
         const auto = setInterval(() => { if (vis && !user && !document.hidden && !RM) go((k + 1) % its.length, (20 + Math.random() * 60) + '%', (20 + Math.random() * 60) + '%'); }, 5200);
         const io = new IntersectionObserver(([e]) => { vis = e.isIntersecting; if (vis) sec.classList.add('in'); }, { threshold: 0.2 }); io.observe(sec);
@@ -1045,7 +1061,14 @@
     $$('.mapwrap svg').forEach((svg) => { if (svg.getAttribute('viewBox') !== '0 0 1400 800') svg.setAttribute('viewBox', '0 0 1400 800'); });
   }
   let fitT = 0; addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(fitMap, 150); });
-  function visit() { title(t('visitH')); const vb = (S().decor?.page || {}).visit; V.innerHTML = (vb ? `<div class="pban vban" style="--pb:url('/uploads/${esc(vb)}')" aria-hidden="true"></div>` : '') + visitHtml(true); fitMap(); bindMap(); return null; }
+  function visit() { title(t('visitH')); const vb = (S().decor?.page || {}).visit, st = S().store;
+    V.innerHTML = (vb ? `<div class="pban vban" style="--pb:url('/uploads/${esc(vb)}')" aria-hidden="true"></div>` : '') + `<div class="vstat"><p class="vlive" id="vLive"><i></i><span></span></p><p class="vaddr">${esc(st.address)}</p><div class="vq"><a class="btn" href="${mapsUrl(st.address)}" target="_blank" rel="noopener">${t('directions')}</a><a class="btn ghost" href="https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">${waIcon}<span>WhatsApp</span></a><a class="btn ghost" href="tel:${esc(st.whatsapp.replace(/[^\d+]/g, ''))}">${t('fCall')}</a></div></div>` + visitHtml(true);
+    // şu an açık mı: İstanbul saatine göre, haftaiçi / haftasonu saatleri
+    const live = () => { const el = $('#vLive'); if (!el) return; const h = st.hours || {}, parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map((x) => [x.type, x.value])); const we = ['Sat', 'Sun'].includes(parts.weekday), span = (we ? h.we : h.wk) || ''; const m = span.match(/(\d{1,2}):(\d{2})\D+(\d{1,2}):(\d{2})/); const now = +parts.hour * 60 + +parts.minute;
+      let open = false, txt = t('hClosed'); if (m) { const a = +m[1] * 60 + +m[2], b = +m[3] * 60 + +m[4]; open = now >= a && now < b; txt = open ? `${t('vOpen')} · ${t('vCloses', { t: `${m[3]}:${m[4]}` })}` : `${t('vClosed')}${now < a ? ' · ' + t('vOpens', { t: `${m[1]}:${m[2]}` }) : ''}`; } else txt = t('vClosed');
+      el.classList.toggle('open', open); $('span', el).textContent = txt; };
+    live(); const tm = setInterval(live, 60000);
+    fitMap(); bindMap(); return () => clearInterval(tm); }
 
   /* ---------- salon page ---------- */
   function salonPage(sid) {
@@ -2175,12 +2198,34 @@
     title(t('faqH'));
     const st = S().store, list = (window.VP_FAQ?.[lang] || window.VP_FAQ?.en || []).filter((x) => !x.shop || !SHOW());
     const fill = (x) => esc(x).replace('{days}', esc(days()));
-    const D = S().decor || {};
-    V.innerHTML = `${textHero(t('service'), t('faqH'), (D.page || {}).faq || (D.ed || {}).svc1 || (D.page || {}).visit)}<div class="band lxfaq"><div class="page faq" style="max-width:820px"><p class="muted faqp">${t('faqP')}</p>
-      <div class="faql">${list.map((x, i) => `<details class="faqi"${i === 0 ? ' open' : ''}><summary><span>${esc(x.q)}</span><i aria-hidden="true"></i></summary><p>${fill(x.a)}</p></details>`).join('')}</div>
-      </div></div>${st.whatsapp ? `<section class="faqend"><p class="caps eb">${t('service')}</p><h2>${t('faqAsk')}</h2><a class="btn light" href="https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">${waIcon}<span>WhatsApp</span></a></section>` : ''}`;
+    const D = S().decor || {}, wa = `https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}`;
+    V.innerHTML = `${textHero(t('service'), t('faqH'), (D.page || {}).faq || (D.ed || {}).svc1 || (D.page || {}).visit)}<div class="fq"><aside class="fqside"><p class="fqlead">${t('faqP')}</p>
+        <label class="fqsrch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="1.4"/></svg><span class="vh">${t('faqSearch')}</span><input type="search" id="fqQ" placeholder="${esc(t('faqSearch'))}" autocomplete="off"></label>
+        <p class="fqcount" id="fqN" aria-live="polite">${t('faqCount', { n: list.length })}</p>
+        <div class="fqcard"><p class="caps">${t('faqAsk')}</p><a class="btn" href="${wa}" target="_blank" rel="noopener">${waIcon}<span>WhatsApp</span></a><a class="ulink" href="tel:${esc(st.whatsapp.replace(/[^\d+]/g, ''))}">${t('fCall')}</a><a class="ulink" href="${href('visit')}">${t('visitH')}</a></div></aside>
+      <div class="fqlist">${list.map((x, i) => `<details class="fqi"${i === 0 ? ' open' : ''}><summary><span class="n">${String(i + 1).padStart(2, '0')}</span><span class="q">${esc(x.q)}</span><i aria-hidden="true"></i></summary><div class="fqa"><p>${fill(x.a)}</p></div></details>`).join('')}
+        <div class="fqnone" id="fqNone" hidden><p>${t('faqNone')}</p><a class="btn" href="${wa}" target="_blank" rel="noopener">${waIcon}<span>WhatsApp</span></a></div></div></div>`;
+    const q = $('#fqQ'), items = $$('.fqi'), none = $('#fqNone'), n = $('#fqN'), norm = (x) => x.toLocaleLowerCase(lang).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i');
+    q.addEventListener('input', () => { const v = norm(q.value.trim()); let c = 0; items.forEach((d) => { const hit = !v || norm(d.textContent).includes(v); d.hidden = !hit; if (hit) c++; if (v && hit) d.open = true; }); none.hidden = c > 0; n.textContent = t('faqCount', { n: c }); });
     return null;
   }
+  function services() {
+    title(t('storyH'));
+    const st = S().store, D = S().decor || {}, ed = D.ed || {}, wa = (txt) => `https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}?text=${encodeURIComponent(txt)}`;
+    const small = (f) => String(f).replace(/\.(webp|jpg|png)$/, '-s.$1');
+    const SV = [['appt', t('apptH'), ed.appt || ed.svc1], ['s1', t('s1t'), ed.svc1 || ed.step2], ['s2', t('s2t'), ed.svc2 || ed.craft2], ['s3', t('s3t'), ed.svc3 || ed.step3]];
+    V.innerHTML = `${textHero(t('service'), t('storyH'), (D.page || {}).services || ed.svc1 || (D.page || {}).visit)}
+      <div class="sx"><p class="sxlead">${t('svcLead')}</p><nav class="sxnav" aria-label="${esc(t('storyH'))}">${SV.map(([k, h], i) => `<a href="#${k}"><span>0${i + 1}</span>${esc(h)}</a>`).join('')}</nav>
+      ${SV.map(([k, h, f], i) => `<section class="sxc${i % 2 ? ' rev' : ''}" id="${k}" aria-labelledby="sx${k}"><figure class="sxf">${f ? `<img src="/uploads/${esc(small(f))}" srcset="/uploads/${esc(small(f))} 640w, /uploads/${esc(f)} 1800w" sizes="(max-width: 860px) 90vw, 42vw" alt="" loading="${i ? 'lazy' : 'eager'}" decoding="async">` : ''}</figure>
+        <div class="sxt"><p class="caps"><span>0${i + 1}</span> ${t('service')}</p><h2 id="sx${k}">${esc(h)}</h2><p class="sxp">${t('svcL_' + k)}</p><ul>${[1, 2, 3].map((b) => `<li>${t('svcB_' + k + '_' + b)}</li>`).join('')}</ul>
+          <div class="sxcta"><a class="btn" href="${wa(t('svcMsg', { s: h }))}" target="_blank" rel="noopener">${waIcon}<span>${t('waAsk')}</span></a>${k === 'appt' ? `<a class="ulink" href="${href('visit')}">${t('visitH')}</a>` : ''}</div></div></section>`).join('')}
+      <section class="sxhow" aria-labelledby="sxhH"><p class="caps eb">${t('service')}</p><h2 id="sxhH">${t('svcHow')}</h2><ol>${[1, 2, 3].map((i) => `<li><b>0${i}</b><strong>${t('a2s' + i + 't')}</strong><span>${t('a2s' + i + 'p')}</span></li>`).join('')}</ol></section></div>
+      <section class="sxend"><p class="caps eb">Vizyon Pelle · ${t('istanbulCity')}</p><h2>${t('svcEnd')}</h2><a class="btn light" href="${wa(t('svcMsg', { s: t('storyH') }))}" target="_blank" rel="noopener">${waIcon}<span>WhatsApp</span></a></section>`;
+    if (location.hash) requestAnimationFrame(() => $(location.hash)?.scrollIntoView({ block: 'start' }));
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -12% 0px' }); $$('.sxc, .sxhow').forEach((x) => io.observe(x));
+    return () => io.disconnect();
+  }
+
   /* ---------- legal pages ---------- */
   function legal(page) {
     title(t('l_' + page));
@@ -2192,14 +2237,19 @@
     const secs = window.VP_LEGAL[page][lang] || window.VP_LEGAL[page].en;
     const D = S().decor || {};
     V.innerHTML = `${textHero(t('legalH'), t('l_' + page), (D.page || {})[page] || (D.ed || {}).quote || (D.page || {}).shop)}<div class="band lgl"><div class="lglw">
-      ${secs.length > 2 ? `<nav class="lgltoc" aria-label="${esc(t('l_' + page))}">${secs.map(([h], i) => `<a href="#lg${i}" data-lg="${i}">${esc(h)}</a>`).join('')}</nav>` : '<span></span>'}
-      <article class="page legal">${secs.map(([h, p], i) => `<section class="lgs" id="lg${i}"><h2>${esc(h)}</h2><p>${fill(p)}</p></section>`).join('')}${page === 'withdrawal' ? `<p style="margin-top:28px"><a class="btn" href="${href('withdraw')}">${t('withdrawBtn')}</a></p>` : ''}</article></div></div>`;
+      ${secs.length > 2 ? `<nav class="lgltoc" aria-label="${esc(t('l_' + page))}">${secs.map(([h], i) => `<a href="#lg${i}" data-lg="${i}"><span>${String(i + 1).padStart(2, '0')}</span>${esc(h)}</a>`).join('')}</nav>` : '<span></span>'}
+      <article class="page legal">${secs.map(([h, p], i) => `<section class="lgs" id="lg${i}"><h2><span class="lgn" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span>${esc(h)}</h2><p>${fill(p)}</p></section>`).join('')}${page === 'withdrawal' ? `<p style="margin-top:28px"><a class="btn" href="${href('withdraw')}">${t('withdrawBtn')}</a></p>` : ''}</article></div></div>`;
+    V.insertAdjacentHTML('beforeend', '<div class="lgprog" aria-hidden="true"><i></i></div>');
+    const art = $('.page.legal'), pb = $('.lgprog i'); let raf = 0;
+    const prog = () => { raf = 0; if (!art || !pb) return; const r = art.getBoundingClientRect(), tot = Math.max(1, r.height - innerHeight * 0.6); pb.style.transform = `scaleX(${Math.max(0, Math.min(1, -r.top / tot + 0.05)).toFixed(4)})`; };
+    const onS = () => { if (!raf) raf = requestAnimationFrame(prog); }; addEventListener('scroll', onS, { passive: true }); prog();
     const toc = $('.lgltoc');
+    if (!toc) return () => removeEventListener('scroll', onS);
     if (toc) {
       toc.onclick = (e) => { const a = e.target.closest('[data-lg]'); if (!a) return; e.preventDefault(); $('#lg' + a.dataset.lg)?.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' }); };
       const io = new IntersectionObserver((es) => es.forEach((x) => { if (x.isIntersecting) $$('[data-lg]', toc).forEach((a) => a.classList.toggle('on', a.dataset.lg === x.target.id.slice(2))); }), { rootMargin: '-30% 0px -60% 0px' });
       $$('.lgs').forEach((x) => io.observe(x));
-      return () => io.disconnect();
+      return () => { io.disconnect(); removeEventListener('scroll', onS); };
     }
     return null;
   }
