@@ -594,11 +594,21 @@ function ssrBody(lang, rest, cat, title, desc) {
   else main = `<h1>${esc(title.split(' — ')[0])}</h1>`;
   return `<div class="ssr">${main}${nav}${foot}</div>`;
 }
+// Tarayıcı dilinden site dili: Türkçe öncelikli; Balkanlar (Sırp, Boşnak, Karadağ, Sloven) Hırvatçaya, Moldova Romenceye; Bulgar, Makedon, Arnavut, Yunan İngilizceye (EUR); diğerleri Türkçe ana sayfaya.
+function pickLang(req) {
+  const tags = String(req.headers['accept-language'] || '').toLowerCase().split(',').map((x) => x.split(';')[0].trim().split('-')[0]).filter(Boolean);
+  if (tags.includes('tr')) return 'tr';
+  for (const b of tags) {
+    if (['hr', 'sr', 'bs', 'sh', 'cnr', 'sl'].includes(b)) return 'hr';
+    if (['ro', 'mo'].includes(b)) return 'ro';
+    if (['bg', 'mk', 'sq', 'el'].includes(b)) return 'en';
+  }
+  return 'tr';
+}
 // Dil öneki olmayan bilinmeyen adresler de markalı 404 sayfasını görür.
 function notFoundPage(req, res) {
   if (!req || req.method !== 'GET' || /^\/(api|assets|uploads)\//.test(new URL(req.url, 'http://x').pathname)) return send(res, 404, 'Not found', { 'Content-Type': 'text/plain; charset=utf-8' });
-  const al = String(req.headers['accept-language'] || '').toLowerCase();
-  return renderStore(req, res, al.startsWith('hr') ? 'hr' : al.startsWith('ro') ? 'ro' : al.startsWith('en') ? 'en' : 'tr', '', 404);
+  return renderStore(req, res, pickLang(req), '', 404);
 }
 // Site haritası: her sayfa 4 dilde, dil karşılıkları (hreflang + x-default), son değişiklik tarihi ve ürün görselleri.
 function sitemap(req) {
@@ -1385,9 +1395,7 @@ const server = http.createServer(async (req, res) => {
       return renderStore(req, res, lm[1], lm[2] || '');
     }
     if (p === '/') {
-      const al = String(req.headers['accept-language'] || '').toLowerCase();
-      // Ana dil Türkçe. Yalnızca Hırvatça ve Romence tarayıcılar kendi dillerine yönlenir.
-      const lang = al.startsWith('hr') ? 'hr' : al.startsWith('ro') ? 'ro' : 'tr';
+      const lang = pickLang(req); // Balkan ve diğer dillere göre yönlendirme
       return send(res, 302, '', { Location: `/${lang}/` });
     }
     notFoundPage(req, res);
