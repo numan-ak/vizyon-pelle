@@ -265,8 +265,8 @@
     $('#locBtn').setAttribute('aria-label', `${t('language')}: ${LG[lang].name} · ${t('currency')}: ${cur}`);
     const body = (id) => `<p class="caps" id="${id}">${t('language')}</p><div class="lgrid">${Object.entries(LG).map(([k, v]) => `<button type="button" data-l="${k}" lang="${k}" aria-pressed="${k === lang}"><span class="lgflag">${FLAG[k] || ''}</span><span class="ln">${v.name}</span><span class="lc">${k.toUpperCase()}</span></button>`).join('')}</div>
       <p class="caps">${t('currency')}</p><div class="cgrid">${CURS.map(([c, sm]) => `<button type="button" data-c="${c}" aria-pressed="${c === cur}"><b>${sm}</b>${c}</button>`).join('')}</div>`;
-    $('#locPanel').innerHTML = body('locH'); $('#locPanel').setAttribute('aria-labelledby', 'locH');
-    $('#menuLoc').innerHTML = body('locH2');
+    $('#locPanel').innerHTML = `<div class="lph"><p class="lpt">${t('language')} · ${t('currency')}</p><button type="button" class="lpx" data-x aria-label="${esc(t('close'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="1.3" fill="none"/></svg></button></div><div class="lpb">${body('locH')}</div>`; $('#locPanel').setAttribute('aria-labelledby', 'locH');
+    $('#menuLoc').innerHTML = `<button type="button" class="mlback" data-back><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span>${t('mBack')}</span></button><p class="mlt">${t('language')} · ${t('currency')}</p>${body('locH2')}`;
     // telefonda menü tek ekran: müşteri hizmetleri ve dil/para açılır-kapanır satırlar
     const side = $('#menuPanel .mside');
     if (side) {
@@ -275,11 +275,17 @@
       mk('mlocT', 'menuLoc', 'loc-open').innerHTML = `<span>${t('language')} · ${t('currency')}</span><b><span class="lgflag" aria-hidden="true">${FLAG[lang] || ''}</span>${lang.toUpperCase()} · ${esc(sym)} ${cur}</b><i aria-hidden="true"></i>`;
     }
   }
-  const locClose = (focus) => { const p = $('#locPanel'); if (p.hidden) return; p.hidden = true; $('#locBtn').setAttribute('aria-expanded', 'false'); if (focus) $('#locBtn').focus(); };
-  $('#locBtn').onclick = (e) => { e.stopPropagation(); const p = $('#locPanel'), open = p.hidden; p.hidden = !open; $('#locBtn').setAttribute('aria-expanded', open); if (open) $('[aria-pressed=true]', p)?.focus(); };
+  // dil/para: sağdan kayan yan panel (arkada hafif perde)
+  const lveil = document.createElement('div'); lveil.className = 'locveil'; lveil.hidden = true; document.body.append(lveil);
+  let locT = 0;
+  const locClose = (focus) => { const p = $('#locPanel'); if (p.hidden) return; p.classList.remove('on'); lveil.classList.remove('on'); $('#locBtn').setAttribute('aria-expanded', 'false'); clearTimeout(locT); locT = setTimeout(() => { p.hidden = true; lveil.hidden = true; }, RM ? 0 : 420); if (focus) $('#locBtn').focus(); };
+  const locOpen = () => { const p = $('#locPanel'); clearTimeout(locT); p.hidden = false; lveil.hidden = false; void p.offsetWidth; p.classList.add('on'); lveil.classList.add('on'); $('#locBtn').setAttribute('aria-expanded', 'true'); setTimeout(() => $('[aria-pressed=true]', p)?.focus({ preventScroll: true }), 60); };
+  $('#locBtn').onclick = (e) => { e.stopPropagation(); if ($('#locPanel').classList.contains('on')) locClose(true); else locOpen(); };
   const locPick = (e) => {
     e.stopPropagation();
     const b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-x')) return locClose(true);
+    if (b.hasAttribute('data-back')) { const sd = $('#menuPanel .mside'); sd?.classList.remove('loc-open'); $('#mlocT')?.setAttribute('aria-expanded', 'false'); $('#mlocT')?.focus(); return; }
     if (b.dataset.l && b.dataset.l !== lang) { locClose(); changeLang(b.dataset.l); }
     else if (b.dataset.c && b.dataset.c !== cur) { locClose(); changeCur(b.dataset.c); locPaint(); }
     else locClose(true);
@@ -845,14 +851,16 @@
       let iw = Math.min(W * (mob ? 0.58 : 0.27), H * 0.56);
       cx = W / 2; hy = H * (W < 640 ? 0.2 : 0.22);
       let chw = Math.max(110, Math.min(230, iw * 0.66));
+      // masaüstü: avize header'ın altında, uzun ipinin ucunda (logodan uzak); askı ve parçalar daha aşağıda ve daha büyük
+      if (!mob) { chw = Math.max(96, Math.min(190, H * 0.2)); hy = 18 + chw * 1.32; iw = Math.min(W * 0.3, H * 0.62); }
       // mobil: avize tamamen header'ın altında kalır (logoyla kesişmez): avize biraz küçülür, gerekirse askı halkası birkaç piksel iner
       // avize askının biraz yukarısında asılı durur (ürüne bitişik değil): aradaki boşluk
       const chgap = mob ? 18 : Math.round(chw * 0.32);
-      if (mob) { const hd = $('header.top'), hb = hd ? Math.max(0, hd.getBoundingClientRect().bottom - root.getBoundingClientRect().top) : 0; chw = Math.max(92, Math.min(126, H * 0.22, iw * 0.66)); hy = Math.max(hy, hb + 8 + chw * 1.08 + chgap); }
+      if (mob) { const hd = $('header.top'), hb = hd ? Math.max(0, hd.getBoundingClientRect().bottom - root.getBoundingClientRect().top) : 0; chw = Math.max(88, Math.min(116, H * 0.2, iw * 0.62)); hy = Math.max(hy, hb + 34 + chw * 1.08 + chgap); }
       const chLow = mob ? 2 : Math.round(chw * 0.08); // avize bir tık aşağıda (ürünün konumu değişmez); mobilde biraz daha yukarıda
       root.style.setProperty('--chgap', `${chgap - chLow}px`);
       // en uzun parça (kutunun dibine kadar inen manto) ile "Ürünü incele" asla kesişmesin: kısa ekranlarda (iPhone SE, alçak dizüstü) parçalar küçülür
-      iw = Math.max(90, Math.min(iw, (H - hy - (mob ? 54 : 122)) / 1.32)); // mobilde "Ürünü incele" yok: altta yalnız kısa ipucu
+      iw = Math.max(90, Math.min(iw, (H - hy - (mob ? 54 : 44)) / 1.32)); // mobilde "Ürünü incele" yok: altta yalnız kısa ipucu
       R = Math.max(iw * 1.05, Math.min(W * 0.3, iw * (N > 6 ? 1.75 : 1.45)));
       requestAnimationFrame(() => placeInfo?.()); setTimeout(() => { if (!root.classList.contains('spin')) placeInfo?.(); }, 900); // "sürükleyerek çevirin": öndeki parçanın hemen altında
       root.style.setProperty('--itemw', `${iw}px`); root.style.setProperty('--hy', `${hy}px`); root.style.setProperty('--chw', `${chw}px`);
@@ -1699,29 +1707,43 @@
     const rows = chart(), m = fitGet() || {}, rec = recommend(m, p.type);
     const rng = (a) => (a && a[0] ? `${a[0]}–${a[1]}` : '–');
     const typeWord = (typeName(p.type) || '').toLocaleLowerCase(loc());
-    const html = `<h2 id="shH">${t('sizeChartH')}</h2><p class="muted" style="margin:0 0 18px">${t('sizeChartP')}</p>
-      <div class="szwrap"><figure class="szfig">${sizeFigure()}<figcaption><b>A</b> ${t('bust')} · <b>B</b> ${t('waist')} · <b>C</b> ${t('hips')} · <b>D</b> ${t('height')}</figcaption></figure>
-      <div class="sztab"><table class="sg szt"><thead><tr><th>${t('size')}</th><th>${t('euSize')}</th><th>${t('trSize')}</th><th>A</th><th>B</th><th>C</th><th>D</th><th>${t('weight').replace(/ *\(.*\)/, '')} (kg)</th></tr></thead>
-        <tbody>${rows.map((r) => `<tr data-size="${esc(r.size)}" class="${rec && rec.size === r.size ? 'rec' : ''}"><th scope="row">${esc(r.size)}</th><td>${esc(r.eu)}</td><td>${esc(r.tr)}</td><td>${rng(r.bust)}</td><td>${rng(r.waist)}</td><td>${rng(r.hips)}</td><td>${rng(r.height)}</td><td>${rng(r.weight)}</td></tr>`).join('')}</tbody></table>
-        <details class="meas"><summary>${t('measH')}</summary><p>${t('measBust')}<br>${t('measWaist')}<br>${t('measHips')}</p></details></div></div>
-      <form class="szform" id="szf" novalidate><h3>${t('sizeFind')}</h3><p class="muted">${t('sizeFindP')}</p>
+    let unit = store.get('vp-unit', 'cm') === 'in' ? 'in' : 'cm', curRec = rec ? rec.size : null;
+    const cvt = (a, k) => (!a || !a[0] ? '–' : unit === 'in' ? `${Math.round(a[0] * k)}–${Math.round(a[1] * k)}` : `${a[0]}–${a[1]}`);
+    const tbody = () => rows.map((r) => `<tr data-size="${esc(r.size)}" class="${curRec === r.size ? 'rec' : ''}"><th scope="row">${esc(r.size)}</th><td>${esc(r.eu)}</td><td>${esc(r.tr)}</td><td>${cvt(r.bust, 1 / 2.54)}</td><td>${cvt(r.waist, 1 / 2.54)}</td><td>${cvt(r.hips, 1 / 2.54)}</td><td>${cvt(r.height, 1 / 2.54)}</td><td>${cvt(r.weight, 2.2046)}</td></tr>`).join('');
+    const wlab = t('weight').replace(/ *\(.*\)/, ''), nl = (k) => esc(t(k).replace(/ *\(.*\)/, ''));
+    const html = `<div class="szhd"><h2 id="shH">${t('sizeChartH')}</h2><p class="muted">${t('sizeChartP')}</p>
+      <div class="sztabs" role="tablist"><button type="button" role="tab" id="szT1" aria-selected="true" aria-controls="szP1">${t('sizeChartH')}</button><button type="button" role="tab" id="szT2" aria-selected="false" aria-controls="szP2" tabindex="-1">${t('sizeFind')}</button><i class="szind" aria-hidden="true"></i></div></div>
+      <div class="szpane" id="szP1" role="tabpanel" aria-labelledby="szT1">
+        <div class="szbar"><span class="szunote" id="szUn">${unit === 'in' ? 'in · lb' : 'cm · kg'}</span><span class="szu" role="group" aria-label="cm / in"><button type="button" data-u="cm" aria-pressed="${unit === 'cm'}">cm</button><button type="button" data-u="in" aria-pressed="${unit === 'in'}">in</button></span></div>
+        <div class="szwrap"><figure class="szfig">${sizeFigure()}<figcaption><b>A</b> ${nl('bust')} · <b>B</b> ${nl('waist')} · <b>C</b> ${nl('hips')} · <b>D</b> ${nl('height')}</figcaption></figure>
+        <div class="sztab"><div class="szscroll"><table class="sg szt"><thead><tr><th scope="col">${t('size')}</th><th scope="col">${t('euSize')}</th><th scope="col">${t('trSize')}</th><th scope="col" data-k="a"><i>A</i>${nl('bust')}</th><th scope="col" data-k="b"><i>B</i>${nl('waist')}</th><th scope="col" data-k="c"><i>C</i>${nl('hips')}</th><th scope="col" data-k="d"><i>D</i>${nl('height')}</th><th scope="col">${esc(wlab)}</th></tr></thead><tbody id="szBody">${tbody()}</tbody></table></div>
+        <details class="meas"><summary>${t('measH')}</summary><p>${t('measBust')}<br>${t('measWaist')}<br>${t('measHips')}</p></details></div></div></div>
+      <div class="szpane" id="szP2" role="tabpanel" aria-labelledby="szT2" hidden><form class="szform" id="szf" novalidate><h3>${t('sizeFind')}</h3><p class="muted">${t('sizeFindP')}</p>
         <div class="szgrid"><div class="field"><label for="fz_h">${t('height')}</label><input id="fz_h" type="number" inputmode="numeric" min="130" max="210" value="${esc(m.h || '')}" required></div>
         <div class="field"><label for="fz_w">${t('weight')}</label><input id="fz_w" type="number" inputmode="numeric" min="35" max="160" value="${esc(m.w || '')}" required></div>
         <div class="field"><label for="fz_b">${t('bust')} <small>· ${t('optional')}</small></label><input id="fz_b" type="number" inputmode="numeric" min="60" max="160" value="${esc(m.bust || '')}"></div>
         <div class="field"><label for="fz_wa">${t('waist')} <small>· ${t('optional')}</small></label><input id="fz_wa" type="number" inputmode="numeric" min="50" max="150" value="${esc(m.waist || '')}"></div></div>
         <fieldset class="fitp"><legend>${t('fitPref')}</legend>${[[-1, 'fitSnug'], [0, 'fitReg'], [1, 'fitLoose']].map(([v, k]) => `<label><input type="radio" name="fit" value="${v}" ${(m.fit ?? 0) === v ? 'checked' : ''}> <span>${t(k)}</span></label>`).join('')}</fieldset>
         <button class="btn">${t('sizeFind')}</button><p class="note" style="margin:10px 0 0">${t('sizeLocal')}</p></form>
-      <div class="szres" id="szres" aria-live="polite"></div>`;
+      <div class="szres" id="szres" aria-live="polite"></div></div>`;
     openSheet(html, () => {
       const res = (r, mm) => {
         if (!r) { $('#szres').innerHTML = `<p class="err">${t('sizeNeed')}</p>`; return; }
         const has = p.sizes.find((x) => x.size === r.size), why = r.between ? t('sizeWhyBetween', { type: typeWord }) : r.shifted ? t('sizeWhyFit') : t('sizeWhyMatch');
-        $$('.szt tbody tr').forEach((tr) => tr.classList.toggle('rec', tr.dataset.size === r.size));
+        curRec = r.size; $$('.szt tbody tr').forEach((tr) => tr.classList.toggle('rec', tr.dataset.size === r.size));
         $('#szres').innerHTML = `<div class="szcard"><p class="caps">${t('sizeRecFor')}</p><p class="szbig">${esc(r.size)}</p><p>${esc(why)}</p>${!has ? `<p class="warn">${esc(t('sizeNotHere', { size: r.size }))}</p>` : has.stock <= 0 ? `<p class="warn">${esc(t('sizeOut', { size: r.size }))}</p>` : ''}${has ? `<button class="btn" type="button" id="szPick">${t('sizeRecPick', { size: esc(r.size) })}</button>` : ''}</div>`;
         $('#szPick')?.addEventListener('click', () => { closeSheet(); onPick(r.size); });
        
       };
       if (rec) res(rec, m);
+      // sekmeler: Beden tablosu / Bedenimi bul (ok tuşlarıyla da geçilir)
+      const tabs = [$('#szT1'), $('#szT2')], panes = [$('#szP1'), $('#szP2')], tl = $('.sztabs');
+      const tab = (k, focus) => { tabs.forEach((b, i) => { b.setAttribute('aria-selected', i === k); b.tabIndex = i === k ? 0 : -1; panes[i].hidden = i !== k; }); tl.style.setProperty('--k', k); if (focus) tabs[k].focus(); $('#sheet .shbox')?.scrollTo?.({ top: 0 }); };
+      tabs.forEach((b, i) => { b.onclick = () => tab(i); b.onkeydown = (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); tab(1 - i, true); } }; });
+      // birim: cm/kg ↔ in/lb (tercih saklanır)
+      $('.szu').onclick = (e) => { const b = e.target.closest('[data-u]'); if (!b || b.dataset.u === unit) return; unit = b.dataset.u; store.set('vp-unit', unit); $$('.szu [data-u]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.u === unit)); $('#szBody').innerHTML = tbody(); $('#szUn').textContent = unit === 'in' ? 'in · lb' : 'cm · kg'; };
+      // sütun başlığına gelince figürde ilgili ölçü vurgulanır
+      const fig = $('.szsvg'); $$('.szt th[data-k]').forEach((th) => { th.onmouseenter = () => fig?.setAttribute('data-hl', th.dataset.k); th.onmouseleave = () => fig?.removeAttribute('data-hl'); });
       $('#szf').onsubmit = (e) => {
         e.preventDefault();
         const num = (id) => { const v = Number($('#' + id).value); return v > 0 ? v : null; };

@@ -4907,3 +4907,127 @@ footer.lxf.ftv .lxfc:nth-child(4) .lxfh,footer.lxf.ftv .lxfc:nth-child(4) .lxfh:
   #menuPanel #msvcT{order:1}#menuPanel #menuService{order:2}#menuPanel #mlocT{order:3}#menuPanel #menuLoc{order:4}#menuPanel .mmode{order:5}
   #menuPanel .mside.loc-open #menuLoc .lgrid,#menuPanel .mside.loc-open #menuLoc .cgrid{grid-template-columns:repeat(4,1fr)!important}
 }
+/* v119 · HERO — "Tüm koleksiyon" üzerine gelince yazı görünür kalsın */
+.hero #vinfo .vcol:hover,.hero #vinfo .vcol:focus-visible{background:#f4ede3!important;border-color:#f4ede3!important;color:#16110e!important}
+.hero #vinfo .vcol:hover *,.hero #vinfo .vcol:focus-visible *{color:#16110e!important}
+/* v119 · HERO avize: masaüstünde ip uzun ve ince altın; mobilde header'dan inen zarif çizgi + tavan göbeği */
+@media(min-width:861px){.tt .chand::before{width:1px;height:70vh;background:linear-gradient(to top,#c9a464 0%,rgba(201,164,100,.55) 35%,rgba(201,164,100,0) 100%)}}
+@media(max-width:860px){
+  .tt .chand::before{width:1px!important;background:linear-gradient(to top,#c9a464,rgba(201,164,100,.35))!important}
+  .tt .chand::after{width:22px!important;height:6px!important;border:1px solid #c9a464!important;border-bottom:0!important;border-radius:22px 22px 0 0!important;background:linear-gradient(#3a2a1a,#1a120c)!important}
+}
+/* v119 · MANTO NASIL DOĞAR — numaralar görünür: masaüstünde metnin üstünde büyük altın çizgili, mobilde görselin üzerinde */
+.tlnum{-webkit-text-stroke:1.2px var(--acc)!important;color:transparent!important;opacity:.9;z-index:2!important}
+@media(min-width:861px){
+  .tlc{grid-template-rows:1fr}
+  .tlnum{position:relative!important;grid-column:2;grid-row:1;align-self:start;justify-self:start;top:auto!important;left:auto!important;right:auto!important;translate:none!important;font-size:clamp(90px,min(16vh,9vw),170px)!important;line-height:.85!important;margin-top:4px}
+  .tlf{grid-column:1;grid-row:1}
+  .tltx{grid-column:2;grid-row:1;align-self:end}
+}
+@media(max-width:860px){.tlnum{left:12px!important;top:auto!important;bottom:auto;font-size:96px!important;-webkit-text-stroke:1px rgba(246,241,234,.9)!important;margin-top:calc(var(--th) - 92px)}}
+/* v119 · DİL / PARA — sağdan kayan yan panel (masaüstü) */
+.locveil{position:fixed;inset:0;z-index:89;background:rgba(14,10,8,.28);backdrop-filter:blur(2px);opacity:0;transition:opacity .4s}
+.locveil.on{opacity:1}
+#locPanel{position:fixed!important;top:0!important;right:0!important;left:auto!important;bottom:0!important;z-index:90!important;width:min(400px,92vw)!important;max-height:none!important;height:100%!important;margin:0!important;border-radius:0!important;padding:0!important;display:flex!important;flex-direction:column;background:var(--bg)!important;box-shadow:-30px 0 60px rgba(0,0,0,.18)!important;transform:translateX(102%);transition:transform .45s cubic-bezier(.19,1,.22,1);overflow-y:auto}
+#locPanel[hidden]{display:none!important}
+#locPanel.on{transform:none}
+#locPanel .lph{display:flex;align-items:center;justify-content:space-between;padding:22px 26px;border-bottom:1px solid var(--line)}
+#locPanel .lpt{margin:0;font:500 11px/1 var(--sans);letter-spacing:.22em;text-transform:uppercase}
+#locPanel .lpx{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--ink);display:grid;place-items:center;cursor:pointer}
+#locPanel .lpx svg{width:18px;height:18px}
+#locPanel .lpb{padding:24px 26px;display:grid;gap:12px}
+#locPanel .lpb .caps{margin:10px 0 0}
+#locPanel .lgrid{grid-template-columns:1fr!important;gap:8px!important}
+#locPanel .lgrid button{display:flex!important;align-items:center;gap:14px;justify-content:flex-start!important;padding:14px 16px!important;border-radius:12px!important;text-align:left}
+#locPanel .lgrid .ln{display:inline!important;flex:1;font-size:15px}
+#locPanel .lgrid .lc{font-size:11px;letter-spacing:.14em;color:var(--mute)}
+#locPanel .cgrid{grid-template-columns:repeat(2,1fr)!important;gap:8px!important}
+#locPanel .cgrid button{padding:14px!important;border-radius:12px!important}
+#locPanel .lpb>*{opacity:0;translate:16px 0;transition:opacity .5s,translate .6s cubic-bezier(.19,1,.22,1)}
+#locPanel.on .lpb>*{opacity:1;translate:0 0}
+#locPanel.on .lpb>:nth-child(2){transition-delay:.05s}#locPanel.on .lpb>:nth-child(3){transition-delay:.1s}#locPanel.on .lpb>:nth-child(4){transition-delay:.15s}
+/* v119 · MOBİL MENÜ — müşteri hizmetleri yumuşak açılır; dil/para sağdan kayan alt panel (geri düğmeli) */
+#menuPanel .mlback,#menuPanel .mlt{display:none}
+@media(max-width:860px){
+  #menuPanel #menuService{display:grid!important;max-height:0;overflow:hidden;opacity:0;padding:0!important;border-bottom:0!important;transition:max-height .55s cubic-bezier(.19,1,.22,1),opacity .4s,padding .45s}
+  #menuPanel .mside.svc-open #menuService{max-height:360px;opacity:1;padding:4px 0 10px!important;border-bottom:1px solid var(--line)!important;animation:none}
+  #menuPanel #menuService a{translate:0 -6px;transition:translate .5s cubic-bezier(.19,1,.22,1)}
+  #menuPanel .mside.svc-open #menuService a{translate:0 0}
+  #menuPanel #menuLoc{display:flex!important;flex-direction:column;position:fixed!important;inset:0!important;z-index:5;margin:0!important;padding:18px 20px 24px!important;background:var(--bg)!important;overflow-y:auto;transform:translateX(100%);visibility:hidden;transition:transform .5s cubic-bezier(.19,1,.22,1),visibility 0s .5s;border:0!important;animation:none!important}
+  #menuPanel .mside.loc-open #menuLoc{transform:none;visibility:visible;transition:transform .5s cubic-bezier(.19,1,.22,1),visibility 0s}
+  #menuPanel .mlback{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;padding:10px 0;border:0;background:none;color:var(--ink);font:500 11px/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;cursor:pointer}
+  #menuPanel .mlback svg{width:18px;height:18px}
+  #menuPanel .mlt{display:block;margin:14px 0 18px;font:400 32px/1.1 var(--serif)}
+  #menuPanel #menuLoc .lgrid{grid-template-columns:1fr!important;gap:8px!important}
+  #menuPanel #menuLoc .lgrid button{display:flex!important;align-items:center;gap:14px;justify-content:flex-start!important;padding:14px 16px!important;border-radius:12px!important;min-height:52px}
+  #menuPanel #menuLoc .lgrid .ln{display:inline!important;flex:1;font-size:16px;text-align:left}
+  #menuPanel #menuLoc .cgrid{grid-template-columns:repeat(2,1fr)!important;gap:8px!important}
+  #menuPanel #menuLoc .cgrid button{min-height:50px;border-radius:12px!important}
+  #menuPanel #menuLoc .caps{margin:18px 0 10px!important}
+  #menuPanel #menuLoc>*{opacity:0;translate:20px 0;transition:opacity .45s,translate .55s cubic-bezier(.19,1,.22,1)}
+  #menuPanel .mside.loc-open #menuLoc>*{opacity:1;translate:0 0}
+  #menuPanel .mside.loc-open #menuLoc>:nth-child(3){transition-delay:.06s}#menuPanel .mside.loc-open #menuLoc>:nth-child(4){transition-delay:.1s}#menuPanel .mside.loc-open #menuLoc>:nth-child(5){transition-delay:.14s}#menuPanel .mside.loc-open #menuLoc>:nth-child(6){transition-delay:.18s}
+  #menuPanel #mlocT i::before{display:none}
+  #menuPanel #mlocT i::after{rotate:0deg!important;width:7px;height:7px;left:2px;top:2px;background:none;border-right:1px solid currentColor;border-top:1px solid currentColor;rotate:45deg!important}
+}
+/* v119 · BEDEN TABLOSU — sekmeli (tablo / bedenimi bul), cm–in, adlı sütunlar, figürde vurgu */
+.szhd h2{margin:0 0 6px}
+.szhd .muted{margin:0 0 18px}
+.sztabs{--k:0;position:relative;display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line);margin-bottom:20px}
+.sztabs button{padding:14px 8px;border:0;background:none;color:var(--mute);font:500 11px/1 var(--sans);letter-spacing:.18em;text-transform:uppercase;cursor:pointer;transition:color .3s}
+.sztabs button[aria-selected=true]{color:var(--ink)}
+.szind{position:absolute;left:0;bottom:-1px;width:50%;height:2px;background:var(--ink);transform:translateX(calc(var(--k) * 100%));transition:transform .45s cubic-bezier(.19,1,.22,1)}
+.szpane{animation:szin .45s cubic-bezier(.19,1,.22,1)}
+@keyframes szin{from{opacity:0;translate:0 8px}}
+.szbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.szunote{font:500 10.5px/1 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.szu{display:inline-flex;padding:3px;border:1px solid var(--line);border-radius:999px}
+.szu button{min-width:44px;padding:7px 12px;border:0;border-radius:999px;background:none;color:var(--mute);font:500 12px/1 var(--sans);cursor:pointer}
+.szu button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.szscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.szt{min-width:560px;border-collapse:collapse;width:100%}
+.szt thead th{font:500 10px/1.3 var(--sans)!important;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);text-align:left;padding:10px 10px 12px!important;vertical-align:bottom;white-space:nowrap}
+.szt thead th i{display:block;width:18px;height:18px;margin-bottom:6px;border-radius:50%;border:1px solid var(--acc);color:var(--acc);font:500 9.5px/16px var(--sans);font-style:normal;text-align:center;letter-spacing:0}
+.szt tbody th,.szt tbody td{padding:12px 10px!important;border-top:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
+.szt tbody th{font:400 18px/1 var(--serif)!important;position:sticky;left:0;background:var(--bg);z-index:1}
+.szt tbody tr{transition:background .25s}
+@media(hover:hover){.szt tbody tr:hover td,.szt tbody tr:hover th{background:var(--stone)}}
+.szt tbody tr.rec td,.szt tbody tr.rec th{background:color-mix(in srgb,var(--acc) 16%,var(--bg))!important}
+.szt tbody tr.rec th::after{content:"✓";margin-left:6px;font:500 11px var(--sans);color:var(--acc)}
+.szsvg .sztape path,.szsvg .szlbl circle{transition:stroke .25s,stroke-width .25s,fill .25s}
+.szsvg[data-hl=a] .sztape:first-of-type path:nth-child(1),.szsvg[data-hl=b] .sztape:first-of-type path:nth-child(2),.szsvg[data-hl=c] .sztape:first-of-type path:nth-child(3),.szsvg[data-hl=d] .sztape:last-of-type path{stroke:var(--acc)!important;stroke-width:2.6!important}
+@media(max-width:760px){.szwrap{grid-template-columns:1fr!important}.szfig{max-width:180px;margin:0 auto 10px!important}.szt{min-width:600px}.sztabs button{font-size:10.5px;letter-spacing:.12em}}
+/* v119 · MASAÜSTÜ MENÜ — dil/para satırı; tıklayınca sağdan kayan panel */
+@media(min-width:861px){
+  #menuPanel #mlocT{display:flex;align-items:center;gap:12px;width:100%;max-width:420px;padding:16px 0;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:none;color:var(--ink);font:500 11px/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;cursor:pointer;text-align:left;margin:6px 0}
+  #menuPanel #mlocT b{margin-left:auto;display:inline-flex;align-items:center;gap:8px;font-weight:500;letter-spacing:.06em;color:var(--mute);text-transform:none;font-size:13px}
+  #menuPanel #mlocT .lgflag{width:18px!important;height:18px!important}
+  #menuPanel #mlocT i{position:relative;width:12px;height:12px;flex:none}
+  #menuPanel #mlocT i::after{content:"";position:absolute;width:7px;height:7px;left:1px;top:2px;border-right:1px solid currentColor;border-top:1px solid currentColor;rotate:45deg}
+  #menuPanel #menuLoc{display:flex!important;flex-direction:column;position:fixed!important;top:0!important;right:0!important;bottom:0!important;left:auto!important;width:min(440px,40vw)!important;z-index:5;margin:0!important;padding:26px 30px 30px!important;background:var(--bg)!important;box-shadow:-30px 0 70px rgba(0,0,0,.16);overflow-y:auto;transform:translateX(102%);visibility:hidden;transition:transform .55s cubic-bezier(.19,1,.22,1),visibility 0s .55s;border:0!important}
+  #menuPanel .mside.loc-open #menuLoc{transform:none;visibility:visible;transition:transform .55s cubic-bezier(.19,1,.22,1),visibility 0s}
+  #menuPanel .mlback{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;padding:8px 0;border:0;background:none;color:var(--ink);font:500 11px/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;cursor:pointer}
+  #menuPanel .mlback svg{width:18px;height:18px}
+  #menuPanel .mlt{display:block;margin:18px 0 18px;font:400 36px/1.1 var(--serif)}
+  #menuPanel #menuLoc .lgrid{display:grid!important;grid-template-columns:1fr!important;gap:8px!important}
+  #menuPanel #menuLoc .lgrid button{display:flex!important;align-items:center;gap:14px;justify-content:flex-start!important;padding:14px 16px!important;border-radius:12px!important;min-height:52px;width:100%}
+  #menuPanel #menuLoc .lgrid .ln{display:inline!important;flex:1;font-size:16px;text-align:left}
+  #menuPanel #menuLoc .cgrid{display:grid!important;grid-template-columns:repeat(2,1fr)!important;gap:8px!important}
+  #menuPanel #menuLoc .cgrid button{min-height:50px;border-radius:12px!important}
+  #menuPanel #menuLoc .caps{margin:18px 0 10px!important}
+  #menuPanel #menuLoc>*{opacity:0;translate:20px 0;transition:opacity .45s,translate .55s cubic-bezier(.19,1,.22,1)}
+  #menuPanel .mside.loc-open #menuLoc>*{opacity:1;translate:0 0}
+}
+#menuPanel #menuLoc{top:var(--mh,0px)!important}
+@media(max-width:860px){#menuPanel #menuLoc{inset:var(--mh,56px) 0 0 0!important}}
+#menuPanel .mside.loc-open #menuLoc .lgrid,#menuPanel #menuLoc .lgrid{display:grid!important;grid-template-columns:1fr!important;gap:8px!important;flex:none!important}
+#menuPanel .mside.loc-open #menuLoc .cgrid,#menuPanel #menuLoc .cgrid{display:grid!important;grid-template-columns:repeat(2,1fr)!important;gap:8px!important;flex:none!important}
+#menuPanel #menuLoc{justify-content:flex-start!important}
+#menuPanel #menuLoc>*{flex:none!important}
+@media(max-width:860px){.tlnum{position:absolute!important;top:calc(var(--th) - 104px)!important;left:12px!important;margin:0!important;line-height:1!important}}
+#menuPanel .mside.loc-open #menuLoc,#menuPanel .mside #menuLoc{padding:16px 22px 26px!important;gap:0!important;row-gap:0!important}
+#menuPanel .mside #menuLoc .caps{margin:18px 0 10px!important}
+#menuPanel .mside #menuLoc .mlt{margin:12px 0 4px!important}
+#menuPanel .mside #menuLoc .lgrid,#menuPanel .mside #menuLoc .cgrid{margin:0!important}
+@media(max-width:860px){.tlnum{color:rgba(255,255,255,.12)!important;-webkit-text-stroke:1.3px #fff!important;text-shadow:0 2px 14px rgba(0,0,0,.25)}}
+#menuPanel .mside.loc-open #menuLoc,#menuPanel .mside #menuLoc{display:flex!important;flex-direction:column!important;align-content:flex-start!important;justify-content:flex-start!important}
