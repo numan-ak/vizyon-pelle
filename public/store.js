@@ -642,7 +642,7 @@
         <figure class="ist1"><img src="/uploads/${esc(smallOf(edImg('duo1')))}" srcset="/uploads/${esc(smallOf(edImg('duo1')))} 640w, /uploads/${esc(edImg('duo1'))} 1800w" sizes="100vw" alt="" loading="lazy" decoding="async"></figure>
         <span class="istbig" aria-hidden="true">${t('istanbulCity')}</span>
         ${edImg('duo2') ? `<figure class="ist2"><img src="/uploads/${esc(smallOf(edImg('duo2')))}" srcset="/uploads/${esc(smallOf(edImg('duo2')))} 640w, /uploads/${esc(edImg('duo2'))} 1800w" sizes="(max-width: 860px) 56vw, 24vw" alt="" loading="lazy" decoding="async"></figure>` : ''}
-        <span class="iststamp" aria-hidden="true"><svg viewBox="0 0 120 120"><defs><path id="istc" d="M60 60m-45 0a45 45 0 1 1 90 0a45 45 0 1 1-90 0"/></defs><circle cx="60" cy="60" r="57" fill="none" stroke="currentColor" stroke-width=".8"/><circle cx="60" cy="60" r="33" fill="none" stroke="currentColor" stroke-width=".8"/><text font-size="9.4" letter-spacing="2.6"><textPath href="#istc">VİZYON PELLE · İSTANBUL · ATELIER ·</textPath></text><text x="60" y="66" text-anchor="middle" font-size="17" class="mono">VP</text></svg></span>
+        <span class="iststamp" aria-hidden="true"><svg viewBox="0 0 120 120"><defs><path id="istc" d="M60 60m-45 0a45 45 0 1 1 90 0a45 45 0 1 1-90 0"/></defs><circle cx="60" cy="60" r="57" fill="none" stroke="currentColor" stroke-width=".8"/><circle cx="60" cy="60" r="33" fill="none" stroke="currentColor" stroke-width=".8"/><text font-size="9.4" letter-spacing="2.6"><textPath href="#istc">VİZYON PELLE · İSTANBUL · ATELIER ·</textPath></text><image href="/assets/vp-mark-gold.webp" x="35" y="35" width="50" height="50"/></svg></span>
         <div class="isttx"><p class="caps eb">41°00′N · 28°58′E</p><h2 id="duoH">${t('duoH')}</h2><p class="istp">${t('duoP')}</p><a class="btn light" href="${href('shop')}">${t('heroCta')}</a></div>
       </div></section>` : ''}
       ${igHtml()}
@@ -652,7 +652,7 @@
       <section class="ap3" aria-labelledby="apH">
         <div class="ap3bg" aria-hidden="true">${edImg('appt') ? `<img src="/uploads/${esc(smallOf(edImg('appt')))}" srcset="/uploads/${esc(smallOf(edImg('appt')))} 640w, /uploads/${esc(edImg('appt'))} 1800w" sizes="100vw" alt="" loading="lazy" decoding="async">` : ''}</div>
         <span class="ap3live"><i aria-hidden="true"></i>${t('apptLive')}</span>
-        <div class="ap3card"><span class="ap3seal" aria-hidden="true"><b>VP</b></span>
+        <div class="ap3card"><span class="ap3seal" aria-hidden="true"><img src="/assets/vp-mark-seal.webp" alt="" width="60" height="60" decoding="async"></span>
           <p class="caps ap3eb">${t('service')}</p><h2 id="apH">${t('apptH')}</h2><p class="ap3p">${t('apptP')}</p>
           <ol class="ap3s">${[1, 2, 3].map((i) => `<li><b>0${i}</b><strong>${t('a2s' + i + 't')}</strong><span>${t('a2s' + i + 'p')}</span></li>`).join('')}</ol>
           <div class="ap3cta"><a class="btn" href="https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">${waIcon}<span>${t('apptCta')}</span></a><a class="ulink" href="${mapsUrl(st.address)}" target="_blank" rel="noopener">${t('directions')}</a></div>
@@ -2247,7 +2247,7 @@
     const SV = [['appt', t('apptH'), ed.appt || ed.svc1], ['s1', t('s1t'), ed.svc1 || ed.step2], ['s2', t('s2t'), ed.svc2 || ed.craft2], ['s3', t('s3t'), ed.svc3 || ed.step3]];
     V.innerHTML = `<section class="sxh" aria-labelledby="sxH"><div class="sxht"><p class="caps eb">${t('service')} · Vizyon Pelle</p><h1 id="sxH">${t('storyH')}</h1><p class="sxlead">${t('svcLead')}</p>
         <ol class="sxidx">${SV.map(([k, h], i) => `<li><a href="#${k}"><span class="n">0${i + 1}</span><span class="h">${esc(h)}</span>${arrowSvg('M5 12h14M13 6l6 6-6 6')}</a></li>`).join('')}</ol></div>
-        <figure class="sxhf">${pic((D.page || {}).services || ed.svc1 || ed.appt, '(max-width: 860px) 90vw, 40vw', false)}<span class="sxhs" aria-hidden="true"><b>VP</b></span></figure></section>
+        <figure class="sxhf">${pic((D.page || {}).services || ed.svc1 || ed.appt, '(max-width: 860px) 90vw, 40vw', false)}<span class="sxhs" aria-hidden="true"><img src="/assets/vp-mark-seal.webp" alt="" width="52" height="52" decoding="async"></span></figure></section>
       <div class="sxstack">${SV.map(([k, h, f], i) => `<section class="sxc" id="${k}" style="--i:${i}" aria-labelledby="sx${k}"><div class="sxci"><figure class="sxf">${pic(f, '(max-width: 860px) 90vw, 46vw')}<span class="sxbig" aria-hidden="true">0${i + 1}</span></figure>
         <div class="sxt"><p class="caps"><span>0${i + 1} / 04</span> ${t('service')}</p><h2 id="sx${k}">${esc(h)}</h2><p class="sxp">${t('svcL_' + k)}</p><ul>${[1, 2, 3].map((b) => `<li>${t('svcB_' + k + '_' + b)}</li>`).join('')}</ul>
           <div class="sxcta"><a class="btn" href="${wa(t('svcMsg', { s: h }))}" target="_blank" rel="noopener">${waIcon}<span>${t('waAsk')}</span></a>${k === 'appt' ? `<a class="ulink" href="${href('visit')}">${t('visitH')}</a>` : ''}</div></div></div></section>`).join('')}</div>

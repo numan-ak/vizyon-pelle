@@ -5031,3 +5031,8 @@ footer.lxf.ftv .lxfc:nth-child(4) .lxfh,footer.lxf.ftv .lxfc:nth-child(4) .lxfh:
 #menuPanel .mside #menuLoc .lgrid,#menuPanel .mside #menuLoc .cgrid{margin:0!important}
 @media(max-width:860px){.tlnum{color:rgba(255,255,255,.12)!important;-webkit-text-stroke:1.3px #fff!important;text-shadow:0 2px 14px rgba(0,0,0,.25)}}
 #menuPanel .mside.loc-open #menuLoc,#menuPanel .mside #menuLoc{display:flex!important;flex-direction:column!important;align-content:flex-start!important;justify-content:flex-start!important}
+/* v120 · VP MONOGRAM — mühürlerde, damgada ve footer'da */
+.ap3seal img,.sxhs img{width:64%;height:auto;display:block;filter:drop-shadow(0 -1px 0 rgba(0,0,0,.4)) drop-shadow(0 1px 0 rgba(255,220,205,.18))}
+.ap3seal b,.sxhs b{display:none}
+:root:root .foot.lxf.lxf .lxfvp{display:block;width:clamp(58px,5vw,84px);height:auto;margin:clamp(30px,5vw,56px) auto clamp(10px,2vw,20px);opacity:.92}
+@media(min-width:861px){.iststamp svg image{transform-origin:60px 60px;transform:rotate(calc(var(--p,0) * -200deg))}}
