@@ -463,7 +463,7 @@ const LEGAL_PAGES = ['imprint', 'terms', 'privacy', 'withdrawal', 'shipping', 'a
 // İstemcideki yönlendirmenin aynısı: bilinmeyen adres gerçek 404 durum kodu alır (arama motoru "soft 404" görmez).
 function knownRoute(rest) {
   rest = rest.replace(/\/$/, '');
-  if (['', 'shop', 'visit', 'faq', 'services', 'checkout', 'withdraw', 'favorites', 'account'].includes(rest)) return true;
+  if (['', 'shop', 'contact-us', 'faq', 'services', 'checkout', 'withdraw', 'favorites', 'account'].includes(rest)) return true;
   let m;
   if ((m = rest.match(/^salon\/([a-z]+)$/))) return SALONS.includes(m[1]);
   if ((m = rest.match(/^legal\/([a-z]+)$/))) return LEGAL_PAGES.includes(m[1]);
@@ -488,7 +488,7 @@ function renderStore(req, res, lang, rest, forceStatus) {
   // her sayfanın kendi başlığı ve açıklaması olur (aynı başlık her yerde = arama motorunda "yinelenen başlık")
   if (ok && sm) { const n = (I18N.VP_SALONS?.[sm[1]]?.[lang] || [])[0]; if (n) { title = `${n} — Vizyon Pelle`; desc = (I18N.VP_SALONS[sm[1]][lang][1] || desc) + ' ' + SEO[lang][1].split('. ').slice(-1)[0]; crumbs.push([n, `${host}/${lang}/${rest}`]); } }
   if (ok && rest === 'shop') title = `${ui('shopAll', lang)} — Vizyon Pelle`;
-  if (ok && rest === 'visit') { title = `${ui('contactUs', lang)} · ${ui('visitH', lang)} — Vizyon Pelle`; if (title.length > 60) title = `${ui('contactUs', lang)} — Vizyon Pelle`; }
+  if (ok && rest === 'contact-us') { title = `${ui('contactUs', lang)} · ${ui('visitH', lang)} — Vizyon Pelle`; if (title.length > 60) title = `${ui('contactUs', lang)} — Vizyon Pelle`; }
   if (ok && rest === 'services') { title = `${ui('storyH', lang)} — Vizyon Pelle`; desc = ui('svcLead', lang); }
   if (ok && rest === 'favorites') title = `${ui('favH', lang)} — Vizyon Pelle`;
   if (ok && rest === 'account') title = `${ui('accH', lang)} — Vizyon Pelle`;
@@ -525,7 +525,7 @@ function renderStore(req, res, lang, rest, forceStatus) {
   if (ok && crumbs.length > 1) extra += ld({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.filter((c) => c[0]).map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item })) });
   if (rest === '' && ok) {
     const st = settings().store || {};
-    extra += ld({ '@context': 'https://schema.org', '@type': 'ClothingStore', '@id': `${host}/#store`, name: 'Vizyon Pelle', url: `${host}/${lang}/`, logo: `${host}/assets/icon-512.png`, sameAs: (() => { const so = st; return [so.instagram && `https://www.instagram.com/${so.instagram}/`, so.tiktok && `https://www.tiktok.com/@${so.tiktok}`, so.facebook && `https://www.facebook.com/${so.facebook}`, so.youtube && `https://www.youtube.com/@${so.youtube}`, so.pinterest && `https://www.pinterest.com/${so.pinterest}/`, so.x && `https://x.com/${so.x}`].filter(Boolean); })(), image: ogImage || undefined, telephone: st.phone, email: st.email, priceRange: '€€€', address: { '@type': 'PostalAddress', streetAddress: 'Ordu Caddesi, Marmara Çarşısı No: 11/45', addressLocality: 'Beyazıt, Fatih', addressRegion: 'İstanbul', postalCode: '34126', addressCountry: 'TR' }, geo: { '@type': 'GeoCoordinates', latitude: 41.0106, longitude: 28.9645 }, areaServed: 'Worldwide', openingHoursSpecification: (() => { const h = hoursOf(settings()), sp = (days, v) => (v ? [{ '@type': 'OpeningHoursSpecification', dayOfWeek: days, opens: v.slice(0, 5), closes: v.slice(6) }] : []); return [...sp(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], h.wk), ...sp(['Saturday', 'Sunday'], h.we)]; })(), sameAs: st.instagram ? [`https://www.instagram.com/${st.instagram}/`] : [] });
+    extra += ld({ '@context': 'https://schema.org', '@type': 'ClothingStore', '@id': `${host}/#store`, name: 'Vizyon Pelle', url: `${host}/${lang}/`, logo: `${host}/assets/icon-512.png`, sameAs: (() => { const so = st; return [so.instagram && `https://www.instagram.com/${so.instagram}/`, `https://www.tiktok.com/@${so.tiktok || 'vizyonpellefur'}`, so.facebook && `https://www.facebook.com/${so.facebook}`, so.youtube && `https://www.youtube.com/@${so.youtube}`, so.pinterest && `https://www.pinterest.com/${so.pinterest}/`, so.x && `https://x.com/${so.x}`].filter(Boolean); })(), image: ogImage || undefined, telephone: st.phone, email: st.email, priceRange: '€€€', address: { '@type': 'PostalAddress', streetAddress: 'Ordu Caddesi, Marmara Çarşısı No: 11/45', addressLocality: 'Beyazıt, Fatih', addressRegion: 'İstanbul', postalCode: '34126', addressCountry: 'TR' }, geo: { '@type': 'GeoCoordinates', latitude: 41.0106, longitude: 28.9645 }, areaServed: 'Worldwide', openingHoursSpecification: (() => { const h = hoursOf(settings()), sp = (days, v) => (v ? [{ '@type': 'OpeningHoursSpecification', dayOfWeek: days, opens: v.slice(0, 5), closes: v.slice(6) }] : []); return [...sp(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], h.wk), ...sp(['Saturday', 'Sunday'], h.we)]; })(), sameAs: st.instagram ? [`https://www.instagram.com/${st.instagram}/`] : [] });
     extra += ld({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Vizyon Pelle', url: `${host}/${lang}/`, inLanguage: lang, potentialAction: { '@type': 'SearchAction', target: `${host}/${lang}/shop?q={search_term_string}`, 'query-input': 'required name=search_term_string' } });
   }
   let head;
@@ -573,7 +573,7 @@ function ssrBody(lang, rest, cat, title, desc) {
   const list = (ps) => (ps.length ? `<ul>${ps.map((p) => `<li><a href="${url('p/' + p.slug)}">${esc(L(p, 'name'))}</a>${price(p)}${L(p, 'desc') ? ` — ${esc(L(p, 'desc').split(/(?<=[.!?])\s/)[0])}` : ''}</li>`).join('')}</ul>` : '');
   const st = settings().store || {}, h = hoursOf(settings());
   const hrs = `${esc(ui('hWk', lang))} ${h.wk ? esc(h.wk.replace('-', '–')) : esc(ui('hClosed', lang))} · ${esc(ui('hWe', lang))} ${h.we ? esc(h.we.replace('-', '–')) : esc(ui('hClosed', lang))}`;
-  const nav = `<nav><ul><li><a href="${url('shop')}">${esc(ui('shopAll', lang))}</a></li>${SALONS.map((k) => (sal(k)[0] ? `<li><a href="${url('salon/' + k)}">${esc(sal(k)[0])}</a></li>` : '')).join('')}<li><a href="${url('visit')}">${esc(ui('visitH', lang))}</a></li><li><a href="${url('faq')}">${esc(ui('faqH', lang))}</a></li></ul></nav>`;
+  const nav = `<nav><ul><li><a href="${url('shop')}">${esc(ui('shopAll', lang))}</a></li>${SALONS.map((k) => (sal(k)[0] ? `<li><a href="${url('salon/' + k)}">${esc(sal(k)[0])}</a></li>` : '')).join('')}<li><a href="${url('contact-us')}">${esc(ui('visitH', lang))}</a></li><li><a href="${url('faq')}">${esc(ui('faqH', lang))}</a></li></ul></nav>`;
   const foot = `<footer><p>Vizyon Pelle — ${esc(st.address || '')}</p><p>${hrs}</p>${st.phone ? `<p>${esc(st.phone)}</p>` : ''}</footer>`;
   let main = '', m;
   if (rest === '') main = `<h1>${esc(ui('homeH1', lang))}</h1><p>${esc(desc)}</p><h2>${esc(ui('shopAll', lang))}</h2>${list(P)}`;
@@ -590,7 +590,7 @@ function ssrBody(lang, rest, cat, title, desc) {
     const qa = (I18N.VP_FAQ?.[lang] || I18N.VP_FAQ?.en || []).filter((x) => !x.shop || !show);
     main = `<h1>${esc(ui('faqH', lang))}</h1>${qa.map((x) => `<h2>${esc(x.q)}</h2><p>${esc(x.a.replace('{days}', days))}</p>`).join('')}`;
   } else if (rest === 'services') main = `<h1>${esc(ui('storyH', lang))}</h1><p>${esc(ui('svcLead', lang))}</p>${[['appt', 'apptH'], ['s1', 's1t'], ['s2', 's2t'], ['s3', 's3t']].map(([k, h]) => `<h2>${esc(ui(h, lang))}</h2><p>${esc(ui('svcL_' + k, lang))}</p>`).join('')}`;
-  else if (rest === 'visit') main = `<h1>${esc(ui('visitH', lang))}</h1><p>${esc(ui('visitP', lang))}</p><p>${esc(st.address || '')}</p><p>${hrs}</p>`;
+  else if (rest === 'contact-us') main = `<h1>${esc(ui('visitH', lang))}</h1><p>${esc(ui('visitP', lang))}</p><p>${esc(st.address || '')}</p><p>${hrs}</p>`;
   else main = `<h1>${esc(title.split(' — ')[0])}</h1>`;
   return `<div class="ssr">${main}${nav}${foot}</div>`;
 }
@@ -615,7 +615,7 @@ function sitemap(req) {
   const host = siteBase(req);
   const prods = db.prepare('SELECT slug, images, tr_name, updated_at FROM products WHERE active = 1 ORDER BY sort').all();
   const latest = prods.reduce((a, r) => (r.updated_at > a ? r.updated_at : a), '2026-01-01');
-  const rows = [['', latest, []], ['shop', latest, []], ['visit', '', []], ['faq', '', []], ['services', '', []], ...SALONS.map((x) => ['salon/' + x, latest, []]), ...LEGAL_PAGES.map((x) => ['legal/' + x, '', []]), ...prods.map((r) => ['p/' + r.slug, r.updated_at, JSON.parse(r.images).map((f) => [f, r.tr_name])])];
+  const rows = [['', latest, []], ['shop', latest, []], ['contact-us', '', []], ['faq', '', []], ['services', '', []], ...SALONS.map((x) => ['salon/' + x, latest, []]), ...LEGAL_PAGES.map((x) => ['legal/' + x, '', []]), ...prods.map((r) => ['p/' + r.slug, r.updated_at, JSON.parse(r.images).map((f) => [f, r.tr_name])])];
   const urls = rows.flatMap(([r, mod, imgs]) => LANGS.map((l) => `<url><loc>${esc(`${host}/${l}/${r}`)}</loc>${mod ? `<lastmod>${mod.slice(0, 10)}</lastmod>` : ''}${LANGS.map((x) => `<xhtml:link rel="alternate" hreflang="${x}" href="${esc(`${host}/${x}/${r}`)}"/>`).join('')}<xhtml:link rel="alternate" hreflang="x-default" href="${esc(`${host}/tr/${r}`)}"/>${imgs.map(([f]) => `<image:image><image:loc>${esc(`${host}/uploads/${f}`)}</image:loc></image:image>`).join('')}</url>`));
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">${urls.join('')}</urlset>`;
 }
@@ -1406,6 +1406,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/admin' || p.startsWith('/admin/')) return sendText(req, res, 200, versionAssets(fs.readFileSync(path.join(PUB, 'admin.html'), 'utf8')), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex' });
     const lm = p.match(/^\/(tr|en|hr|ro)(?:\/(.*))?$/);
     if (lm) {
+      if (/^visit\/?$/.test(lm[2] || '')) return send(res, 301, '', { Location: `/${lm[1]}/contact-us${url.search}`, 'Cache-Control': 'public, max-age=86400' }); // eski adres (QR kodu) yeni adrese
       const om = /^p\/([a-z0-9-]+)\/?$/.exec(lm[2] || '');
       if (om && (req.method === 'GET' || req.method === 'HEAD') && !db.prepare('SELECT 1 FROM products WHERE slug = ? AND active = 1').get(om[1])) {
         const nx = db.prepare('SELECT p.slug FROM slug_history h JOIN products p ON p.id = h.product_id WHERE h.slug = ? AND p.active = 1').get(om[1]);
