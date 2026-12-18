@@ -525,7 +525,7 @@
     const back = pos.filter((p) => p[2]), front = pos.filter((p) => !p[2]);
     const drops = Array.from({ length: 9 }, (_, i) => { const x = 58 + i * 10.5, y = 160 + Math.sin((i / 8) * Math.PI) * 18; return `<path d="M${x} ${y}l-2.2 4.4 2.2 6.4 2.2-6.4z" fill="url(#chc)"/>`; }).join('');
     const swag = (a, b, sag) => `<path d="M${a[0]} ${a[1]} Q ${(a[0] + b[0]) / 2} ${Math.max(a[1], b[1]) + sag} ${b[0]} ${b[1]}" fill="none" stroke="#e7eef3" stroke-width=".9" stroke-dasharray="1.2 2.2" opacity=".85"/>`;
-    const links = Array.from({ length: 9 }, (_, i) => `<ellipse cx="100" cy="${4 + i * 6.4}" rx="${i % 2 ? 1.4 : 2.6}" ry="3.4" fill="none" stroke="url(#chg)" stroke-width="1.3"/>`).join('');
+    const links = `<path d="M100 0V60" stroke="#c9a464" stroke-width="1.6"/><circle cx="100" cy="56" r="3.2" fill="none" stroke="url(#chg)" stroke-width="1.4"/>`;
     return `<div class="chand" aria-hidden="true"><span class="chalo"></span><svg viewBox="0 0 200 230" focusable="false"><defs>
       <linearGradient id="chg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e2b2"/><stop offset=".45" stop-color="#c59a55"/><stop offset=".7" stop-color="#8d6631"/><stop offset="1" stop-color="#e8cf98"/></linearGradient>
       <linearGradient id="chc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#cfe0ea" stop-opacity=".9"/><stop offset="1" stop-color="#fff7e6"/></linearGradient>
@@ -848,26 +848,22 @@
     let rot = 0, W = 0, H = 0, R = 0, cx = 0, hy = 0, raf = 0, auto = 0, hover = false, visible = true, front = -1, drag = null, moved = false;
     function fit() {
       W = root.clientWidth; H = root.clientHeight; const mob = W < 640;
-      let iw = Math.min(W * (mob ? 0.58 : 0.27), H * 0.56);
-      cx = W / 2; hy = H * (W < 640 ? 0.2 : 0.22);
-      let chw = Math.max(110, Math.min(230, iw * 0.66));
-      // masaüstü: avize header'ın altında, uzun ipinin ucunda (logodan uzak); askı ve parçalar daha aşağıda ve daha büyük
-      if (!mob) { chw = Math.max(96, Math.min(190, H * 0.2)); hy = 18 + chw * 1.32; iw = Math.min(W * 0.3, H * 0.62); }
-      // mobil: avize tamamen header'ın altında kalır (logoyla kesişmez): avize biraz küçülür, gerekirse askı halkası birkaç piksel iner
-      // avize askının biraz yukarısında asılı durur (ürüne bitişik değil): aradaki boşluk
-      const chgap = mob ? 18 : Math.round(chw * 0.32);
-      if (mob) { const hd = $('header.top'), hb = hd ? Math.max(0, hd.getBoundingClientRect().bottom - root.getBoundingClientRect().top) : 0; chw = Math.max(88, Math.min(116, H * 0.2, iw * 0.62)); hy = Math.max(hy, hb + 34 + chw * 1.08 + chgap); }
-      const chLow = mob ? 2 : Math.round(chw * 0.08); // avize bir tık aşağıda (ürünün konumu değişmez); mobilde biraz daha yukarıda
-      root.style.setProperty('--chgap', `${chgap - chLow}px`);
-      // en uzun parça (kutunun dibine kadar inen manto) ile "Ürünü incele" asla kesişmesin: kısa ekranlarda (iPhone SE, alçak dizüstü) parçalar küçülür
-      iw = Math.max(90, Math.min(iw, (H - hy - (mob ? 54 : 44)) / 1.32)); // mobilde "Ürünü incele" yok: altta yalnız kısa ipucu
-      R = Math.max(iw * 1.05, Math.min(W * 0.3, iw * (N > 6 ? 1.75 : 1.45)));
+      cx = W / 2;
+      // tavan: header'ın alt kenarı (kök kutuya göre; header kutunun üstündeyse eksi olabilir)
+      const hd = $('header.top'), hb = hd ? hd.getBoundingClientRect().bottom - root.getBoundingClientRect().top : 0;
+      const chw = mob ? Math.max(80, Math.min(100, H * 0.15)) : Math.max(84, Math.min(150, H * 0.145));
+      const chH = chw * 1.15, top0 = Math.max(hb, 0) + (mob ? 26 : 30); // avizenin tepesi: ipin ucunda, header'dan biraz aşağıda
+      const sizeFor = (y) => { let w = Math.min(W * (mob ? 0.58 : 0.3), H * (mob ? 0.56 : 0.62)); w = Math.max(90, Math.min(w, (H - y - (mob ? 54 : 44)) / 1.32)); return w; };
+      const ringAt = (y, w) => { R = Math.max(w * 1.05, Math.min(W * 0.3, w * (N > 6 ? 1.75 : 1.45))); hy = y; stage.style.perspective = `${Math.max(1100, W * 1.6)}px`; stage.style.perspectiveOrigin = `50% ${y - H * 0.42}px`; ring.style.cssText = `width:${R * 2}px;height:${R * 2}px;left:${cx - R}px;top:${y - R}px;transform:translateZ(${-R}px) rotateX(90deg)`; const rt = ring.getBoundingClientRect(), st = root.getBoundingClientRect(); return y - (rt.top - st.top); };
+      // iki adım: halkanın perspektifteki derinliğini ölç, avize halkanın arka kenarının 14px üstünde bitsin
+      let y = top0 + chH + 14 + H * 0.12, iw = sizeFor(y), depth = ringAt(y, iw);
+      y = top0 + chH + 14 + depth; iw = sizeFor(y); depth = ringAt(y, iw);
+      y = top0 + chH + 14 + depth; iw = sizeFor(y); ringAt(y, iw);
+      const chTop = top0; // avizenin tepesi
+      root.style.setProperty('--chgap', `${(hy - chw * 1.08 - chTop).toFixed(1)}px`);
+      root.style.setProperty('--chain', `${Math.max(8, chTop - hb).toFixed(1)}px`);
       requestAnimationFrame(() => placeInfo?.()); setTimeout(() => { if (!root.classList.contains('spin')) placeInfo?.(); }, 900); // "sürükleyerek çevirin": öndeki parçanın hemen altında
       root.style.setProperty('--itemw', `${iw}px`); root.style.setProperty('--hy', `${hy}px`); root.style.setProperty('--chw', `${chw}px`);
-      // mobil: kısa zincir header'ın alt kenarından iner; tepede küçük tavan göbeği
-      if (mob) { const hd = $('header.top'), hb = hd ? Math.max(0, hd.getBoundingClientRect().bottom - root.getBoundingClientRect().top) : 0; root.style.setProperty('--chain', `${Math.max(6, hy - chw * 1.08 - (chgap - chLow) - hb - 2)}px`); }
-      stage.style.perspective = `${Math.max(1100, W * 1.6)}px`; stage.style.perspectiveOrigin = `50% ${hy - H * 0.6}px`;
-      ring.style.cssText = `width:${R * 2}px;height:${R * 2}px;left:${cx - R}px;top:${hy - R}px;transform:translateZ(${-R}px) rotateX(90deg)`;
       place();
     }
     const norm = (a) => ((a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
@@ -1077,14 +1073,47 @@
     $$('.mapwrap svg').forEach((svg) => { if (svg.getAttribute('viewBox') !== '0 0 1400 800') svg.setAttribute('viewBox', '0 0 1400 800'); });
   }
   let fitT = 0; addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(fitMap, 150); });
-  function visit() { title(t('visitH')); const vb = (S().decor?.page || {}).visit, st = S().store;
-    V.innerHTML = (vb ? `<div class="pban vban" style="--pb:url('/uploads/${esc(vb)}')" aria-hidden="true"></div>` : '') + `<div class="vstat"><p class="vlive" id="vLive"><i></i><span></span></p><p class="vaddr">${esc(st.address)}</p><div class="vq"><a class="btn" href="${mapsUrl(st.address)}" target="_blank" rel="noopener">${t('directions')}</a><a class="btn ghost" href="https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">${waIcon}<span>WhatsApp</span></a><a class="btn ghost" href="tel:${esc(st.whatsapp.replace(/[^\d+]/g, ''))}">${t('fCall')}</a></div></div>` + visitHtml(true);
+  function visit() {
+    title(t('contactUs'));
+    const st = S().store, vb = (S().decor?.page || {}).visit, num = (st.whatsapp || '').replace(/\D/g, ''), tel = (st.phone || st.whatsapp || '').replace(/[^\d+]/g, '');
+    const sv = (d, extra = '') => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"${extra}>${d}</svg>`;
+    const I = {
+      wa: sv('<path d="M12 3.2a8.8 8.8 0 0 0-7.6 13.3L3.3 20.7l4.3-1.1A8.8 8.8 0 1 0 12 3.2Z"/><path d="M9 8.6c.2-.5.5-.6.8-.6h.6c.2 0 .4.1.5.4l.7 1.7c.1.2 0 .5-.1.7l-.5.6c-.1.1-.1.3 0 .5.6 1 1.4 1.8 2.4 2.4.2.1.4.1.5 0l.6-.6c.2-.2.4-.2.7-.1l1.6.7c.3.1.4.3.4.5v.6c0 .4-.2.7-.6.9-.7.3-1.7.4-3-.2-1.6-.7-3.2-2.3-3.9-3.9-.6-1.3-.5-2.3-.1-3Z"/>'),
+      tel: sv('<path d="M5 4h3.5l1.6 4-2 1.3a11 11 0 0 0 6.6 6.6l1.3-2 4 1.6V19a2 2 0 0 1-2.2 2A16 16 0 0 1 3 6.2 2 2 0 0 1 5 4Z"/>'),
+      instagram: sv('<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6" fill="currentColor"/>'),
+      tiktok: sv('<path d="M14 3.5v11.2a3.8 3.8 0 1 1-3.8-3.8"/><path d="M14 3.5c.4 2.6 2.2 4.4 4.8 4.6"/>'),
+      facebook: sv('<path d="M14.5 21v-7.5h2.6l.4-3h-3V8.7c0-.9.3-1.5 1.6-1.5h1.5V4.5a19 19 0 0 0-2.3-.1c-2.3 0-3.8 1.4-3.8 3.9v2.2H8.9v3h2.6V21"/>'),
+      youtube: sv('<rect x="2.8" y="5.5" width="18.4" height="13" rx="3.5"/><path d="M10.2 9.3v5.4l4.6-2.7Z"/>'),
+      pinterest: sv('<circle cx="12" cy="12" r="8.6"/><path d="M11.2 9.5c1.6-1.4 4.4-.6 4.4 1.9 0 2.3-1.6 3.6-3.1 3.6-1 0-1.6-.7-1.4-1.6M11.6 11.8 9.8 19.6"/>'),
+      x: sv('<path d="M4.5 4.5 19.5 19.5M19.5 4.5 4.5 19.5" stroke-width="1.6"/>'),
+      mail: sv('<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4 7 8 6 8-6"/>'),
+      pin: sv('<path d="M12 21s6.8-6 6.8-11.6a6.8 6.8 0 1 0-13.6 0C5.2 15 12 21 12 21Z"/><circle cx="12" cy="9.6" r="2.4"/>'),
+      card: sv('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 10h4M14.5 13h3"/>'),
+      share: sv('<path d="M12 15V3.5M8 7.5l4-4 4 4M5 12v6.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V12"/>'),
+      arr: sv('<path d="M9 5l7 7-7 7"/>')
+    };
+    const SOC = [['instagram', 'Instagram', (u) => `https://www.instagram.com/${u}/`], ['tiktok', 'TikTok', (u) => `https://www.tiktok.com/@${u}`], ['facebook', 'Facebook', (u) => `https://www.facebook.com/${u}`], ['youtube', 'YouTube', (u) => `https://www.youtube.com/@${u}`], ['pinterest', 'Pinterest', (u) => `https://www.pinterest.com/${u}/`], ['x', 'X', (u) => `https://x.com/${u}`]].filter(([k]) => st[k]);
+    const rows = [num && ['wa', 'WhatsApp', st.phone || '+' + num, `https://wa.me/${num}`, 1], tel && ['tel', t('fCall'), st.phone || tel, `tel:${tel}`, 0], ...SOC.map(([k, n, f]) => [k, n, '@' + st[k], f(encodeURIComponent(st[k])), 1]), st.email && ['mail', t('fEmail'), st.email, `mailto:${st.email}`, 0], st.address && ['pin', t('directions'), st.address, mapsUrl(st.address), 1]].filter(Boolean);
+    V.innerHTML = `<section class="hub" aria-labelledby="hubH"><div class="hubbg" aria-hidden="true"${vb ? ` style="--pb:url('/uploads/${esc(vb)}')"` : ''}></div><div class="hubcard">
+        <div class="hubcov" aria-hidden="true"${vb ? ` style="--pb:url('/uploads/${esc(vb)}')"` : ''}></div>
+        <div class="hubid"><span class="hubmk"><img src="/assets/vp-mark-dark.webp" alt="" width="64" height="64" class="mkd"><img src="/assets/vp-mark-light.webp" alt="" width="64" height="64" class="mkl"></span><p class="hubbr" lang="tr">VİZYON PELLE</p><h1 id="hubH">${t('contactUs')}</h1><p class="vlive" id="vLive"><i></i><span></span></p></div>
+        <ul class="hubl">${rows.map(([k, n, sub, h, ext], i) => `<li style="--i:${i}"><a class="hubr hub-${k}" href="${esc(h)}"${ext ? ' target="_blank" rel="noopener"' : ''}><span class="hi">${I[k]}</span><span class="ht"><b>${esc(n)}</b><small>${esc(sub)}</small></span><span class="ha">${I.arr}</span></a></li>`).join('')}</ul>
+        <div class="hubact"><button type="button" class="btn" id="hubVcf">${I.card}<span>${t('hubSave')}</span></button><button type="button" class="btn ghost" id="hubShare">${I.share}<span>${t('hubShare')}</span></button></div>
+        <p class="hubhrs">${hoursHtml(st)}</p></div></section>` + visitHtml(false);
+    // rehbere ekle: vCard (telefonda doğrudan kişi kartı açılır)
+    $('#hubVcf').onclick = () => {
+      const e = (x) => String(x || '').replace(/[,;\\]/g, (m) => '\\' + m);
+      const v = ['BEGIN:VCARD', 'VERSION:3.0', 'N:;Vizyon Pelle;;;', 'FN:Vizyon Pelle', 'ORG:Vizyon Pelle', tel && `TEL;TYPE=CELL,VOICE:${tel}`, st.email && `EMAIL;TYPE=INTERNET:${st.email}`, st.address && `ADR;TYPE=WORK:;;${e(st.address)};;;;`, `URL:${location.origin}/${lang}/`, ...SOC.map(([k, , f]) => `X-SOCIALPROFILE;TYPE=${k}:${f(st[k])}`), 'END:VCARD'].filter(Boolean).join('\r\n');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([v], { type: 'text/vcard' })); a.download = 'Vizyon-Pelle.vcf'; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    };
+    $('#hubShare').onclick = async () => { const url = `${location.origin}/${lang}/visit`; try { if (navigator.share) await navigator.share({ title: 'Vizyon Pelle', url }); else { await navigator.clipboard.writeText(url); toast(t('hubCopied')); } } catch {} };
     // şu an açık mı: İstanbul saatine göre, haftaiçi / haftasonu saatleri
     const live = () => { const el = $('#vLive'); if (!el) return; const h = st.hours || {}, parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map((x) => [x.type, x.value])); const we = ['Sat', 'Sun'].includes(parts.weekday), span = (we ? h.we : h.wk) || ''; const m = span.match(/(\d{1,2}):(\d{2})\D+(\d{1,2}):(\d{2})/); const now = +parts.hour * 60 + +parts.minute;
-      let open = false, txt = t('hClosed'); if (m) { const a = +m[1] * 60 + +m[2], b = +m[3] * 60 + +m[4]; open = now >= a && now < b; txt = open ? `${t('vOpen')} · ${t('vCloses', { t: `${m[3]}:${m[4]}` })}` : `${t('vClosed')}${now < a ? ' · ' + t('vOpens', { t: `${m[1]}:${m[2]}` }) : ''}`; } else txt = t('vClosed');
+      let open = false, txt = t('vClosed'); if (m) { const a = +m[1] * 60 + +m[2], b = +m[3] * 60 + +m[4]; open = now >= a && now < b; txt = open ? `${t('vOpen')} · ${t('vCloses', { t: `${m[3]}:${m[4]}` })}` : `${t('vClosed')}${now < a ? ' · ' + t('vOpens', { t: `${m[1]}:${m[2]}` }) : ''}`; }
       el.classList.toggle('open', open); $('span', el).textContent = txt; };
     live(); const tm = setInterval(live, 60000);
-    fitMap(); bindMap(); return () => clearInterval(tm); }
+    document.body.classList.add('hubpg');
+    fitMap(); bindMap(); return () => { clearInterval(tm); document.body.classList.remove('hubpg'); }; }
 
   /* ---------- salon page ---------- */
   function salonPage(sid) {

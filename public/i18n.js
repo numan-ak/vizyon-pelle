@@ -855,3 +855,8 @@ window.VP_FAQ = {"tr": [{"k": "made", "shop": false, "q": "Parçalarınız nered
 (() => { const U = window.VP_UI; const add = (k, tr, en, hr, ro) => { U[k] = { tr, en, hr, ro }; };
   add('mBack', 'Geri', 'Back', 'Natrag', 'Înapoi');
 })();
+(() => { const U = window.VP_UI; const add = (k, tr, en, hr, ro) => { U[k] = { tr, en, hr, ro }; };
+  add('hubSave', 'Rehbere ekle', 'Save contact', 'Spremi kontakt', 'Salvează contactul');
+  add('hubShare', 'Paylaş', 'Share', 'Podijeli', 'Distribuie');
+  add('hubCopied', 'Bağlantı kopyalandı', 'Link copied', 'Poveznica kopirana', 'Link copiat');
+})();

@@ -5036,3 +5036,50 @@ footer.lxf.ftv .lxfc:nth-child(4) .lxfh,footer.lxf.ftv .lxfc:nth-child(4) .lxfh:
 .ap3seal b,.sxhs b{display:none}
 :root:root .foot.lxf.lxf .lxfvp{display:block;width:clamp(58px,5vw,84px);height:auto;margin:clamp(30px,5vw,56px) auto clamp(10px,2vw,20px);opacity:.92}
 @media(min-width:861px){.iststamp svg image{transform-origin:60px 60px;transform:rotate(calc(var(--p,0) * -200deg))}}
+/* v121 · HERO askı — avize header'dan inen tek altın ipe bağlı (masaüstü + mobil), tavan göbeği, kalın metal halka */
+.tt .chand::before{content:''!important;position:absolute!important;left:50%!important;bottom:100%!important;top:auto!important;width:1.5px!important;height:var(--chain,40px)!important;transform:translateX(-50%)!important;background:linear-gradient(to bottom,#e6cfa3,#c9a464 40%,#b08a4c)!important;box-shadow:0 0 6px rgba(230,207,163,.35)}
+.tt .chand::after{content:''!important;position:absolute!important;left:50%!important;bottom:calc(100% + var(--chain,40px) - 1px)!important;top:auto!important;width:26px!important;height:7px!important;transform:translateX(-50%)!important;border:1px solid #c9a464!important;border-top:0!important;border-radius:0 0 26px 26px!important;background:linear-gradient(#2a1d12,#3a2a1a)!important;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.ttstage .ttring{border-width:3.5px!important;border-color:#c9a464!important;box-shadow:0 0 0 1px rgba(70,46,18,.75),inset 0 0 0 1px rgba(255,236,196,.55),0 0 18px rgba(230,190,120,.22)!important}
+@media(max-width:640px){.ttstage .ttring{border-width:3px!important}}
+/* v121 · İLETİŞİM KARTI (QR) — kapak, monogram, canlı durum, büyük eylem satırları, rehbere ekle / paylaş */
+.hub{position:relative;display:grid;justify-items:center;padding:clamp(28px,5vw,72px) 16px clamp(40px,6vw,80px);overflow:hidden;background:var(--stone)}
+.hubbg{position:absolute;inset:-40px;background:var(--pb,none) center/cover no-repeat;filter:blur(28px) saturate(.9);opacity:.35;transform:scale(1.1)}
+:root[data-mode=dark] .hubbg{opacity:.22}
+.hubcard{position:relative;width:min(520px,100%);background:var(--bg);border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:0 30px 80px rgba(20,12,6,.18);animation:hubin .8s cubic-bezier(.19,1,.22,1)}
+@keyframes hubin{from{opacity:0;translate:0 24px}}
+.hubcov{height:clamp(130px,22vw,170px);background:linear-gradient(180deg,rgba(14,10,8,0),rgba(14,10,8,.45)),var(--pb,linear-gradient(135deg,#2a1d12,#6e2a26)) center/cover no-repeat}
+.hubid{display:grid;justify-items:center;text-align:center;padding:0 24px 6px;margin-top:-46px}
+.hubmk{display:grid;place-items:center;width:92px;height:92px;border-radius:50%;background:var(--bg);border:1px solid var(--line);box-shadow:0 10px 26px rgba(0,0,0,.16)}
+.hubmk img{width:64px;height:64px}
+.hubmk .mkl{display:none}
+:root[data-mode=dark] .hubmk .mkd{display:none}:root[data-mode=dark] .hubmk .mkl{display:block}
+.hubbr{margin:14px 0 0;font:400 13px/1 var(--serif);letter-spacing:.32em;color:var(--mute)}
+.hubid h1{margin:8px 0 10px;font-size:clamp(34px,5vw,44px);line-height:1}
+.hubid .vlive{margin:0 0 6px}
+.hubl{list-style:none;margin:18px 0 0;padding:0 14px;display:grid;gap:8px}
+.hubl li{animation:hubrow .6s cubic-bezier(.19,1,.22,1) both;animation-delay:calc(.15s + var(--i) * .05s)}
+@keyframes hubrow{from{opacity:0;translate:0 10px}}
+.hubr{display:grid;grid-template-columns:46px minmax(0,1fr) 20px;align-items:center;gap:14px;min-height:64px;padding:9px 14px 9px 10px;border:1px solid var(--line);border-radius:14px;color:var(--ink);text-decoration:none;transition:background .25s,border-color .25s,translate .3s}
+.hubr .hi{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:var(--stone);color:var(--ink)}
+.hubr .hi svg{width:22px;height:22px}
+.hubr .ht{display:grid;gap:3px;min-width:0}
+.hubr b{font:500 15px/1.2 var(--sans)}
+.hubr small{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hubr .ha svg{width:16px;height:16px;color:var(--mute)}
+.hub-wa .hi{background:#1f8f55;color:#fff}
+.hub-instagram .hi{background:linear-gradient(45deg,#f2a33a,#d6295f 50%,#7b3fbf);color:#fff}
+.hub-tiktok .hi,.hub-x .hi{background:#111;color:#fff}
+.hub-facebook .hi{background:#1877f2;color:#fff}
+.hub-youtube .hi{background:#e02b2b;color:#fff}
+.hub-pinterest .hi{background:#c8232c;color:#fff}
+.hub-pin .hi{background:#6e2a26;color:#f2c9b8}
+@media(hover:hover){.hubr:hover{background:var(--stone);border-color:var(--ink);translate:0 -1px}}
+.hubr:active{scale:.99}
+.hubact{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px}
+.hubact .btn{gap:10px;justify-content:center;min-height:50px;border-radius:12px}
+.hubact .btn svg{width:18px;height:18px}
+.hubhrs{margin:0;padding:0 18px 18px;text-align:center;font-size:12.5px;color:var(--mute)}
+.hubhrs .hrs{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+@media(max-width:560px){.hub{padding:0 0 28px}.hubcard{border-radius:0 0 22px 22px;border-top:0;box-shadow:none;width:100%}.hubbg{display:none}.hub{background:var(--bg)}}
+@media(max-width:860px){body.hubpg .floats{opacity:0!important;pointer-events:none!important}}
+.hubact .btn{white-space:nowrap;letter-spacing:.1em;font-size:11px;padding:0 12px}
