@@ -5320,3 +5320,22 @@ html body #menuPanel #mlocT .lgflag svg,html body #menuPanel #menuLoc .lgflag sv
 @media(max-width:860px){.hero.vitrin.hasbg .vtbg::before{content:'';position:absolute;inset:0;z-index:1;background:rgba(14,10,8,.5)}}
 /* v124 · mobil iletişim: WhatsApp satırı diğerleriyle aynı (seçili görünmesin) */
 @media(max-width:900px){.ct .ct-wa{background:var(--bg)!important;border-color:var(--line)!important;color:var(--ink)!important}.ct .ct-wa small{color:var(--mute)!important}.ct .ct-wa .cta svg{color:var(--mute)!important}}
+/* v125 · DÖNER ASKI — SADE: ince kemer, ince halka, tek çubuk; parıltı ve ışık efektleri yok */
+.tt .ttniche{background:linear-gradient(180deg,rgba(255,238,210,.055) 0%,rgba(255,238,210,.02) 55%,rgba(255,238,210,0) 100%)!important;box-shadow:inset 0 0 0 1px rgba(201,164,100,.3)!important}
+.tt .ttniche i{display:none!important}
+:root:not([data-mode=dark]) .hero.vitrin:not(.hasbg) .tt .ttniche{background:linear-gradient(180deg,rgba(255,255,255,.6),rgba(255,255,255,.15))!important;box-shadow:inset 0 0 0 1px rgba(168,132,74,.35)!important}
+.tt .ttspot,.tt .ttpool,.tt .chalo{display:none!important}
+.ttstage .ttring{border:1.2px solid rgba(201,164,100,.75)!important;box-shadow:none!important;background:none!important}
+.ttstage .ttring>*{display:none!important}
+.ttch .rod{stroke:#c9a464;stroke-width:1.2;stroke-dasharray:none;opacity:.85}
+.ttch .hub{fill:#c9a464}
+.ttch .cnp{fill:#b8955f}
+.tt .chand::before{width:1.2px!important;background:#c9a464!important}
+.chand svg,:root:not([data-mode=dark]) .chand svg{filter:drop-shadow(0 4px 10px rgba(0,0,0,.25))!important}
+.tt .tthint{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;font-size:10px!important;letter-spacing:.24em!important;opacity:.6}
+.tt .tti:not(.front){filter:brightness(.55) saturate(.6)!important;transition:filter .7s ease}
+@media(min-width:861px){.hero.vitrin.hasbg .vtbg::before{background:linear-gradient(90deg,transparent 32%,rgba(14,10,8,.6) 50%,rgba(14,10,8,.82) 64%)!important}}
+.occfx{opacity:.55}
+.ttstage .ttring{border-width:2px!important;border-style:solid!important;border-color:rgba(201,164,100,.7)!important}
+.ttstage .ttring{opacity:0!important}
+.ttch .rail{fill:none;stroke:#c9a464;stroke-width:1.5;opacity:.8}

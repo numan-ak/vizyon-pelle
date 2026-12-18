@@ -486,7 +486,7 @@
   function occParticles(id, host = document.body, mult = 1) {
     const cv = document.createElement('canvas'); cv.className = 'occfx'; cv.setAttribute('aria-hidden', 'true'); host.append(cv);
     const g = cv.getContext('2d'); let W = 0, H = 0, dpr = 1, raf = 0, last = 0, P = [];
-    const N = () => Math.round((innerWidth < 700 ? 9 : 18) * mult); // seyrek ve zarif
+    const N = () => Math.round((innerWidth < 700 ? 5 : 9) * mult); // çok seyrek (göz yormasın)
     const dark = () => document.documentElement.dataset.mode === 'dark';
     // ~%15'i yakın ve iri (derinlik), yakınlar biraz daha hızlı düşer
     const mk = (top) => { const near = Math.random() < 0.15; return { x: Math.random() * W, y: top ? -20 - Math.random() * H * 0.3 : Math.random() * H, s: near ? 1.9 + Math.random() * 0.7 : 0.6 + Math.random() * 0.8, vy: near ? 0.7 + Math.random() * 0.4 : 0.25 + Math.random() * 0.45, ph: Math.random() * 6.3, sw: 0.4 + Math.random() * 0.7, r: Math.random() * 6.3, vr: (Math.random() - 0.5) * 0.02, a: near ? 0.35 + Math.random() * 0.25 : 0.45 + Math.random() * 0.45 }; };
@@ -850,15 +850,14 @@
     let rot = 0, W = 0, H = 0, R = 0, cx = 0, hy = 0, raf = 0, auto = 0, hover = false, visible = true, front = -1, drag = null, moved = false;
     // Halka tavandan asılı: nişin tepesindeki pirinç göbekten halkaya dört zincir iner (arkadakiler ürünlerin arkasında, öndekiler önünde).
     let lastIw = 0, hemMeas = 0, floorMid = 0, floorW = 0;
-    function chains(anchorY) {
+    function chains(anchorY, rodTop) {
+      // sade: avizenin altından halkanın merkezine inen tek ince pirinç çubuk (ürünlerin arkasında); tavanda küçük göbek
       const sr = root.getBoundingClientRect(), rr = ring.getBoundingClientRect();
-      const ex = rr.left + rr.width / 2 - sr.left, ey = rr.top + rr.height / 2 - sr.top, rx = rr.width / 2, ry = rr.height / 2, ax = cx;
-      const pts = [40, 140, 220, 320].map((d) => { const a = d * Math.PI / 180; return [ex + rx * Math.cos(a), ey + ry * Math.sin(a), Math.sin(a) > 0]; });
-      const line = ([x, y]) => `<line x1="${ax.toFixed(1)}" y1="${anchorY.toFixed(1)}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6"/>`;
-      const defs = '<defs><linearGradient id="chg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3dfb5"/><stop offset=".5" stop-color="#c9a464"/><stop offset="1" stop-color="#8a6534"/></linearGradient></defs>';
+      const ex = rr.left + rr.width / 2 - sr.left, ey = rr.top + rr.height / 2 - sr.top, rx = rr.width / 2, ry = rr.height / 2;
+      const arc = (sweepFront) => sweepFront ? `M${(ex + rx).toFixed(1)} ${ey.toFixed(1)}A${rx.toFixed(1)} ${ry.toFixed(1)} 0 0 1 ${(ex - rx).toFixed(1)} ${ey.toFixed(1)}` : `M${(ex - rx).toFixed(1)} ${ey.toFixed(1)}A${rx.toFixed(1)} ${ry.toFixed(1)} 0 0 1 ${(ex + rx).toFixed(1)} ${ey.toFixed(1)}`;
       chB.setAttribute('viewBox', `0 0 ${W} ${H}`); chF.setAttribute('viewBox', `0 0 ${W} ${H}`);
-      chB.innerHTML = defs + `<g>${pts.filter((p) => !p[2]).map(line).join('')}</g><g class="cnp"><path d="M${ax - 16} ${anchorY}h32l-6 7h-20Z"/><circle cx="${ax}" cy="${anchorY + 9}" r="3.2"/></g>`;
-      chF.innerHTML = `<g>${pts.filter((p) => p[2]).map(line).join('')}</g>`;
+      chB.innerHTML = `<line class="rod" x1="${cx.toFixed(1)}" y1="${rodTop.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${ey.toFixed(1)}"/><circle class="hub" cx="${cx.toFixed(1)}" cy="${ey.toFixed(1)}" r="2.2"/><path class="cnp" d="M${cx - 9} ${anchorY}h18l-4 4h-10Z"/><path class="rail" d="${arc(false)}"/>`;
+      chF.innerHTML = `<path class="rail" d="${arc(true)}"/>`;
     }
     function fit() {
       W = root.clientWidth; H = root.clientHeight; const mob = W < 640;
@@ -881,7 +880,7 @@
       // niş: halkayı çevreleyen kemerli, içi ışıklı vitrin oyuğu (tepesi tavan/göbek)
       const nW = mob ? W - 6 : Math.min(W - 10, R * 2 + 150);
       niche.style.cssText = `left:${(cx - nW / 2).toFixed(1)}px;width:${nW.toFixed(1)}px;top:${nTop.toFixed(1)}px;height:${(H - nTop).toFixed(1)}px;--nr:${(nW / 2).toFixed(1)}px`;
-      chains(nTop + 1);
+      chains(nTop + 1, chTop + chH * 0.95);
       requestAnimationFrame(() => placeInfo?.()); setTimeout(() => { if (!root.classList.contains('spin')) placeInfo?.(); }, 900); // "sürükleyerek çevirin": öndeki parçanın hemen altında
       root.style.setProperty('--itemw', `${iw}px`); root.style.setProperty('--hy', `${hy}px`); root.style.setProperty('--chw', `${chw}px`);
       place();
