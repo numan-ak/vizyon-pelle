@@ -488,7 +488,7 @@ function renderStore(req, res, lang, rest, forceStatus) {
   // her sayfanın kendi başlığı ve açıklaması olur (aynı başlık her yerde = arama motorunda "yinelenen başlık")
   if (ok && sm) { const n = (I18N.VP_SALONS?.[sm[1]]?.[lang] || [])[0]; if (n) { title = `${n} — Vizyon Pelle`; desc = (I18N.VP_SALONS[sm[1]][lang][1] || desc) + ' ' + SEO[lang][1].split('. ').slice(-1)[0]; crumbs.push([n, `${host}/${lang}/${rest}`]); } }
   if (ok && rest === 'shop') title = `${ui('shopAll', lang)} — Vizyon Pelle`;
-  if (ok && rest === 'contact-us') { title = `${ui('contactUs', lang)} · ${ui('visitH', lang)} — Vizyon Pelle`; if (title.length > 60) title = `${ui('contactUs', lang)} — Vizyon Pelle`; }
+  if (ok && rest === 'contact-us') { title = `${ui('contactUs', lang)} — Vizyon Pelle`; if (title.length > 60) title = `${ui('contactUs', lang)} — Vizyon Pelle`; }
   if (ok && rest === 'services') { title = `${ui('storyH', lang)} — Vizyon Pelle`; desc = ui('svcLead', lang); }
   if (ok && rest === 'favorites') title = `${ui('favH', lang)} — Vizyon Pelle`;
   if (ok && rest === 'account') title = `${ui('accH', lang)} — Vizyon Pelle`;
@@ -573,7 +573,7 @@ function ssrBody(lang, rest, cat, title, desc) {
   const list = (ps) => (ps.length ? `<ul>${ps.map((p) => `<li><a href="${url('p/' + p.slug)}">${esc(L(p, 'name'))}</a>${price(p)}${L(p, 'desc') ? ` — ${esc(L(p, 'desc').split(/(?<=[.!?])\s/)[0])}` : ''}</li>`).join('')}</ul>` : '');
   const st = settings().store || {}, h = hoursOf(settings());
   const hrs = `${esc(ui('hWk', lang))} ${h.wk ? esc(h.wk.replace('-', '–')) : esc(ui('hClosed', lang))} · ${esc(ui('hWe', lang))} ${h.we ? esc(h.we.replace('-', '–')) : esc(ui('hClosed', lang))}`;
-  const nav = `<nav><ul><li><a href="${url('shop')}">${esc(ui('shopAll', lang))}</a></li>${SALONS.map((k) => (sal(k)[0] ? `<li><a href="${url('salon/' + k)}">${esc(sal(k)[0])}</a></li>` : '')).join('')}<li><a href="${url('contact-us')}">${esc(ui('visitH', lang))}</a></li><li><a href="${url('faq')}">${esc(ui('faqH', lang))}</a></li></ul></nav>`;
+  const nav = `<nav><ul><li><a href="${url('shop')}">${esc(ui('shopAll', lang))}</a></li>${SALONS.map((k) => (sal(k)[0] ? `<li><a href="${url('salon/' + k)}">${esc(sal(k)[0])}</a></li>` : '')).join('')}<li><a href="${url('contact-us')}">${esc(ui('contactUs', lang))}</a></li><li><a href="${url('faq')}">${esc(ui('faqH', lang))}</a></li></ul></nav>`;
   const foot = `<footer><p>Vizyon Pelle — ${esc(st.address || '')}</p><p>${hrs}</p>${st.phone ? `<p>${esc(st.phone)}</p>` : ''}</footer>`;
   let main = '', m;
   if (rest === '') main = `<h1>${esc(ui('homeH1', lang))}</h1><p>${esc(desc)}</p><h2>${esc(ui('shopAll', lang))}</h2>${list(P)}`;
@@ -590,7 +590,7 @@ function ssrBody(lang, rest, cat, title, desc) {
     const qa = (I18N.VP_FAQ?.[lang] || I18N.VP_FAQ?.en || []).filter((x) => !x.shop || !show);
     main = `<h1>${esc(ui('faqH', lang))}</h1>${qa.map((x) => `<h2>${esc(x.q)}</h2><p>${esc(x.a.replace('{days}', days))}</p>`).join('')}`;
   } else if (rest === 'services') main = `<h1>${esc(ui('storyH', lang))}</h1><p>${esc(ui('svcLead', lang))}</p>${[['appt', 'apptH'], ['s1', 's1t'], ['s2', 's2t'], ['s3', 's3t']].map(([k, h]) => `<h2>${esc(ui(h, lang))}</h2><p>${esc(ui('svcL_' + k, lang))}</p>`).join('')}`;
-  else if (rest === 'contact-us') main = `<h1>${esc(ui('visitH', lang))}</h1><p>${esc(ui('visitP', lang))}</p><p>${esc(st.address || '')}</p><p>${hrs}</p>`;
+  else if (rest === 'contact-us') main = `<h1>${esc(ui('contactUs', lang))}</h1><p>${esc(ui('visitP', lang))}</p><p>${esc(st.address || '')}</p><p>${hrs}</p>`;
   else main = `<h1>${esc(title.split(' — ')[0])}</h1>`;
   return `<div class="ssr">${main}${nav}${foot}</div>`;
 }
