@@ -874,7 +874,7 @@
       y = top0 + chH + gp + depth; iw = sizeFor(y); depth = ringAt(y, iw);
       y = top0 + chH + gp + depth; iw = sizeFor(y); ringAt(y, iw);
       // web: askı (avize + halka + parçalar) yüksekliğin %10'u kadar yukarıda; boyut değişmez
-      const lift = mob ? 0 : H * 0.1; if (lift) ringAt(y - lift, iw);
+      const lift = mob ? 0 : H * 0.2; if (lift) ringAt(y - lift, iw);
       lastIw = iw; floorY = 0; floorFront = 0;
       const chTop = top0 - lift; // avizenin tepesi
       root.style.setProperty('--chgap', `${(hy - chw * 1.08 - chTop).toFixed(1)}px`);
