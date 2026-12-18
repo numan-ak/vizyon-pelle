@@ -874,3 +874,4 @@ window.VP_FAQ = {"tr": [{"k": "made", "shop": false, "q": "Parçalarınız nered
   add('modeLight', 'Gündüz', 'Day', 'Dan', 'Zi');
   add('modeDark', 'Gece', 'Night', 'Noć', 'Noapte');
 })();
+(() => { const U = window.VP_UI; U.hubTap = { tr: 'Karta dokunun', en: 'Tap the card', hr: 'Dodirnite karticu', ro: 'Atingeți cartea de vizită' }; })();
