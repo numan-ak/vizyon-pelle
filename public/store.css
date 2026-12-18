@@ -5407,3 +5407,22 @@ html.ctlock{overflow:hidden}
   .ct .ctact{order:5;margin-top:12px!important;gap:16px!important}
   .ct .cthrs{display:none}
 }
+/* v126b · iletişim mobil: ekranın tamamını kullanır (kart ve karolar yüksekliğe göre büyür) */
+@media(max-width:900px){
+  .ct{height:calc(100svh - var(--mh,56px));min-height:520px;padding:12px 14px calc(12px + env(safe-area-inset-bottom))!important}
+  .ct .ctin{display:flex!important;flex-direction:column;flex:1;min-height:0;gap:0!important}
+  .ct .ctstage{flex:none;align-self:center;width:min(380px,86vw,calc((100svh - var(--mh,56px) - 360px) * 1.545))!important}
+  .ct .cttxt{flex:1;min-height:0;display:flex;flex-direction:column}
+  .ct .ctl{flex:1;min-height:0;grid-auto-rows:1fr;align-content:stretch}
+  .ct .ctl li{display:flex}
+  .ct .ctr{flex:1;min-height:52px!important;align-content:center}
+  .ct .ctact{flex:none;justify-content:center;margin-top:10px!important}
+  .ct .cthint,.ct .ctlive{align-self:center}
+}
+@media(max-width:900px) and (min-height:760px){
+  .ct .ctr{display:flex!important;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:14px!important}
+  .ct .ctr .cti{width:40px!important;height:40px!important}
+  .ct .ctt{width:100%}
+  .ct .ctt b{font-size:19px!important}
+  .ct .ctt small{font-size:11px!important}
+}
