@@ -5484,3 +5484,6 @@ html.ctlock{overflow:hidden}
   .isttx h2{font-size:clamp(30px,9.5vw,42px);margin:10px 0 10px}
   .istp{font-size:13.5px;line-height:1.55;margin:0 0 18px;max-width:none}
 }
+/* v142 · mobil üyelik: favorilerin altında "Bize ulaşın" şeridi (aynı dil) */
+.accfav:has(+ .acccon){margin-bottom:0;border-bottom:0}
+@media(max-width:370px){.acccon b{display:none}}
