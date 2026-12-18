@@ -5506,4 +5506,5 @@ html.ctlock{overflow:hidden}
 html{background:var(--bg)}
 .masthead{padding-top:env(safe-area-inset-top,0px)}
 /* Safari 26 durum çubuğunun arkasını sayfanın görünür alanın üstündeki kısmıyla çizer: başlığın rengi yukarı doğru uzatılır */
-.masthead::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:160px;background:inherit;pointer-events:none}
+.masthead::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:160px;pointer-events:none;background-color:inherit;background-image:linear-gradient(90deg,rgba(176,138,78,.55),rgba(201,164,100,.85));background-repeat:no-repeat;background-position:0 100%;background-size:calc(var(--sp,0) * 100%) 1.5px;transition:background-color .4s}
+.masthead.over::before{background-image:none}

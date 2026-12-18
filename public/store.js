@@ -147,6 +147,9 @@
   let heroDark = false;
   const setMh = () => document.documentElement.style.setProperty('--mh', mast.offsetHeight + 'px');
   new ResizeObserver(setMh).observe(mast);
+  // iPhone (Safari 26) durum çubuğu şeridi: başlık rengiyle dolu, altında sayfa ilerlemesini gösteren ince altın çizgi
+  { let r = 0; const sp = () => { r = 0; const h = document.documentElement.scrollHeight - innerHeight; mast.style.setProperty('--sp', h > 0 ? Math.min(1, scrollY / h).toFixed(4) : '0'); };
+    addEventListener('scroll', () => { if (!r) r = requestAnimationFrame(sp); }, { passive: true }); addEventListener('resize', sp); sp(); }
   const MOB = matchMedia('(max-width:600px)');
   // arama düğmesi HTML'de sepetin solunda; mobilde ses ve mod gizli olduğu için arama + sepet bitişik kalır (JS taşıması yok)
   let lastY = 0;
