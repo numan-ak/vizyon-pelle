@@ -625,12 +625,15 @@ function productFeed(req) {
   const host = siteBase(req), sale = saleOf(), showPrice = sale.mode === 'store' || sale.prices;
   const camps = sale.mode === 'showcase' ? [] : campaigns(), at = now();
   const rows = db.prepare('SELECT * FROM products WHERE active = 1 ORDER BY sort').all().map(parseRow).filter((p) => p && p.images?.length);
+  const zs = zonesOf(settings());
+  const ship = (price) => ['TR', 'HR', 'RO'].map((cc) => { const z = zs[zoneOf(cc)], d = String(z.days || '3–6').split(/[–-]/).map(Number), fee = z.free && price >= z.free ? 0 : Number(z.fee) || 0;
+    return `<g:shipping><g:country>${cc}</g:country><g:service>Sigortali kurye</g:service><g:price>${fee.toFixed(2)} EUR</g:price><g:min_handling_time>1</g:min_handling_time><g:max_handling_time>3</g:max_handling_time><g:min_transit_time>${d[0] || 1}</g:min_transit_time><g:max_transit_time>${d[1] || d[0] || 3}</g:max_transit_time></g:shipping>`; }).join('');
   const items = showPrice ? rows.map((p) => {
     const pp = publicProduct(p, camps, at), tr = pp.i18n.tr || {};
     const inStock = p.sizes.some((x) => x.stock > 0);
     const price = (pp.was_eur || pp.price_eur);
     const t = (k, v) => (v === '' || v == null ? '' : `<g:${k}>${esc(v)}</g:${k}>`);
-    return `<item>${t('id', p.id)}<title>${esc(String(tr.name || p.tr_name).slice(0, 150))}</title><description>${esc(String(tr.desc || tr.name || p.tr_name).replace(/\s+/g, ' ').trim().slice(0, 5000))}</description><link>${esc(`${host}/tr/p/${p.slug}`)}</link>${t('image_link', `${host}/uploads/${p.images[0]}`)}${p.images.slice(1, 10).map((f) => t('additional_image_link', `${host}/uploads/${f}`)).join('')}${t('availability', inStock ? 'in_stock' : 'out_of_stock')}${t('price', `${Number(price).toFixed(2)} EUR`)}${pp.was_eur ? t('sale_price', `${Number(pp.price_eur).toFixed(2)} EUR`) : ''}${t('brand', 'Vizyon Pelle')}${t('condition', 'new')}${t('identifier_exists', 'no')}${t('google_product_category', '5598')}${t('age_group', 'adult')}${t('color', tr.color || '')}${t('material', tr.mat || '')}${t('item_group_id', p.vgroup || '')}</item>`;
+    return `<item>${t('id', p.id)}<title>${esc(String(tr.name || p.tr_name).slice(0, 150))}</title><description>${esc(String(tr.desc || tr.name || p.tr_name).replace(/\s+/g, ' ').trim().slice(0, 5000))}</description><link>${esc(`${host}/tr/p/${p.slug}`)}</link>${t('image_link', `${host}/uploads/${p.images[0]}`)}${p.images.slice(1, 10).map((f) => t('additional_image_link', `${host}/uploads/${f}`)).join('')}${t('availability', inStock ? 'in_stock' : 'out_of_stock')}${t('price', `${Number(price).toFixed(2)} EUR`)}${pp.was_eur ? t('sale_price', `${Number(pp.price_eur).toFixed(2)} EUR`) : ''}${t('brand', 'Vizyon Pelle')}${t('condition', 'new')}${t('identifier_exists', 'no')}${t('google_product_category', '5598')}${t('age_group', 'adult')}${t('color', tr.color || '')}${t('material', tr.mat || '')}${t('item_group_id', p.vgroup || '')}${ship(pp.price_eur)}</item>`;
   }) : [];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel><title>Vizyon Pelle</title><link>${esc(host)}</link><description>Vizyon Pelle</description>${items.join('')}</channel></rss>`;
 }
