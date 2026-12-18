@@ -864,12 +864,12 @@
       cx = W / 2;
       // tavan: header'ın alt kenarı (kök kutuya göre; header kutunun üstündeyse eksi olabilir)
       const hd = $('header.top'), hb = hd ? hd.getBoundingClientRect().bottom - root.getBoundingClientRect().top : 0;
-      const chw = mob ? Math.max(82, Math.min(128, H * 0.17)) : Math.max(108, Math.min(170, H * 0.19));
-      const chH = chw * 1.15, nTop = Math.max(hb, 0), top0 = nTop + (mob ? 24 : 28); // avizenin tepesi: ipin ucunda, header'dan biraz aşağıda
+      const chw = mob ? Math.max(96, Math.min(136, H * 0.21)) : Math.max(108, Math.min(170, H * 0.19));
+      const chH = chw * 1.15, nTop = Math.max(hb, 0), top0 = nTop + (mob ? 12 : 28); // avizenin tepesi: ipin ucunda, header'dan biraz aşağıda
       const sizeFor = (y) => { let w = Math.min(W * (mob ? 0.78 : 0.3), H * (mob ? 0.62 : 0.62)); w = Math.max(90, Math.min(w, (H - y - (mob ? 50 : 74)) / 1.3)); return w; };
       const ringAt = (y, w) => { R = Math.max(w * 1.05, Math.min(W * 0.3, w * (N > 6 ? 1.75 : 1.45))); if (mob) R = Math.min(R, (W - 56) / 2); hy = y; stage.style.perspective = `${mob ? Math.max(1500, W * 4.2) : Math.max(1900, W * 2.4)}px`; stage.style.perspectiveOrigin = `50% ${y - H * 0.42}px`; ring.style.cssText = `width:${R * 2}px;height:${R * 2}px;left:${cx - R}px;top:${y - R}px;transform:translateZ(${-R}px) rotateX(90deg)`; const rt = ring.getBoundingClientRect(), st = root.getBoundingClientRect(); return y - (rt.top - st.top); };
       // iki adım: halkanın perspektifteki derinliğini ölç, avize halkanın arka kenarının 14px üstünde bitsin
-      const gp = mob ? 10 : 8;
+      const gp = mob ? 4 : 8;
       let y = top0 + chH + gp + H * 0.12, iw = sizeFor(y), depth = ringAt(y, iw);
       y = top0 + chH + gp + depth; iw = sizeFor(y); depth = ringAt(y, iw);
       y = top0 + chH + gp + depth; iw = sizeFor(y); ringAt(y, iw);
