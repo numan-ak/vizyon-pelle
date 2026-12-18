@@ -596,11 +596,11 @@
         <div class="vtxt${oc ? ' occhero' : ''}"><p class="caps eb">${oc ? `<span class="occico" aria-hidden="true">${ORN[oc.id](ORNC[oc.id][0])}</span>${t('occName_' + oc.id)}` : t('vitrinEb')}</p><h2 id="vtH" class="vth"><span class="ln"><span>${esc(oc?.heroTitle?.[lang] || '') || t('vitrinH')}</span></span></h2><p class="lead">${esc(oc?.heroText?.[lang] || '') || t('vitrinP')}</p>
           <div class="vinfo" id="vinfo" aria-live="polite"></div></div>
         <div class="tt" id="tt" role="region" aria-roledescription="carousel" aria-label="${esc(t('vitrinH'))}">
-          <span class="ttspot" aria-hidden="true"></span>${chandelier()}
+          <span class="ttniche" aria-hidden="true"><i></i></span><svg class="ttch ttchb" aria-hidden="true"></svg><span class="ttspot" aria-hidden="true"></span>${chandelier()}
           <span class="ttpool" aria-hidden="true"></span>
           <a class="ttlook" id="ttLook" href="#"><span>${t('inspect')}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
           <p class="tthint" aria-hidden="true"><svg viewBox="0 0 40 14"><path d="M6 7h28M10 3L6 7l4 4M30 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>${t('dragHint')}</p>
-          <div class="ttstage"><span class="ttbase" aria-hidden="true"></span><span class="ttplinth" aria-hidden="true"><i></i></span><span class="ttpole" aria-hidden="true"></span><span class="ttring" aria-hidden="true">${occRing()}</span><span class="ttspokes" aria-hidden="true"><svg viewBox="-100 -100 200 200"><circle r="97" fill="none" stroke="#c9a464" stroke-width="1.2" vector-effect="non-scaling-stroke" opacity=".55"/><circle r="34" fill="none" stroke="#c9a464" stroke-width="1" vector-effect="non-scaling-stroke" opacity=".5"/><g stroke="#c9a464" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linecap="round"><path d="M0-9V-97M0 9V97M-9 0H-97M9 0H97"/></g><circle r="8" fill="#c9a464"/><circle r="3.5" fill="#fff3d6"/></svg></span><span class="ttshade" aria-hidden="true"></span>${vit.map((p, i) => `<a class="tti${pieceCls(p)}" href="${href('p/' + p.slug)}" data-i="${i}" aria-label="${esc(L(p, 'name'))}"><span class="art">${art(p, 0, L(p, 'name'), false, i === 0)}</span></a>`).join('')}</div>
+          <svg class="ttch ttchf" aria-hidden="true"></svg><div class="ttstage"><span class="ttring" aria-hidden="true">${occRing()}</span><span class="ttshade" aria-hidden="true"></span>${vit.map((p, i) => `<a class="tti${pieceCls(p)}" href="${href('p/' + p.slug)}" data-i="${i}" aria-label="${esc(L(p, 'name'))}"><span class="art">${art(p, 0, L(p, 'name'), false, i === 0)}</span></a>`).join('')}</div>
         </div>
         
         <nav class="vcats" aria-label="${esc(t('salonsH'))}"><a class="vall" href="${href('shop')}">${t('shopAll')} <small>${C.products.length}</small></a>${SALON_IDS.map((id) => `<a href="${href('salon/' + id)}">${esc(salonName(id))} <small>${counts[id]}</small></a>`).join('')}</nav>
@@ -818,7 +818,7 @@
      Tek sürükleme ya da kaydırma tam bir parça ilerletir. Öndeki parça spot ışığında; diğerleri gölgede.
      Yalnızca transform/opacity değişir (ekran kartında); dönüş bitince çizim durur. */
   function turntable(list) {
-    const root = $('#tt'), stage = $('.ttstage', root), items = $$('.tti', stage), N = items.length, info = $('#vinfo'), ring = $('.ttring', stage), plinth = $('.ttplinth', stage), pbase = $('.ttbase', stage), pole = $('.ttpole', stage), spokes = $('.ttspokes', stage);
+    const root = $('#tt'), stage = $('.ttstage', root), items = $$('.tti', stage), N = items.length, info = $('#vinfo'), ring = $('.ttring', stage), niche = $('.ttniche', root), chB = $('.ttchb', root), chF = $('.ttchf', root);
     let floorY = 0, floorFront = 0, sw = 0, sv = 0, lastRot = 0, swRaf = 0;
     // bilgi kartı ve "sürükleyerek çevirin": öndeki ürünün GÖRÜNEN alt kenarının hemen altına (kısa ceket ile uzun manto aynı değil)
     function placeInfo() {
@@ -838,8 +838,7 @@
         bottom = fb.top + fb.height * Math.min(1, frac);
       }
       bottom -= r.top;
-      if (bottom > hemMeas + 2 && !root.classList.contains('spin')) { hemMeas = bottom; reFloor?.(); }
-      root.style.setProperty('--shy', `${Math.round(floorMid || bottom)}px`); root.style.setProperty('--shw', `${Math.round(fb.width * 0.78)}px`); // ürünün altındaki gölge
+      root.style.setProperty('--shy', `${Math.round(bottom)}px`); root.style.setProperty('--fyp', `${Math.round(bottom + 26)}px`); root.style.setProperty('--shw', `${Math.round(fb.width * 0.78)}px`); // ürünün altındaki gölge
       root.style.setProperty('--hinty', `${Math.round(Math.min(H - 30, Math.max(H * 0.3, bottom + 14, floorFront + 12)))}px`);
       return bottom;
     }
@@ -849,52 +848,40 @@
     if (!N) return null;
     const STEP = (Math.PI * 2) / N;
     let rot = 0, W = 0, H = 0, R = 0, cx = 0, hy = 0, raf = 0, auto = 0, hover = false, visible = true, front = -1, drag = null, moved = false;
-    // Kaide hiçbir ürünle kesişmesin: tüm dekupe görsellerin gerçek etek hizası ölçülür (measureCut), öndeki ürünün ölçülen alt kenarı da hesaba katılır.
-    // Kaide önce en alta konur; perspektifte yukarı kalkan arka kenarı yine eteğe değiyorsa kaide daraltılır.
-    let lastIw = 0, hemMeas = 0, ffRaf = 0, floorMid = 0, floorW = 0;
-    function fitFloor() {
-      if (!lastIw || !H) return;
-      const mob = W < 640, iw = lastIw, th = mob ? 7 : 10, sr = root.getBoundingClientRect();
-      let by = 0;
-      for (const el of items) { const im = $('.cutfig img', el) || $('img', el); if (im && im.complete && im.naturalWidth) { const b = measureCut(im); if (b) by = Math.max(by, b.by); } }
-      const hemY = Math.max(hy + iw * 1.25 * Math.min(1, (by || 0.97) + 0.03) + 8, hemMeas);
-      const disc = (el, y, r) => { el.style.cssText = `width:${r * 2}px;height:${r * 2}px;left:${cx - r}px;top:${y - r}px;transform:translateZ(${-R}px) rotateX(90deg)`; };
-      const lim = H - (mob ? 34 : 30);
-      for (const f of mob ? [0.4, 0.35, 0.3, 0.26, 0.22, 0.18] : [0.44, 0.39, 0.34, 0.3, 0.26, 0.22, 0.18]) {
-        const Rp = R * f;
-        floorY = H - (mob ? 40 : 36); disc(plinth, floorY, Rp);
-        let pr = plinth.getBoundingClientRect(); const over = pr.bottom - sr.top + th - lim;
-        if (over > 0) { floorY -= over; disc(plinth, floorY, Rp); pr = plinth.getBoundingClientRect(); }
-        disc(pbase, floorY + th, Rp * 1.01);
-        floorFront = pr.bottom - sr.top + th; floorMid = (pr.top + pr.bottom) / 2 - sr.top; floorW = pr.width;
-        if (pr.top - sr.top >= hemY + 10) break;
-      }
-      root.style.setProperty('--fyp', `${floorMid.toFixed(1)}px`); root.style.setProperty('--fw', `${floorW.toFixed(1)}px`);
-      const poleTop = hy - Math.max(16, iw * 0.07);
-      pole.style.cssText = `height:${(floorY - poleTop).toFixed(1)}px;transform:translate3d(${(cx - 2).toFixed(1)}px,${poleTop.toFixed(1)}px,${-R}px)`;
-      spokes.style.cssText = ring.style.cssText;
-      root.style.setProperty('--fy', `${floorY.toFixed(1)}px`); root.style.setProperty('--ff', `${floorFront.toFixed(1)}px`);
+    // Halka tavandan asılı: nişin tepesindeki pirinç göbekten halkaya dört zincir iner (arkadakiler ürünlerin arkasında, öndekiler önünde).
+    let lastIw = 0, hemMeas = 0, floorMid = 0, floorW = 0;
+    function chains(anchorY) {
+      const sr = root.getBoundingClientRect(), rr = ring.getBoundingClientRect();
+      const ex = rr.left + rr.width / 2 - sr.left, ey = rr.top + rr.height / 2 - sr.top, rx = rr.width / 2, ry = rr.height / 2, ax = cx;
+      const pts = [40, 140, 220, 320].map((d) => { const a = d * Math.PI / 180; return [ex + rx * Math.cos(a), ey + ry * Math.sin(a), Math.sin(a) > 0]; });
+      const line = ([x, y]) => `<line x1="${ax.toFixed(1)}" y1="${anchorY.toFixed(1)}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6"/>`;
+      const defs = '<defs><linearGradient id="chg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3dfb5"/><stop offset=".5" stop-color="#c9a464"/><stop offset="1" stop-color="#8a6534"/></linearGradient></defs>';
+      chB.setAttribute('viewBox', `0 0 ${W} ${H}`); chF.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      chB.innerHTML = defs + `<g>${pts.filter((p) => !p[2]).map(line).join('')}</g><g class="cnp"><path d="M${ax - 16} ${anchorY}h32l-6 7h-20Z"/><circle cx="${ax}" cy="${anchorY + 9}" r="3.2"/></g>`;
+      chF.innerHTML = `<g>${pts.filter((p) => p[2]).map(line).join('')}</g>`;
     }
-    const reFloor = () => { cancelAnimationFrame(ffRaf); ffRaf = requestAnimationFrame(fitFloor); };
-    $$('img', stage).forEach((im) => { if (!im.complete) im.addEventListener('load', reFloor, { once: true }); });
     function fit() {
       W = root.clientWidth; H = root.clientHeight; const mob = W < 640;
       cx = W / 2;
       // tavan: header'ın alt kenarı (kök kutuya göre; header kutunun üstündeyse eksi olabilir)
       const hd = $('header.top'), hb = hd ? hd.getBoundingClientRect().bottom - root.getBoundingClientRect().top : 0;
       const chw = mob ? Math.max(100, Math.min(128, H * 0.19)) : Math.max(108, Math.min(170, H * 0.19));
-      const chH = chw * 1.15, top0 = Math.max(hb, 0) + (mob ? 18 : 10); // avizenin tepesi: ipin ucunda, header'dan biraz aşağıda
+      const chH = chw * 1.15, nTop = Math.max(hb, 0), top0 = nTop + (mob ? 24 : 28); // avizenin tepesi: ipin ucunda, header'dan biraz aşağıda
       const sizeFor = (y) => { let w = Math.min(W * (mob ? 0.58 : 0.3), H * (mob ? 0.56 : 0.62)); w = Math.max(90, Math.min(w, (H - y - (mob ? 78 : 74)) / 1.32)); return w; };
-      const ringAt = (y, w) => { R = Math.max(w * 1.05, Math.min(W * 0.3, w * (N > 6 ? 1.75 : 1.45))); hy = y; stage.style.perspective = `${mob ? Math.max(1500, W * 4.2) : Math.max(1900, W * 2.4)}px`; stage.style.perspectiveOrigin = `50% ${y - H * 0.42}px`; ring.style.cssText = `width:${R * 2}px;height:${R * 2}px;left:${cx - R}px;top:${y - R}px;transform:translateZ(${-R}px) rotateX(90deg)`; const rt = ring.getBoundingClientRect(), st = root.getBoundingClientRect(); return y - (rt.top - st.top); };
+      const ringAt = (y, w) => { R = Math.max(w * 1.05, Math.min(W * 0.3, w * (N > 6 ? 1.75 : 1.45))); if (mob) R = Math.min(R, (W - 56) / 2); hy = y; stage.style.perspective = `${mob ? Math.max(1500, W * 4.2) : Math.max(1900, W * 2.4)}px`; stage.style.perspectiveOrigin = `50% ${y - H * 0.42}px`; ring.style.cssText = `width:${R * 2}px;height:${R * 2}px;left:${cx - R}px;top:${y - R}px;transform:translateZ(${-R}px) rotateX(90deg)`; const rt = ring.getBoundingClientRect(), st = root.getBoundingClientRect(); return y - (rt.top - st.top); };
       // iki adım: halkanın perspektifteki derinliğini ölç, avize halkanın arka kenarının 14px üstünde bitsin
       const gp = mob ? 10 : 8;
       let y = top0 + chH + gp + H * 0.12, iw = sizeFor(y), depth = ringAt(y, iw);
       y = top0 + chH + gp + depth; iw = sizeFor(y); depth = ringAt(y, iw);
       y = top0 + chH + gp + depth; iw = sizeFor(y); ringAt(y, iw);
-      lastIw = iw; fitFloor();
+      lastIw = iw; floorY = 0; floorFront = 0;
       const chTop = top0; // avizenin tepesi
       root.style.setProperty('--chgap', `${(hy - chw * 1.08 - chTop).toFixed(1)}px`);
-      root.style.setProperty('--chain', `${Math.max(8, chTop - hb).toFixed(1)}px`);
+      root.style.setProperty('--chain', `${Math.max(6, chTop - nTop - 12).toFixed(1)}px`);
+      // niş: halkayı çevreleyen kemerli, içi ışıklı vitrin oyuğu (tepesi tavan/göbek)
+      const nW = mob ? W - 6 : Math.min(W - 10, R * 2 + 150);
+      niche.style.cssText = `left:${(cx - nW / 2).toFixed(1)}px;width:${nW.toFixed(1)}px;top:${nTop.toFixed(1)}px;height:${(H - nTop).toFixed(1)}px;--nr:${(nW / 2).toFixed(1)}px`;
+      chains(nTop + 1);
       requestAnimationFrame(() => placeInfo?.()); setTimeout(() => { if (!root.classList.contains('spin')) placeInfo?.(); }, 900); // "sürükleyerek çevirin": öndeki parçanın hemen altında
       root.style.setProperty('--itemw', `${iw}px`); root.style.setProperty('--hy', `${hy}px`); root.style.setProperty('--chw', `${chw}px`);
       place();
@@ -912,9 +899,6 @@
         if (c > bz) { bz = c; best = i; }
       });
       if (best !== front) { front = best; paintInfo(); }
-      const deg = (rot * 180 / Math.PI).toFixed(2);
-      spokes.style.transform = `translateZ(${-R}px) rotateX(90deg) rotateZ(${deg}deg)`;
-      plinth.style.setProperty('--pr', `${deg}deg`);
       if (!RM && !swRaf && Math.abs(rot - lastRot) > 1e-4) swRaf = requestAnimationFrame(swing);
     }
     // atalet: askı dönerken parçalar askıda hafifçe geride kalır, durunca birkaç kez salınıp durulur

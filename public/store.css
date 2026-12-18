@@ -5299,3 +5299,24 @@ html body #menuPanel #mlocT .lgflag svg,html body #menuPanel #menuLoc .lgflag sv
   .ct .cttxt h1{font-size:clamp(40px,min(4.4vw,7.5vh),66px)}
 }
 @media(min-width:901px){.ct .ctt small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.35}}
+/* v124 · DÖNER ASKI: sağda kemerli vitrin nişi + tavandan zincirlerle asılı halka (direk/kaide yok) */
+.ttplinth,.ttbase,.ttpole,.ttspokes{display:none!important}
+.ttniche{position:absolute;z-index:0;pointer-events:none;border-radius:var(--nr,300px) var(--nr,300px) 0 0;overflow:hidden;
+  background:radial-gradient(ellipse 62% 38% at 50% 0%,rgba(255,214,150,.26),rgba(255,214,150,0) 72%),radial-gradient(ellipse 55% 14% at 50% 97%,rgba(255,206,140,.16),transparent 72%),linear-gradient(180deg,#2a1f17 0%,#18110c 52%,#0f0a07 100%);
+  box-shadow:inset 0 0 0 1px rgba(201,164,100,.42),inset 0 0 0 8px rgba(8,5,4,.5),inset 0 0 0 9px rgba(201,164,100,.2),inset 0 50px 90px rgba(0,0,0,.3),0 0 0 1px rgba(0,0,0,.45),0 30px 120px rgba(0,0,0,.55)}
+.ttniche i{position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,236,200,.018) 0 2px,rgba(0,0,0,.05) 2px 3px,transparent 3px 9px);-webkit-mask-image:linear-gradient(#000,rgba(0,0,0,.4));mask-image:linear-gradient(#000,rgba(0,0,0,.4))}
+.ttniche i::after{content:'';position:absolute;left:8%;right:8%;bottom:0;height:9%;border-top:1px solid rgba(201,164,100,.22);background:linear-gradient(rgba(255,220,170,.05),rgba(0,0,0,.25))}
+:root:not([data-mode=dark]) .hero.vitrin:not(.hasbg) .ttniche{background:radial-gradient(ellipse 62% 38% at 50% 0%,rgba(255,214,150,.45),rgba(255,214,150,0) 72%),linear-gradient(180deg,#fbf6ee 0%,#f1e8db 60%,#e8ddce 100%);box-shadow:inset 0 0 0 1px rgba(168,132,74,.5),inset 0 0 0 8px rgba(255,255,255,.55),inset 0 0 0 9px rgba(168,132,74,.25),0 30px 90px rgba(80,55,25,.18)}
+.ttch{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.ttchb{z-index:1}.tt .ttstage{z-index:2}.ttchf{z-index:3}.tt .chand{z-index:4}
+.ttch line{stroke:url(#chg);stroke-width:1.7;stroke-dasharray:3.4 1.8;stroke-linecap:round}
+.ttch circle{fill:#c9a464}
+.ttch .cnp path{fill:#b8955f;stroke:#f3dfb5;stroke-width:.6}
+.tt .chand::before{content:''!important;position:absolute!important;left:50%!important;bottom:100%!important;top:auto!important;width:1.6px!important;height:var(--chain,20px)!important;transform:translateX(-50%)!important;background:linear-gradient(90deg,#8a6534,#f3dfb5,#8a6534)!important;-webkit-mask:none!important;mask:none!important;opacity:1!important;display:block!important}
+.tt .chand::after{display:none!important}
+.tt .tti:not(.front){filter:brightness(.66) saturate(.72)}
+.tt .ttpool{opacity:.7}
+@media(min-width:861px){.hero.vitrin.hasbg .vtbg::before{content:'';position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,transparent 30%,rgba(14,10,8,.5) 46%,rgba(14,10,8,.9) 60%)}}
+@media(max-width:860px){.hero.vitrin.hasbg .vtbg::before{content:'';position:absolute;inset:0;z-index:1;background:rgba(14,10,8,.5)}}
+/* v124 · mobil iletişim: WhatsApp satırı diğerleriyle aynı (seçili görünmesin) */
+@media(max-width:900px){.ct .ct-wa{background:var(--bg)!important;border-color:var(--line)!important;color:var(--ink)!important}.ct .ct-wa small{color:var(--mute)!important}.ct .ct-wa .cta svg{color:var(--mute)!important}}
