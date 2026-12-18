@@ -5505,5 +5505,5 @@ html.ctlock{overflow:hidden}
 /* v145 · iOS (Safari 26 saydam üst çubuk): durum çubuğu altı boş kalmasın — başlık güvenli alanı doldurur, kaydırınca üst şerit zemin rengiyle kapanır */
 html{background:var(--bg)}
 .masthead{padding-top:env(safe-area-inset-top,0px)}
-body.scrolled::before{content:"";position:fixed;z-index:41;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);pointer-events:none}
-body.menu-open::before{z-index:76}
+/* Safari 26 durum çubuğunun arkasını sayfanın görünür alanın üstündeki kısmıyla çizer: başlığın rengi yukarı doğru uzatılır */
+.masthead::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:160px;background:inherit;pointer-events:none}
