@@ -483,7 +483,7 @@ function renderStore(req, res, lang, rest, forceStatus) {
   const ok = !forceStatus && knownRoute(rest);
   const m = rest.match(/^p\/([a-z0-9-]+)\/?$/), sm = rest.match(/^salon\/([a-z]+)$/), lm = rest.match(/^legal\/([a-z]+)$/);
   const hasQuery = new URL(req.url, 'http://x').search.length > 1;
-  let ogImage = `${host}/assets/og-${LANGS.includes(lang) ? lang : 'tr'}.jpg?v=2`; // dile göre paylaşım görseli (1200×630)
+  let ogImage = `${host}/assets/og-${LANGS.includes(lang) ? lang : 'tr'}.jpg?v=3`; // dile göre paylaşım görseli (1200×630)
   const crumbs = [[ui('shopAll', lang) || 'Shop', `${host}/${lang}/shop`]];
   // her sayfanın kendi başlığı ve açıklaması olur (aynı başlık her yerde = arama motorunda "yinelenen başlık")
   if (ok && sm) { const n = (I18N.VP_SALONS?.[sm[1]]?.[lang] || [])[0]; if (n) { title = `${n} — Vizyon Pelle`; desc = (I18N.VP_SALONS[sm[1]][lang][1] || desc) + ' ' + SEO[lang][1].split('. ').slice(-1)[0]; crumbs.push([n, `${host}/${lang}/${rest}`]); } }
