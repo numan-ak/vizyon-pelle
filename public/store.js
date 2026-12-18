@@ -763,8 +763,8 @@
         rooms.push({ stop() { clearInterval(auto); io.disconnect(); } });
       } }
     // İstanbul'dan, size — masaüstünde kaydırdıkça tam ekran fotoğraf bir pencereye küçülür, ikinci kart yerine oturur, damga döner
-    { const sc = $('.ist', V); if (sc) { const WIDE = matchMedia('(min-width:861px)'); let raf = 0;
-        const upd = () => { raf = 0; if (!WIDE.matches || RM) { sc.style.removeProperty('--p'); sc.style.removeProperty('--q'); return; } const r = sc.getBoundingClientRect(), tot = Math.max(1, r.height - innerHeight), p = Math.max(0, Math.min(1, (-r.top / tot) * 1.3)); sc.style.setProperty('--p', p.toFixed(4)); sc.style.setProperty('--q', Math.max(0, Math.min(1, (p - 0.3) / 0.6)).toFixed(4)); };
+    { const sc = $('.ist', V); if (sc) { let raf = 0; // web ve mobil: kaydırmaya bağlı aynı sahne
+        const upd = () => { raf = 0; if (RM) { sc.style.removeProperty('--p'); sc.style.removeProperty('--q'); return; } const r = sc.getBoundingClientRect(), tot = Math.max(1, r.height - innerHeight), p = Math.max(0, Math.min(1, (-r.top / tot) * 1.3)); sc.style.setProperty('--p', p.toFixed(4)); sc.style.setProperty('--q', Math.max(0, Math.min(1, (p - 0.3) / 0.6)).toFixed(4)); };
         const on = () => { if (!raf) raf = requestAnimationFrame(upd); }; addEventListener('scroll', on, { passive: true }); addEventListener('resize', on); upd();
         const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { sc.classList.add('in'); io.disconnect(); } }, { threshold: 0.2 }); io.observe(sc);
         rooms.push({ stop() { removeEventListener('scroll', on); removeEventListener('resize', on); io.disconnect(); } }); } }

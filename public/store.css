@@ -5468,3 +5468,19 @@ html.ctlock{overflow:hidden}
 .ct .ctweb span{color:#8a6534;letter-spacing:.08em}
 :root[data-mode=dark] .ct .ctfront{box-shadow:inset 0 0 0 1px rgba(201,164,100,.16),0 50px 80px -36px rgba(0,0,0,.85)}
 :root[data-mode=dark] .ct .ctback{box-shadow:0 50px 80px -36px rgba(0,0,0,.85)}
+
+/* v141 · "İstanbul'dan, size" — webdeki kaydırmalı sahne mobilde: tam ekran foto → üstte çerçeve, polaroid yanından süzülür, mühür döner, metin belirir */
+@media(max-width:860px) and (prefers-reduced-motion:no-preference){
+  .ist{height:250svh;padding:0}
+  .istst{--cb:max(300px,40%);--pw:min(34vw,22svh);position:sticky;top:var(--mh,56px);height:calc(100svh - var(--mh,56px));display:block;overflow:hidden}
+  .ist1{position:absolute;inset:0;aspect-ratio:auto;max-height:none;clip-path:inset(calc(var(--p) * 4%) calc(var(--p) * 5.5%) calc(var(--p) * var(--cb)) calc(var(--p) * 5.5%))}
+  .ist1 img,.ist.in .ist1 img{transition:none;transform:scale(calc(1.14 - var(--p) * .14));transform-origin:50% 30%}
+  .istbig,.ist.in .istbig{top:50%;translate:-50% -50%;font-size:24vw;transition:none;opacity:calc(1 - var(--p) * 4.5);scale:calc(1 + var(--p) * .5)}
+  .ist2,.ist.in .ist2{position:absolute;margin:0;left:auto;right:8vw;top:calc(100% - var(--cb) - var(--pw) * 1.25 * .72);width:var(--pw);height:auto;aspect-ratio:4/5;padding:6px 6px 22px;transition:none;transform:translateX(calc((1 - var(--q)) * 70vw)) rotate(calc(10deg - var(--q) * 7deg));opacity:calc(var(--q) * 3)}
+  .iststamp,.ist.in .iststamp{left:7vw;top:calc(100% - var(--cb) - 40px);width:80px;height:80px;transition:none;opacity:calc((var(--q) - .4) * 3);rotate:calc(var(--p) * 200deg)}
+  .iststamp svg image{transform-origin:60px 60px;transform:rotate(calc(var(--p,0) * -200deg))}
+  .ist.solo .iststamp{top:calc(100% - var(--cb) - 40px);bottom:auto}
+  .isttx{position:absolute;left:6vw;right:6vw;top:auto;bottom:max(4%,18px);padding:0;translate:0 calc((1 - var(--p)) * 40px);opacity:calc((var(--p) - .5) * 3)}
+  .isttx h2{font-size:clamp(30px,9.5vw,42px);margin:10px 0 10px}
+  .istp{font-size:13.5px;line-height:1.55;margin:0 0 18px;max-width:none}
+}
