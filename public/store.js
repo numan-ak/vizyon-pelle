@@ -192,7 +192,8 @@
     $('#toTop').setAttribute('aria-label', t('toTop')); $('#toTop .ftip').textContent = t('toTop');
     $('#menuNav').innerHTML = navLinks(rest);
     const st = S().store;
-    $('#menuService').innerHTML = `<a href="${href('visit')}">${t('visitH')}</a><a href="${href('faq')}">${t('faqH')}</a><a href="${href('services')}">${t('storyH')}</a><a href="${href('services')}#appt">${t('apptH')}</a>${SHOW() ? '' : `<a href="${href('legal/shipping')}">${t('l_shipping')}</a><a href="${href('legal/withdrawal')}">${t('l_withdrawal')}</a><a href="${href('withdraw')}">${t('withdrawBtn')}</a>`}<a href="mailto:${esc(st.email)}">${esc(st.email)}</a>`;
+    const mi = (d) => `<svg class="msi" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+    $('#menuService').innerHTML = `<a class="msv" href="${href('visit')}">${mi('<path d="M12 21s6.8-6 6.8-11.6a6.8 6.8 0 1 0-13.6 0C5.2 15 12 21 12 21Z"/><circle cx="12" cy="9.6" r="2.4"/>')}<span>${t('visitH')}</span></a><a class="msv" href="${href('faq')}">${mi('<circle cx="12" cy="12" r="8.8"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6"/><circle cx="12" cy="16.9" r=".5" fill="currentColor"/>')}<span>${t('faqH')}</span></a><a class="msv" href="${href('services')}">${mi('<circle cx="6.5" cy="17.5" r="2.5"/><circle cx="6.5" cy="6.5" r="2.5"/><path d="M8.6 8 20 18.5M8.6 16 20 5.5"/>')}<span>${t('storyH')}</span></a><a class="msv" href="${href('services')}#appt">${mi('<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="m9.5 14.6 1.8 1.8 3.4-3.6"/>')}<span>${t('apptH')}</span></a>${SHOW() ? '' : `<a href="${href('legal/shipping')}">${t('l_shipping')}</a><a href="${href('legal/withdrawal')}">${t('l_withdrawal')}</a><a href="${href('withdraw')}">${t('withdrawBtn')}</a>`}<a class="mmail" href="mailto:${esc(st.email)}">${esc(st.email)}</a>`;
     $('#menuService').insertAdjacentHTML('afterbegin', `<a href="${href('favorites')}" class="mfav">${t('favH')}</a><a href="${href('account')}">${ME ? t('accH') : `${t('accLogin')} · ${t('accRegister')}`}</a>`);
     favPaint();
     $('#menuPanel').setAttribute('aria-label', t('menu'));
@@ -224,7 +225,7 @@
   const hoursHtml = (st) => { const h = st.hours || {}, row = (k, v) => `<span><b>${t(k)}</b> ${v ? esc(v.replace('-', '–')) : t('hClosed')}</span>`; return `<span class="hrs" aria-label="${esc(t('hoursH'))}">${row('hWk', h.wk)}${row('hWe', h.we)}</span>`; };
   function modeBtn() {
     const dark = document.documentElement.dataset.mode === 'dark', b = $('#mode'), lbl = t(dark ? 'toLight' : 'toDark');
-    const mm = $('#menuMode'); if (mm) { mm.setAttribute('aria-checked', dark); mm.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg><span class="mst">${t('toDark')}</span><i class="sw" aria-hidden="true"></i>`; }
+    const mm = $('#menuMode'); if (mm) { mm.setAttribute('aria-checked', dark); mm.setAttribute('aria-label', `${t('appearance')}: ${t(dark ? 'modeDark' : 'modeLight')}`); if ($('.sunmoon', mm) && mm.dataset.lg === lang) { $('.mst small', mm).textContent = t(dark ? 'modeDark' : 'modeLight'); } else { mm.dataset.lg = lang; mm.innerHTML = `<span class="mst">${t('appearance')}<small>${t(dark ? 'modeDark' : 'modeLight')}</small></span><span class="sunmoon" aria-hidden="true"><i class="smk"><i class="smc"></i></i><svg class="smsun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg><svg class="smmoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1Z"/></svg><b class="smst"><i></i><i></i><i></i></b></span>`; } }
     b.title = lbl;
     b.innerHTML = (dark
       ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>'
@@ -599,7 +600,7 @@
           <span class="ttpool" aria-hidden="true"></span>
           <a class="ttlook" id="ttLook" href="#"><span>${t('inspect')}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
           <p class="tthint" aria-hidden="true"><svg viewBox="0 0 40 14"><path d="M6 7h28M10 3L6 7l4 4M30 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>${t('dragHint')}</p>
-          <div class="ttstage"><span class="ttring" aria-hidden="true">${occRing()}</span><span class="ttshade" aria-hidden="true"></span>${vit.map((p, i) => `<a class="tti${pieceCls(p)}" href="${href('p/' + p.slug)}" data-i="${i}" aria-label="${esc(L(p, 'name'))}"><span class="art">${art(p, 0, L(p, 'name'), false, i === 0)}</span></a>`).join('')}</div>
+          <div class="ttstage"><span class="ttbase" aria-hidden="true"></span><span class="ttplinth" aria-hidden="true"><i></i></span><span class="ttpole" aria-hidden="true"></span><span class="ttring" aria-hidden="true">${occRing()}</span><span class="ttspokes" aria-hidden="true"><svg viewBox="-100 -100 200 200"><circle r="97" fill="none" stroke="#c9a464" stroke-width="1.2" vector-effect="non-scaling-stroke" opacity=".55"/><circle r="34" fill="none" stroke="#c9a464" stroke-width="1" vector-effect="non-scaling-stroke" opacity=".5"/><g stroke="#c9a464" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linecap="round"><path d="M0-9V-97M0 9V97M-9 0H-97M9 0H97"/></g><circle r="8" fill="#c9a464"/><circle r="3.5" fill="#fff3d6"/></svg></span><span class="ttshade" aria-hidden="true"></span>${vit.map((p, i) => `<a class="tti${pieceCls(p)}" href="${href('p/' + p.slug)}" data-i="${i}" aria-label="${esc(L(p, 'name'))}"><span class="art">${art(p, 0, L(p, 'name'), false, i === 0)}</span></a>`).join('')}</div>
         </div>
         
         <nav class="vcats" aria-label="${esc(t('salonsH'))}"><a class="vall" href="${href('shop')}">${t('shopAll')} <small>${C.products.length}</small></a>${SALON_IDS.map((id) => `<a href="${href('salon/' + id)}">${esc(salonName(id))} <small>${counts[id]}</small></a>`).join('')}</nav>
@@ -817,7 +818,8 @@
      Tek sürükleme ya da kaydırma tam bir parça ilerletir. Öndeki parça spot ışığında; diğerleri gölgede.
      Yalnızca transform/opacity değişir (ekran kartında); dönüş bitince çizim durur. */
   function turntable(list) {
-    const root = $('#tt'), stage = $('.ttstage', root), items = $$('.tti', stage), N = items.length, info = $('#vinfo'), ring = $('.ttring', stage);
+    const root = $('#tt'), stage = $('.ttstage', root), items = $$('.tti', stage), N = items.length, info = $('#vinfo'), ring = $('.ttring', stage), plinth = $('.ttplinth', stage), pbase = $('.ttbase', stage), pole = $('.ttpole', stage), spokes = $('.ttspokes', stage);
+    let floorY = 0, floorFront = 0, sw = 0, sv = 0, lastRot = 0, swRaf = 0;
     // bilgi kartı ve "sürükleyerek çevirin": öndeki ürünün GÖRÜNEN alt kenarının hemen altına (kısa ceket ile uzun manto aynı değil)
     function placeInfo() {
       const fr = $('.tti.front', stage); if (!fr) return;
@@ -836,8 +838,8 @@
         bottom = fb.top + fb.height * Math.min(1, frac);
       }
       bottom -= r.top;
-      root.style.setProperty('--shy', `${Math.round(bottom)}px`); root.style.setProperty('--shw', `${Math.round(fb.width * 0.78)}px`); // ürünün altındaki gölge
-      root.style.setProperty('--hinty', `${Math.round(Math.min(H - 64, Math.max(H * 0.3, bottom + 14)))}px`);
+      root.style.setProperty('--shy', `${Math.round(floorY || bottom)}px`); root.style.setProperty('--shw', `${Math.round(fb.width * 0.78)}px`); // ürünün altındaki gölge
+      root.style.setProperty('--hinty', `${Math.round(Math.min(H - 30, Math.max(H * 0.3, bottom + 14, floorFront + 12)))}px`);
       return bottom;
     }
     addEventListener('resize', () => requestAnimationFrame(placeInfo));
@@ -853,12 +855,22 @@
       const hd = $('header.top'), hb = hd ? hd.getBoundingClientRect().bottom - root.getBoundingClientRect().top : 0;
       const chw = mob ? Math.max(80, Math.min(100, H * 0.15)) : Math.max(84, Math.min(150, H * 0.145));
       const chH = chw * 1.15, top0 = Math.max(hb, 0) + (mob ? 26 : 30); // avizenin tepesi: ipin ucunda, header'dan biraz aşağıda
-      const sizeFor = (y) => { let w = Math.min(W * (mob ? 0.58 : 0.3), H * (mob ? 0.56 : 0.62)); w = Math.max(90, Math.min(w, (H - y - (mob ? 54 : 44)) / 1.32)); return w; };
-      const ringAt = (y, w) => { R = Math.max(w * 1.05, Math.min(W * 0.3, w * (N > 6 ? 1.75 : 1.45))); hy = y; stage.style.perspective = `${Math.max(1100, W * 1.6)}px`; stage.style.perspectiveOrigin = `50% ${y - H * 0.42}px`; ring.style.cssText = `width:${R * 2}px;height:${R * 2}px;left:${cx - R}px;top:${y - R}px;transform:translateZ(${-R}px) rotateX(90deg)`; const rt = ring.getBoundingClientRect(), st = root.getBoundingClientRect(); return y - (rt.top - st.top); };
+      const sizeFor = (y) => { let w = Math.min(W * (mob ? 0.58 : 0.3), H * (mob ? 0.56 : 0.62)); w = Math.max(90, Math.min(w, (H - y - (mob ? 78 : 74)) / 1.32)); return w; };
+      const ringAt = (y, w) => { R = Math.max(w * 1.05, Math.min(W * 0.3, w * (N > 6 ? 1.75 : 1.45))); hy = y; stage.style.perspective = `${mob ? Math.max(1500, W * 4.2) : Math.max(1900, W * 2.4)}px`; stage.style.perspectiveOrigin = `50% ${y - H * 0.42}px`; ring.style.cssText = `width:${R * 2}px;height:${R * 2}px;left:${cx - R}px;top:${y - R}px;transform:translateZ(${-R}px) rotateX(90deg)`; const rt = ring.getBoundingClientRect(), st = root.getBoundingClientRect(); return y - (rt.top - st.top); };
       // iki adım: halkanın perspektifteki derinliğini ölç, avize halkanın arka kenarının 14px üstünde bitsin
       let y = top0 + chH + 14 + H * 0.12, iw = sizeFor(y), depth = ringAt(y, iw);
       y = top0 + chH + 14 + depth; iw = sizeFor(y); depth = ringAt(y, iw);
       y = top0 + chH + 14 + depth; iw = sizeFor(y); ringAt(y, iw);
+      // döner askılık: halka ortadaki pirinç direğe bağlı; direk yerdeki mermer kaideden yükselir (kaide halkadan küçük, parçalar kaidenin dışına sarkar)
+      const Rp = R * (mob ? 0.4 : 0.44), th = mob ? 7 : 10;
+      floorY = Math.min(hy + iw * (mob ? 1.56 : 1.42), H - (mob ? 30 : 26));
+      const disc = (el, y, r) => { el.style.cssText = `width:${r * 2}px;height:${r * 2}px;left:${cx - r}px;top:${y - r}px;transform:translateZ(${-R}px) rotateX(90deg)`; };
+      disc(plinth, floorY, Rp); disc(pbase, floorY + th, Rp * 1.01);
+      { const pr = plinth.getBoundingClientRect(), sr = root.getBoundingClientRect(); floorFront = pr.bottom - sr.top + th; }
+      const poleTop = hy - Math.max(16, iw * 0.07);
+      pole.style.cssText = `height:${(floorY - poleTop).toFixed(1)}px;transform:translate3d(${(cx - 2).toFixed(1)}px,${poleTop.toFixed(1)}px,${-R}px)`;
+      spokes.style.cssText = ring.style.cssText;
+      root.style.setProperty('--fy', `${floorY.toFixed(1)}px`); root.style.setProperty('--ff', `${floorFront.toFixed(1)}px`);
       const chTop = top0; // avizenin tepesi
       root.style.setProperty('--chgap', `${(hy - chw * 1.08 - chTop).toFixed(1)}px`);
       root.style.setProperty('--chain', `${Math.max(8, chTop - hb).toFixed(1)}px`);
@@ -872,13 +884,26 @@
       items.forEach((el, i) => {
         const th = norm(i * STEP - rot), c = Math.cos(th), x = Math.sin(th) * R, z = (c - 1) * R, k = (c + 1) / 2;
         const pull = Math.max(0, 1 - Math.abs(th) / (STEP * 0.5)); // öndeki parça biraz öne çıkar
-        el.style.transform = `translate3d(${(cx + x).toFixed(1)}px,${(hy - pull * 6).toFixed(1)}px,${(z + pull * R * 0.12).toFixed(1)}px) rotateY(${th.toFixed(4)}rad)`;
+        el.style.transform = `translate3d(${(cx + x).toFixed(1)}px,${(hy - pull * 6).toFixed(1)}px,${(z + pull * R * 0.12).toFixed(1)}px) rotateY(${th.toFixed(4)}rad)${sw ? ` rotateZ(${sw.toFixed(4)}rad)` : ''}`;
         el.style.opacity = (0.1 + 0.9 * Math.pow(k, 1.8)).toFixed(3);
         const isFront = Math.abs(th) < STEP * 0.5;
         if (el.classList.contains('front') !== isFront) { el.classList.toggle('front', isFront); el.tabIndex = isFront ? 0 : -1; }
         if (c > bz) { bz = c; best = i; }
       });
       if (best !== front) { front = best; paintInfo(); }
+      const deg = (rot * 180 / Math.PI).toFixed(2);
+      spokes.style.transform = `translateZ(${-R}px) rotateX(90deg) rotateZ(${deg}deg)`;
+      plinth.style.setProperty('--pr', `${deg}deg`);
+      if (!RM && !swRaf && Math.abs(rot - lastRot) > 1e-4) swRaf = requestAnimationFrame(swing);
+    }
+    // atalet: askı dönerken parçalar askıda hafifçe geride kalır, durunca birkaç kez salınıp durulur
+    function swing() {
+      const v = rot - lastRot; lastRot = rot;
+      const target = Math.max(-0.14, Math.min(0.14, v * 4.5));
+      sv += (target - sw) * 0.14; sv *= 0.84; sw += sv;
+      if (Math.abs(sw) < 0.0015 && Math.abs(sv) < 0.0015 && Math.abs(v) < 1e-4) { sw = 0; sv = 0; swRaf = 0; place(); return; }
+      if (!raf) place();
+      swRaf = requestAnimationFrame(swing);
     }
     function paintInfo() {
       const p = list[front];
@@ -1075,13 +1100,13 @@
   let fitT = 0; addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(fitMap, 150); });
   function visit() {
     title(t('contactUs'));
-    const st = S().store, vb = (S().decor?.page || {}).visit, num = (st.whatsapp || '').replace(/\D/g, ''), tel = (st.phone || st.whatsapp || '').replace(/[^\d+]/g, '');
-    const sv = (d, extra = '') => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"${extra}>${d}</svg>`;
+    const st = S().store, num = (st.whatsapp || '').replace(/\D/g, ''), vib = (st.viber || st.whatsapp || '').replace(/\D/g, ''), tel = (st.phone || st.whatsapp || '').replace(/[^\d+]/g, '');
+    const sv = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
     const I = {
       wa: sv('<path d="M12 3.2a8.8 8.8 0 0 0-7.6 13.3L3.3 20.7l4.3-1.1A8.8 8.8 0 1 0 12 3.2Z"/><path d="M9 8.6c.2-.5.5-.6.8-.6h.6c.2 0 .4.1.5.4l.7 1.7c.1.2 0 .5-.1.7l-.5.6c-.1.1-.1.3 0 .5.6 1 1.4 1.8 2.4 2.4.2.1.4.1.5 0l.6-.6c.2-.2.4-.2.7-.1l1.6.7c.3.1.4.3.4.5v.6c0 .4-.2.7-.6.9-.7.3-1.7.4-3-.2-1.6-.7-3.2-2.3-3.9-3.9-.6-1.3-.5-2.3-.1-3Z"/>'),
-      tel: sv('<path d="M5 4h3.5l1.6 4-2 1.3a11 11 0 0 0 6.6 6.6l1.3-2 4 1.6V19a2 2 0 0 1-2.2 2A16 16 0 0 1 3 6.2 2 2 0 0 1 5 4Z"/>'),
       instagram: sv('<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6" fill="currentColor"/>'),
       tiktok: sv('<path d="M14 3.5v11.2a3.8 3.8 0 1 1-3.8-3.8"/><path d="M14 3.5c.4 2.6 2.2 4.4 4.8 4.6"/>'),
+      viber: sv('<path d="M12 3c4.8 0 8 2.4 8 7.4s-3.2 7.2-8 7.2c-.8 0-1.6-.1-2.3-.2L6.4 20v-3.1C4.6 15.6 4 13.4 4 10.4 4 5.4 7.2 3 12 3Z"/><path d="M9.3 7.6c.3-.3.7-.3 1 0l.8 1c.2.3.2.6 0 .9l-.4.5c.4.9 1.1 1.6 2 2l.5-.4c.3-.2.6-.2.9 0l1 .8c.3.3.3.7 0 1-.6.7-1.5.9-2.4.5a7 7 0 0 1-3.9-3.9c-.4-.9-.2-1.8.5-2.4ZM13 6.6a3.6 3.6 0 0 1 3.2 3.2M13 8.4a1.8 1.8 0 0 1 1.4 1.4"/>'),
       facebook: sv('<path d="M14.5 21v-7.5h2.6l.4-3h-3V8.7c0-.9.3-1.5 1.6-1.5h1.5V4.5a19 19 0 0 0-2.3-.1c-2.3 0-3.8 1.4-3.8 3.9v2.2H8.9v3h2.6V21"/>'),
       youtube: sv('<rect x="2.8" y="5.5" width="18.4" height="13" rx="3.5"/><path d="M10.2 9.3v5.4l4.6-2.7Z"/>'),
       pinterest: sv('<circle cx="12" cy="12" r="8.6"/><path d="M11.2 9.5c1.6-1.4 4.4-.6 4.4 1.9 0 2.3-1.6 3.6-3.1 3.6-1 0-1.6-.7-1.4-1.6M11.6 11.8 9.8 19.6"/>'),
@@ -1090,20 +1115,41 @@
       pin: sv('<path d="M12 21s6.8-6 6.8-11.6a6.8 6.8 0 1 0-13.6 0C5.2 15 12 21 12 21Z"/><circle cx="12" cy="9.6" r="2.4"/>'),
       card: sv('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 10h4M14.5 13h3"/>'),
       share: sv('<path d="M12 15V3.5M8 7.5l4-4 4 4M5 12v6.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V12"/>'),
-      arr: sv('<path d="M9 5l7 7-7 7"/>')
+      flip: sv('<path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 0 1-13.7 5.6L4 15.3M4 20v-4.7h4.7"/>'),
+      arr: sv('<path d="M5 12h14M13 6l6 6-6 6"/>')
     };
-    const SOC = [['instagram', 'Instagram', (u) => `https://www.instagram.com/${u}/`], ['tiktok', 'TikTok', (u) => `https://www.tiktok.com/@${u}`], ['facebook', 'Facebook', (u) => `https://www.facebook.com/${u}`], ['youtube', 'YouTube', (u) => `https://www.youtube.com/@${u}`], ['pinterest', 'Pinterest', (u) => `https://www.pinterest.com/${u}/`], ['x', 'X', (u) => `https://x.com/${u}`]].filter(([k]) => st[k]);
-    const rows = [num && ['wa', 'WhatsApp', st.phone || '+' + num, `https://wa.me/${num}`, 1], tel && ['tel', t('fCall'), st.phone || tel, `tel:${tel}`, 0], ...SOC.map(([k, n, f]) => [k, n, '@' + st[k], f(encodeURIComponent(st[k])), 1]), st.email && ['mail', t('fEmail'), st.email, `mailto:${st.email}`, 0], st.address && ['pin', t('directions'), st.address, mapsUrl(st.address), 1]].filter(Boolean);
-    V.innerHTML = `<section class="hub" aria-labelledby="hubH"><div class="hubbg" aria-hidden="true"${vb ? ` style="--pb:url('/uploads/${esc(vb)}')"` : ''}></div><div class="hubcard">
-        <div class="hubcov" aria-hidden="true"${vb ? ` style="--pb:url('/uploads/${esc(vb)}')"` : ''}></div>
-        <div class="hubid"><span class="hubmk"><img src="/assets/vp-mark-dark.webp" alt="" width="64" height="64" class="mkd"><img src="/assets/vp-mark-light.webp" alt="" width="64" height="64" class="mkl"></span><p class="hubbr" lang="tr">VİZYON PELLE</p><h1 id="hubH">${t('contactUs')}</h1><p class="vlive" id="vLive"><i></i><span></span></p></div>
-        <ul class="hubl">${rows.map(([k, n, sub, h, ext], i) => `<li style="--i:${i}"><a class="hubr hub-${k}" href="${esc(h)}"${ext ? ' target="_blank" rel="noopener"' : ''}><span class="hi">${I[k]}</span><span class="ht"><b>${esc(n)}</b><small>${esc(sub)}</small></span><span class="ha">${I.arr}</span></a></li>`).join('')}</ul>
-        <div class="hubact"><button type="button" class="btn" id="hubVcf">${I.card}<span>${t('hubSave')}</span></button><button type="button" class="btn ghost" id="hubShare">${I.share}<span>${t('hubShare')}</span></button></div>
-        <p class="hubhrs">${hoursHtml(st)}</p></div></section>` + visitHtml(false);
+    const SOC = { instagram: (u) => `https://www.instagram.com/${u}/`, tiktok: (u) => `https://www.tiktok.com/@${u}`, facebook: (u) => `https://www.facebook.com/${u}`, youtube: (u) => `https://www.youtube.com/@${u}`, pinterest: (u) => `https://www.pinterest.com/${u}/`, x: (u) => `https://x.com/${u}` };
+    const soc = (k, n) => st[k] && [k, n, '@' + st[k], SOC[k](encodeURIComponent(st[k])), 1];
+    // sıra: WhatsApp → Instagram → TikTok → Viber → (diğer sosyal) → E-posta → Konum
+    const rows = [num && ['wa', 'WhatsApp', t('hubWaSub'), `https://wa.me/${num}`, 1], soc('instagram', 'Instagram'), soc('tiktok', 'TikTok'), vib && ['viber', 'Viber', st.viber ? '+' + vib : st.phone || '+' + vib, `viber://chat?number=%2B${vib}`, 0],
+      soc('facebook', 'Facebook'), soc('youtube', 'YouTube'), soc('pinterest', 'Pinterest'), soc('x', 'X'), st.email && ['mail', t('fEmail'), st.email, `mailto:${st.email}`, 0], st.address && ['pin', t('hubLoc'), st.address, mapsUrl(st.address), 1]].filter(Boolean);
+    const host = location.host.replace(/^www\./, '');
+    V.innerHTML = `<section class="ct" aria-labelledby="ctH"><div class="ctin">
+      <div class="ctcardcol">
+        <div class="ctstage" id="ctStage"><button type="button" class="ctcard" id="ctCard" aria-pressed="false" aria-label="${esc(t('hubCard') + ' · ' + t('hubFlip'))}">
+          <span class="ctface ctfront"><span class="ctfoil" aria-hidden="true"></span><span class="ctmk" aria-hidden="true"></span><span class="ctname" lang="tr">VİZYON PELLE</span><span class="ctcity">ISTANBUL</span><span class="ctglare" aria-hidden="true"></span></span>
+          <span class="ctface ctback"><span class="ctbk"><span class="ctbn" lang="tr">VİZYON PELLE</span><span class="ctbl">${esc(st.address || '')}</span><span class="ctbl">${st.phone ? esc(st.phone) : ''}</span><span class="ctbl">${esc(st.email || '')}</span><span class="ctbl ctweb">${esc(host)}</span></span><span class="ctbmk" aria-hidden="true"></span><span class="ctglare" aria-hidden="true"></span></span>
+        </button></div>
+        <p class="cthint">${I.flip}<span>${t('hubFlip')}</span></p>
+        <p class="vlive ctlive" id="vLive"><i></i><span></span></p>
+        <div class="ctact"><button type="button" class="ulink" id="hubVcf">${I.card}<span>${t('hubSave')}</span></button><button type="button" class="ulink" id="hubShare">${I.share}<span>${t('hubShare')}</span></button></div>
+      </div>
+      <div class="cttxt"><p class="caps eb">${t('contactUs')}</p><h1 id="ctH">${t('hubTitle')}</h1><p class="ctlead">${t('hubLead')}</p>
+        <ul class="ctl" aria-label="${esc(t('hubChannels'))}">${rows.map(([k, n, sub, h, ext], i) => `<li style="--i:${i}"><a class="ctr ct-${k}" href="${esc(h)}"${ext ? ' target="_blank" rel="noopener"' : ''}><span class="cti">${I[k]}</span><span class="ctt"><b>${esc(n)}</b><small>${esc(sub)}</small></span><span class="cta">${I.arr}</span></a></li>`).join('')}</ul>
+        <div class="cthrs">${hoursHtml(st)}</div></div>
+    </div></section>` + visitHtml(false);
+    // kartvizit: imleçle eğilir, varak ışığı imleci izler; dokununca/tıklayınca döner
+    const card = $('#ctCard'), stage = $('#ctStage'); let flipped = false, raf = 0;
+    const flip = () => { flipped = !flipped; card.classList.toggle('on', flipped); card.setAttribute('aria-pressed', flipped); };
+    card.onclick = flip;
+    if (matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches) {
+      stage.onpointermove = (e) => { const r = stage.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5; cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { stage.style.setProperty('--rx', (-y * 14).toFixed(2) + 'deg'); stage.style.setProperty('--ry', (x * 18).toFixed(2) + 'deg'); stage.style.setProperty('--gx', ((x + 0.5) * 100).toFixed(1) + '%'); stage.style.setProperty('--gy', ((y + 0.5) * 100).toFixed(1) + '%'); }); };
+      stage.onpointerleave = () => { cancelAnimationFrame(raf); stage.style.setProperty('--rx', '0deg'); stage.style.setProperty('--ry', '0deg'); };
+    }
     // rehbere ekle: vCard (telefonda doğrudan kişi kartı açılır)
     $('#hubVcf').onclick = () => {
       const e = (x) => String(x || '').replace(/[,;\\]/g, (m) => '\\' + m);
-      const v = ['BEGIN:VCARD', 'VERSION:3.0', 'N:;Vizyon Pelle;;;', 'FN:Vizyon Pelle', 'ORG:Vizyon Pelle', tel && `TEL;TYPE=CELL,VOICE:${tel}`, st.email && `EMAIL;TYPE=INTERNET:${st.email}`, st.address && `ADR;TYPE=WORK:;;${e(st.address)};;;;`, `URL:${location.origin}/${lang}/`, ...SOC.map(([k, , f]) => `X-SOCIALPROFILE;TYPE=${k}:${f(st[k])}`), 'END:VCARD'].filter(Boolean).join('\r\n');
+      const v = ['BEGIN:VCARD', 'VERSION:3.0', 'N:;Vizyon Pelle;;;', 'FN:Vizyon Pelle', 'ORG:Vizyon Pelle', tel && `TEL;TYPE=CELL,VOICE:${tel}`, st.email && `EMAIL;TYPE=INTERNET:${st.email}`, st.address && `ADR;TYPE=WORK:;;${e(st.address)};;;;`, `URL:${location.origin}/${lang}/`, ...Object.keys(SOC).filter((k) => st[k]).map((k) => `X-SOCIALPROFILE;TYPE=${k}:${SOC[k](st[k])}`), 'END:VCARD'].filter(Boolean).join('\r\n');
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([v], { type: 'text/vcard' })); a.download = 'Vizyon-Pelle.vcf'; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
     };
     $('#hubShare').onclick = async () => { const url = `${location.origin}/${lang}/visit`; try { if (navigator.share) await navigator.share({ title: 'Vizyon Pelle', url }); else { await navigator.clipboard.writeText(url); toast(t('hubCopied')); } } catch {} };
@@ -1113,7 +1159,7 @@
       el.classList.toggle('open', open); $('span', el).textContent = txt; };
     live(); const tm = setInterval(live, 60000);
     document.body.classList.add('hubpg');
-    fitMap(); bindMap(); return () => { clearInterval(tm); document.body.classList.remove('hubpg'); }; }
+    fitMap(); bindMap(); return () => { clearInterval(tm); cancelAnimationFrame(raf); document.body.classList.remove('hubpg'); }; }
 
   /* ---------- salon page ---------- */
   function salonPage(sid) {
