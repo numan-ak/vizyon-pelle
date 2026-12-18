@@ -1134,11 +1134,14 @@
     const rows = [num && ['wa', 'WhatsApp', t('hubWaSub'), `https://wa.me/${num}`, 1], soc('instagram', 'Instagram'), soc('tiktok', 'TikTok'), vib && ['viber', 'Viber', st.viber ? '+' + vib : st.phone || '+' + vib, `viber://chat?number=%2B${vib}`, 0],
       soc('facebook', 'Facebook'), soc('youtube', 'YouTube'), soc('pinterest', 'Pinterest'), soc('x', 'X'), st.email && ['mail', t('fEmail'), st.email, `mailto:${st.email}`, 0], st.address && ['pin', t('hubLoc'), st.address, mapsUrl(st.address), 1]].filter(Boolean);
     const host = location.host.replace(/^www\./, '');
+    // kartvizit adresi iki satır: sokak / semt · şehir (ülke yazılmaz)
+    const ap = String(st.address || '').split(',').map((x) => x.trim()).filter((x) => x && !/^(türkiye|turkey|turkiye)$/i.test(x));
+    const adr = ap.length > 2 ? [ap.slice(0, 2).join(', '), ap.slice(2).join(' · ')] : [ap.join(', '), ''];
     V.innerHTML = `<section class="ct" aria-labelledby="ctH"><div class="ctin">
       <div class="ctcardcol">
         <div class="ctstage" id="ctStage"><button type="button" class="ctcard" id="ctCard" aria-pressed="false" aria-label="${esc(t('hubCard') + ' · ' + t('hubFlip'))}">
-          <span class="ctface ctfront"><span class="ctfoil" aria-hidden="true"></span><span class="ctmk" aria-hidden="true"></span><span class="ctname" lang="tr">VİZYON PELLE</span><span class="ctcity">ISTANBUL</span><span class="ctglare" aria-hidden="true"></span></span>
-          <span class="ctface ctback"><span class="ctbk"><span class="ctbn" lang="tr">VİZYON PELLE</span><span class="ctbl">${esc(st.address || '')}</span><span class="ctbl">${st.phone ? esc(st.phone) : ''}</span><span class="ctbl">${esc(st.email || '')}</span><span class="ctbl ctweb">${esc(host)}</span></span><span class="ctbmk" aria-hidden="true"></span><span class="ctglare" aria-hidden="true"></span></span>
+          <span class="ctface ctfront"><span class="ctfoil" aria-hidden="true"></span><span class="ctmk" aria-hidden="true"></span><span class="ctname" lang="tr">VİZYON PELLE</span><span class="ctrule" aria-hidden="true"></span><span class="ctcity">ISTANBUL</span><span class="ctglare" aria-hidden="true"></span></span>
+          <span class="ctface ctback"><span class="ctbh"><span class="ctbn" lang="tr">VİZYON PELLE</span><span class="ctbt">Fur &amp; Fox Atelier</span></span><span class="ctbmk" aria-hidden="true"></span><span class="ctbk">${adr[0] ? `<span class="ctbl"><i>A</i><span>${esc(adr[0])}${adr[1] ? `<br>${esc(adr[1])}` : ''}</span></span>` : ''}${st.phone || st.whatsapp ? `<span class="ctbl"><i>T</i><span>${esc(st.phone || st.whatsapp)}</span></span>` : ''}${st.email ? `<span class="ctbl"><i>E</i><span>${esc(st.email)}</span></span>` : ''}<span class="ctbl ctweb"><i>W</i><span>${esc(host)}</span></span></span><span class="ctglare" aria-hidden="true"></span></span>
         </button></div>
         <p class="cthint">${I.flip}<span>${t(matchMedia('(hover:none)').matches ? 'hubTap' : 'hubFlip')}</span></p>
         <p class="vlive ctlive" id="vLive"><i></i><span></span></p>

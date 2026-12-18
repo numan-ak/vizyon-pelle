@@ -5447,3 +5447,24 @@ html.ctlock{overflow:hidden}
 @media(max-width:760px){
   html.ios .ctmapv .ctmapp{padding-bottom:calc(16px + var(--iosx,0px))!important;height:calc(100svh + var(--iosx,0px))!important}
 }
+
+/* v140 · kartvizit sadeleştirildi: düz mat ön yüz, ince varak; arka yüz klasik dizgi */
+.ct .ctfront{background:radial-gradient(140% 120% at 50% 0%,#1d1712 0%,#120e0b 70%,#0e0b08 100%);gap:0;box-shadow:inset 0 0 0 1px rgba(201,164,100,.10),0 50px 80px -36px rgba(40,24,10,.55),0 18px 30px -18px rgba(40,24,10,.35)}
+.ct .ctfront::before,.ct .ctfront::after{content:none}
+.ct .ctmk{width:23%;filter:none;margin-bottom:clamp(14px,2.2vw,26px)}
+.ct .ctname{font-size:clamp(11px,1.15vw,15px);letter-spacing:.52em;padding-left:.52em}
+.ct .ctrule{display:block;width:clamp(18px,2.4vw,30px);height:1px;margin:clamp(10px,1.4vw,16px) 0 0;background:linear-gradient(90deg,transparent,rgba(201,164,100,.7),transparent)}
+.ct .ctcity{position:static;margin-top:clamp(9px,1.2vw,14px);font-size:clamp(6.5px,.55vw,8px);letter-spacing:.7em;padding-left:.7em;color:rgba(201,164,100,.45)}
+.ct .ctback{background:#f7f3ec;padding:9% 9.5% 8.5%;display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;box-shadow:inset 0 0 0 1px rgba(60,40,20,.06),0 50px 80px -36px rgba(40,24,10,.5),0 18px 30px -18px rgba(40,24,10,.3)}
+.ct .ctback::before{content:none}
+.ctbh{position:relative;display:grid;gap:clamp(5px,.7vw,9px);padding-bottom:clamp(10px,1.6vw,18px);border-bottom:1px solid rgba(138,101,52,.35);width:58%}
+.ct .ctbn{margin:0;font-size:clamp(11px,1.1vw,14px);letter-spacing:.42em;color:#1c1611}
+.ctbt{font:italic 400 clamp(9.5px,.9vw,12.5px)/1 var(--serif);letter-spacing:.06em;color:#8a6534}
+.ct .ctbmk{top:9%;right:9.5%;width:11%;background:#8a6534;opacity:.85}
+.ct .ctbk{display:grid;gap:clamp(4px,.6vw,7px);text-align:left}
+.ct .ctbl{display:grid;grid-template-columns:clamp(14px,1.6vw,20px) 1fr;align-items:baseline;font:400 clamp(9px,.82vw,11.5px)/1.45 var(--sans);color:#4a4038;letter-spacing:.02em}
+.ct .ctbl i{font:500 clamp(7px,.6vw,8.5px)/1 var(--sans);font-style:normal;letter-spacing:.1em;color:#a07a42}
+.ct .ctweb{color:#4a4038;letter-spacing:.02em}
+.ct .ctweb span{color:#8a6534;letter-spacing:.08em}
+:root[data-mode=dark] .ct .ctfront{box-shadow:inset 0 0 0 1px rgba(201,164,100,.16),0 50px 80px -36px rgba(0,0,0,.85)}
+:root[data-mode=dark] .ct .ctback{box-shadow:0 50px 80px -36px rgba(0,0,0,.85)}
