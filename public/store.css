@@ -5497,3 +5497,8 @@ html.ctlock{overflow:hidden}
   .ist2{box-shadow:0 18px 34px rgba(0,0,0,.45)}
   .iststamp svg image{transform:none}
 }
+/* v144 · kartvizit ilk açılışta arka yüzün bir an görünmesi düzeltildi (giriş animasyonu 3B'yi düzleştiriyordu) */
+.ctcard .ctback{visibility:hidden;transition:visibility 0s .38s}
+.ctcard.on .ctback{visibility:visible;transition-delay:0s}
+.ctcard.on .ctfront{visibility:hidden;transition:visibility 0s .38s}
+.ctcard .ctfront{transition:visibility 0s 0s}
