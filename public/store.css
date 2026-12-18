@@ -5357,3 +5357,53 @@ html body #menuPanel #mlocT .lgflag svg,html body #menuPanel #menuLoc .lgflag sv
 .tt.spin .tti.front{filter:none!important}
 .tt.spin .tti:not(.front){filter:brightness(.55) saturate(.6)!important}
 @media(prefers-reduced-motion:reduce){.tt.ignite .chalo{animation:none!important}}
+/* v126 · iletişim: "Konum" → el çizimi yol tarifi penceresi */
+html.ctlock{overflow:hidden}
+.ctmapv{position:fixed;inset:0;z-index:400;display:grid;place-items:center;padding:clamp(12px,3vw,40px);background:rgba(12,8,6,0);transition:background .45s}
+.ctmapv.on{background:rgba(12,8,6,.55)}
+.ctmapp{width:min(1080px,100%);max-height:calc(100svh - 24px);overflow:auto;background:var(--bg);color:var(--ink);border-radius:18px;padding:clamp(18px,2.4vw,30px);box-shadow:0 40px 120px -30px rgba(0,0,0,.6);opacity:0;translate:0 24px;scale:.98;transition:opacity .45s,translate .6s cubic-bezier(.19,1,.22,1),scale .6s cubic-bezier(.19,1,.22,1)}
+.ctmapv.on .ctmapp{opacity:1;translate:0 0;scale:1}
+.ctmhd{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:16px}
+.ctmhd .eb{margin:0 0 6px}
+.ctmhd h2{margin:0;font:400 clamp(26px,3vw,38px)/1.05 var(--serif)}
+.ctmadr{margin:6px 0 0;color:var(--mute);font-size:13px}
+.ctmx{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer}
+.ctmx svg{width:18px;height:18px}
+.ctmmap{border-radius:12px;overflow:hidden;aspect-ratio:1400/800;cursor:default!important}
+.ctmmap svg{display:block;width:100%;height:100%}
+.ctmft{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-top:18px}
+.ctmsteps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:18px;font-size:13px;line-height:1.5;color:var(--mute)}
+.ctmsteps span{display:block;font:400 22px/1 var(--serif);color:var(--acc);margin-bottom:6px}
+.ctmft .btn{flex:none;display:inline-flex;align-items:center;gap:10px}
+.ctmft .btn svg{width:18px;height:18px}
+@media(max-width:760px){
+  .ctmapv{place-items:end center;padding:0}
+  .ctmapp{border-radius:20px 20px 0 0;max-height:92svh;translate:0 60px}
+  .ctmmap{aspect-ratio:auto;height:min(52svh,420px);overflow:auto;-webkit-overflow-scrolling:touch}
+  .ctmmap svg{width:auto;height:100%;max-width:none}
+  .ctmft{flex-direction:column;align-items:stretch}
+  .ctmsteps{grid-template-columns:1fr;gap:10px}
+  .ctmsteps li{display:flex;gap:12px;align-items:baseline}.ctmsteps span{display:inline;margin:0}
+  .ctmft .btn{justify-content:center}
+}
+@media(prefers-reduced-motion:reduce){.ctmapp,.ctmapv{transition:none}}
+@media(min-width:761px){.ctmapp{width:min(1080px,calc((100svh - 300px) * 1.75 + 64px),100%)}.ctmmap{aspect-ratio:1400/800;max-height:calc(100svh - 300px)}.ctmapp{overflow:hidden}}
+/* v126 · iletişim mobil: tek ekran (kart küçük, kanallar 2 sütun karo) */
+@media(max-width:900px){
+  .ct{padding:14px 14px 18px!important;min-height:calc(100svh - var(--mh,56px));display:flex;flex-direction:column}
+  .ct .ctin{flex:1;align-content:start}
+  .ct .ctstage{width:min(300px,72vw,calc((100svh - var(--mh,56px) - 430px) * 1.545))!important;min-width:200px}
+  .ct .cthint{margin-top:8px!important;font-size:9.5px!important}
+  .ct .ctlive{margin:6px 0 12px!important;font-size:10px!important}
+  .ct .cttxt .eb{margin-bottom:4px!important}
+  .ct .cttxt h1{font-size:clamp(24px,6.6vw,30px)!important;margin-bottom:12px!important}
+  .ct .ctl{grid-template-columns:1fr 1fr!important;gap:8px!important}
+  .ct .ctr{grid-template-columns:36px minmax(0,1fr)!important;gap:10px!important;min-height:58px!important;padding:8px 10px!important;border-radius:12px!important}
+  .ct .ctr .cti{width:36px!important;height:36px!important}
+  .ct .ctr .cti svg{width:18px!important;height:18px!important}
+  .ct .ctt b{font-size:16px!important}
+  .ct .ctt small{font-size:10.5px!important}
+  .ct .cta{display:none!important}
+  .ct .ctact{order:5;margin-top:12px!important;gap:16px!important}
+  .ct .cthrs{display:none}
+}

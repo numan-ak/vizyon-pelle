@@ -1168,8 +1168,24 @@
       let open = false, txt = t('vClosed'); if (m) { const a = +m[1] * 60 + +m[2], b = +m[3] * 60 + +m[4]; open = now >= a && now < b; txt = open ? `${t('vOpen')} · ${t('vCloses', { t: `${m[3]}:${m[4]}` })}` : `${t('vClosed')}${now < a ? ' · ' + t('vOpens', { t: `${m[1]}:${m[2]}` }) : ''}`; }
       el.classList.toggle('open', open); $('span', el).textContent = txt; };
     live(); const tm = setInterval(live, 60000);
+    // Konum: el çizimi yol tarifi haritası zarif bir pencerede açılır (Google Haritalar bağlantısı içinde)
+    let mapDlg = null, mapPrev = null;
+    const mapClose = () => { if (!mapDlg) return; const d = mapDlg; mapDlg = null; d.classList.remove('on'); document.documentElement.classList.remove('ctlock'); setTimeout(() => d.remove(), RM ? 0 : 450); mapPrev?.focus(); };
+    const mapOpen = () => {
+      if (mapDlg) return; mapPrev = document.activeElement;
+      const d = document.createElement('div'); d.className = 'ctmapv'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'ctmH');
+      d.innerHTML = `<div class="ctmapp"><div class="ctmhd"><div><p class="caps eb">Vizyon Pelle</p><h2 id="ctmH">${t('hubLoc')}</h2><p class="ctmadr">${esc(st.address || '')}</p></div><button type="button" class="ctmx" aria-label="${esc(t('close'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></button></div>
+        <div class="mapwrap ctmmap">${mapSvg()}</div>
+        <div class="ctmft"><ol class="ctmsteps">${['step1', 'step2', 'step3'].map((k, i) => `<li><span>0${i + 1}</span>${t(k)}</li>`).join('')}</ol><a class="btn" href="${mapsUrl(st.address)}" target="_blank" rel="noopener">${I.pin}<span>${t('directions')}</span></a></div></div>`;
+      document.body.append(d); fitMap(); document.documentElement.classList.add('ctlock'); mapDlg = d;
+      requestAnimationFrame(() => { d.classList.add('on'); const mw = $('.ctmmap', d); if (mw && mw.scrollWidth > mw.clientWidth) mw.scrollLeft = mw.scrollWidth - mw.clientWidth; });
+      d.onclick = (e) => { if (e.target === d || e.target.closest('.ctmx')) mapClose(); };
+      setTimeout(() => $('.ctmx', d)?.focus(), 60);
+    };
+    const pinRow = $('.ct-pin'); if (pinRow) pinRow.addEventListener('click', (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); mapOpen(); });
+    const mapKey = (e) => { if (e.key === 'Escape') mapClose(); }; addEventListener('keydown', mapKey);
     document.body.classList.add('hubpg');
-    return () => { clearInterval(tm); cancelAnimationFrame(raf); document.body.classList.remove('hubpg'); }; }
+    return () => { clearInterval(tm); cancelAnimationFrame(raf); removeEventListener('keydown', mapKey); mapClose(); document.body.classList.remove('hubpg'); }; }
 
   /* ---------- salon page ---------- */
   function salonPage(sid) {
