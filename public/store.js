@@ -873,14 +873,17 @@
       let y = top0 + chH + gp + H * 0.12, iw = sizeFor(y), depth = ringAt(y, iw);
       y = top0 + chH + gp + depth; iw = sizeFor(y); depth = ringAt(y, iw);
       y = top0 + chH + gp + depth; iw = sizeFor(y); ringAt(y, iw);
+      // web: askı (avize + halka + parçalar) yüksekliğin %10'u kadar yukarıda; boyut değişmez
+      const lift = mob ? 0 : H * 0.1; if (lift) ringAt(y - lift, iw);
       lastIw = iw; floorY = 0; floorFront = 0;
-      const chTop = top0; // avizenin tepesi
+      const chTop = top0 - lift; // avizenin tepesi
       root.style.setProperty('--chgap', `${(hy - chw * 1.08 - chTop).toFixed(1)}px`);
-      root.style.setProperty('--chain', `${Math.max(6, chTop - nTop - 12).toFixed(1)}px`);
+      const hTop = hd ? hd.getBoundingClientRect().top - root.getBoundingClientRect().top : 0;
+      root.style.setProperty('--chain', `${Math.max(6, lift ? chTop - hTop : chTop - nTop - 12).toFixed(1)}px`);
       // niş: halkayı çevreleyen kemerli, içi ışıklı vitrin oyuğu (tepesi tavan/göbek)
       const nW = mob ? W - 6 : Math.min(W - 10, R * 2 + 150);
       niche.style.cssText = `left:${(cx - nW / 2).toFixed(1)}px;width:${nW.toFixed(1)}px;top:${nTop.toFixed(1)}px;height:${(H - nTop).toFixed(1)}px;--nr:${(nW / 2).toFixed(1)}px`;
-      chains(nTop + 1, chTop + chH * 0.95);
+      chains(lift ? -999 : nTop + 1, chTop + chH * 0.95);
       requestAnimationFrame(() => placeInfo?.()); setTimeout(() => { if (!root.classList.contains('spin')) placeInfo?.(); }, 900); // "sürükleyerek çevirin": öndeki parçanın hemen altında
       root.style.setProperty('--itemw', `${iw}px`); root.style.setProperty('--hy', `${hy}px`); root.style.setProperty('--chw', `${chw}px`);
       place();

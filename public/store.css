@@ -5339,3 +5339,5 @@ html body #menuPanel #mlocT .lgflag svg,html body #menuPanel #menuLoc .lgflag sv
 .ttstage .ttring{border-width:2px!important;border-style:solid!important;border-color:rgba(201,164,100,.7)!important}
 .ttstage .ttring{opacity:0!important}
 .ttch .rail{fill:none;stroke:#c9a464;stroke-width:1.5;opacity:.8}
+/* v125 · kubbeli niş çerçevesi kaldırıldı */
+.tt .ttniche{display:none!important}
