@@ -763,8 +763,17 @@
         rooms.push({ stop() { clearInterval(auto); io.disconnect(); } });
       } }
     // İstanbul'dan, size — masaüstünde kaydırdıkça tam ekran fotoğraf bir pencereye küçülür, ikinci kart yerine oturur, damga döner
-    { const sc = $('.ist', V); if (sc) { let raf = 0; // web ve mobil: kaydırmaya bağlı aynı sahne
-        const upd = () => { raf = 0; if (RM) { sc.style.removeProperty('--p'); sc.style.removeProperty('--q'); return; } const r = sc.getBoundingClientRect(), tot = Math.max(1, r.height - innerHeight), p = Math.max(0, Math.min(1, (-r.top / tot) * 1.3)); sc.style.setProperty('--p', p.toFixed(4)); sc.style.setProperty('--q', Math.max(0, Math.min(1, (p - 0.3) / 0.6)).toFixed(4)); };
+    { const sc = $('.ist', V); if (sc) { let raf = 0; const NARROW = matchMedia('(max-width:860px)'); // web ve mobil: kaydırmaya bağlı aynı sahne
+        const upd = () => { raf = 0; if (RM) { sc.style.removeProperty('--p'); sc.style.removeProperty('--q'); return; }
+          if (!NARROW.matches) { const f = sc.firstElementChild?.firstElementChild; if (f?._w) { f._w = 0; f.removeAttribute('style'); f.firstElementChild?.removeAttribute('style'); } } const r = sc.getBoundingClientRect(), tot = Math.max(1, r.height - innerHeight), p = Math.max(0, Math.min(1, (-r.top / tot) * 1.3)); sc.style.setProperty('--p', p.toFixed(4)); sc.style.setProperty('--q', Math.max(0, Math.min(1, (p - 0.3) / 0.6)).toFixed(4));
+          if (NARROW.matches) { // mobil: çerçeve clip-path yerine yalnız transform ile (GPU'da, yeniden boyama yok)
+            const st = sc.firstElementChild, f = st.firstElementChild, im = f.firstElementChild, W = st.clientWidth, H = st.clientHeight;
+            const L = W * 0.055, T = H * 0.04, CB = Math.max(300, H * 0.4), bw = W - 2 * L, bh = Math.max(60, H - T - CB);
+            if (f._w !== W || f._h !== H) { f._w = W; f._h = H; Object.assign(f.style, { left: L + 'px', top: T + 'px', width: bw + 'px', height: bh + 'px' }); Object.assign(im.style, { width: W + 'px', height: H + 'px' }); }
+            const sx = (W - p * (W - bw)) / bw, sy = (H - p * (H - bh)) / bh, tx = -L * (1 - p), ty = -T * (1 - p), z = 1.14 - p * 0.14;
+            f.style.transform = `translate3d(${tx.toFixed(2)}px,${ty.toFixed(2)}px,0) scale(${sx.toFixed(5)},${sy.toFixed(5)})`;
+            im.style.transform = `scale(${(1 / sx).toFixed(5)},${(1 / sy).toFixed(5)}) translate3d(${(-tx - L).toFixed(2)}px,${(-ty - T).toFixed(2)}px,0) translate(${W / 2}px,${H / 2}px) scale(${z.toFixed(4)}) translate(${-W / 2}px,${-H / 2}px)`;
+          } };
         const on = () => { if (!raf) raf = requestAnimationFrame(upd); }; addEventListener('scroll', on, { passive: true }); addEventListener('resize', on); upd();
         const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { sc.classList.add('in'); io.disconnect(); } }, { threshold: 0.2 }); io.observe(sc);
         rooms.push({ stop() { removeEventListener('scroll', on); removeEventListener('resize', on); io.disconnect(); } }); } }

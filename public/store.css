@@ -5487,3 +5487,13 @@ html.ctlock{overflow:hidden}
 /* v142 · mobil üyelik: favorilerin altında "Bize ulaşın" şeridi (aynı dil) */
 .accfav:has(+ .acccon){margin-bottom:0;border-bottom:0}
 @media(max-width:370px){.acccon b{display:none}}
+/* v143 · mobil İstanbul sahnesi akıcılık: clip-path yerine transform (JS), katmanlar GPU'da, pahalı gölgeler kapalı */
+@media(max-width:860px) and (prefers-reduced-motion:no-preference){
+  .ist1{inset:auto;clip-path:none;transform-origin:0 0;will-change:transform;contain:strict}
+  .ist1 img,.ist.in .ist1 img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;will-change:transform}
+  .ist1::after{opacity:1;background:linear-gradient(180deg,rgba(10,7,5,.12),rgba(10,7,5,.3))}
+  .istbig,.ist.in .istbig{text-shadow:none;will-change:transform,opacity}
+  .ist2,.iststamp,.isttx{will-change:transform,opacity}
+  .ist2{box-shadow:0 18px 34px rgba(0,0,0,.45)}
+  .iststamp svg image{transform:none}
+}
