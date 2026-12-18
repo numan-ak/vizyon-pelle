@@ -5502,3 +5502,8 @@ html.ctlock{overflow:hidden}
 .ctcard.on .ctback{visibility:visible;transition-delay:0s}
 .ctcard.on .ctfront{visibility:hidden;transition:visibility 0s .38s}
 .ctcard .ctfront{transition:visibility 0s 0s}
+/* v145 · iOS (Safari 26 saydam üst çubuk): durum çubuğu altı boş kalmasın — başlık güvenli alanı doldurur, kaydırınca üst şerit zemin rengiyle kapanır */
+html{background:var(--bg)}
+.masthead{padding-top:env(safe-area-inset-top,0px)}
+body.scrolled::before{content:"";position:fixed;z-index:41;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);pointer-events:none}
+body.menu-open::before{z-index:76}
