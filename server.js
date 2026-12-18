@@ -488,7 +488,7 @@ function renderStore(req, res, lang, rest, forceStatus) {
   // her sayfanın kendi başlığı ve açıklaması olur (aynı başlık her yerde = arama motorunda "yinelenen başlık")
   if (ok && sm) { const n = (I18N.VP_SALONS?.[sm[1]]?.[lang] || [])[0]; if (n) { title = `${n} — Vizyon Pelle`; desc = (I18N.VP_SALONS[sm[1]][lang][1] || desc) + ' ' + SEO[lang][1].split('. ').slice(-1)[0]; crumbs.push([n, `${host}/${lang}/${rest}`]); } }
   if (ok && rest === 'shop') title = `${ui('shopAll', lang)} — Vizyon Pelle`;
-  if (ok && rest === 'visit') title = `${ui('visitH', lang)} — Vizyon Pelle`;
+  if (ok && rest === 'visit') { title = `${ui('contactUs', lang)} · ${ui('visitH', lang)} — Vizyon Pelle`; if (title.length > 60) title = `${ui('contactUs', lang)} — Vizyon Pelle`; }
   if (ok && rest === 'services') { title = `${ui('storyH', lang)} — Vizyon Pelle`; desc = ui('svcLead', lang); }
   if (ok && rest === 'favorites') title = `${ui('favH', lang)} — Vizyon Pelle`;
   if (ok && rest === 'account') title = `${ui('accH', lang)} — Vizyon Pelle`;
@@ -504,7 +504,7 @@ function renderStore(req, res, lang, rest, forceStatus) {
     if (p) {
       const pp = publicProduct(p, saleOf().mode === 'showcase' ? [] : campaigns());
       const t = lang === 'tr' ? { name: p.tr_name, desc: p.tr_desc, mat: p.i18n.tr?.mat } : { ...p.i18n.tr, ...Object.fromEntries(Object.entries(p.i18n[lang] || {}).filter(([, v]) => v)) };
-      title = `${t.name || p.tr_name} — Vizyon Pelle`;
+      { const nm = t.name || p.tr_name; title = nm.length + 15 <= 60 ? `${nm} — Vizyon Pelle` : nm.length <= 60 ? nm : nm.slice(0, 58).replace(/[\s,]+\S*$/, '') + '…'; } // Google ~60 karakterden sonrasını kısaltır
       desc = clipDesc(t.desc) || desc;
       const avail = p.sizes.some((x) => x.stock > 0) ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock';
       const zs = zonesOf(settings());
@@ -525,7 +525,7 @@ function renderStore(req, res, lang, rest, forceStatus) {
   if (ok && crumbs.length > 1) extra += ld({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.filter((c) => c[0]).map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item })) });
   if (rest === '' && ok) {
     const st = settings().store || {};
-    extra += ld({ '@context': 'https://schema.org', '@type': 'ClothingStore', '@id': `${host}/#store`, name: 'Vizyon Pelle', url: `${host}/${lang}/`, logo: `${host}/assets/icon-512.png`, image: ogImage || undefined, telephone: st.phone, email: st.email, priceRange: '€€€', address: { '@type': 'PostalAddress', streetAddress: 'Ordu Caddesi, Marmara Çarşısı No: 11/45', addressLocality: 'Beyazıt, Fatih', addressRegion: 'İstanbul', postalCode: '34126', addressCountry: 'TR' }, geo: { '@type': 'GeoCoordinates', latitude: 41.0106, longitude: 28.9645 }, areaServed: 'Worldwide', openingHoursSpecification: (() => { const h = hoursOf(settings()), sp = (days, v) => (v ? [{ '@type': 'OpeningHoursSpecification', dayOfWeek: days, opens: v.slice(0, 5), closes: v.slice(6) }] : []); return [...sp(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], h.wk), ...sp(['Saturday', 'Sunday'], h.we)]; })(), sameAs: st.instagram ? [`https://www.instagram.com/${st.instagram}/`] : [] });
+    extra += ld({ '@context': 'https://schema.org', '@type': 'ClothingStore', '@id': `${host}/#store`, name: 'Vizyon Pelle', url: `${host}/${lang}/`, logo: `${host}/assets/icon-512.png`, sameAs: (() => { const so = st; return [so.instagram && `https://www.instagram.com/${so.instagram}/`, so.tiktok && `https://www.tiktok.com/@${so.tiktok}`, so.facebook && `https://www.facebook.com/${so.facebook}`, so.youtube && `https://www.youtube.com/@${so.youtube}`, so.pinterest && `https://www.pinterest.com/${so.pinterest}/`, so.x && `https://x.com/${so.x}`].filter(Boolean); })(), image: ogImage || undefined, telephone: st.phone, email: st.email, priceRange: '€€€', address: { '@type': 'PostalAddress', streetAddress: 'Ordu Caddesi, Marmara Çarşısı No: 11/45', addressLocality: 'Beyazıt, Fatih', addressRegion: 'İstanbul', postalCode: '34126', addressCountry: 'TR' }, geo: { '@type': 'GeoCoordinates', latitude: 41.0106, longitude: 28.9645 }, areaServed: 'Worldwide', openingHoursSpecification: (() => { const h = hoursOf(settings()), sp = (days, v) => (v ? [{ '@type': 'OpeningHoursSpecification', dayOfWeek: days, opens: v.slice(0, 5), closes: v.slice(6) }] : []); return [...sp(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], h.wk), ...sp(['Saturday', 'Sunday'], h.we)]; })(), sameAs: st.instagram ? [`https://www.instagram.com/${st.instagram}/`] : [] });
     extra += ld({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Vizyon Pelle', url: `${host}/${lang}/`, inLanguage: lang, potentialAction: { '@type': 'SearchAction', target: `${host}/${lang}/shop?q={search_term_string}`, 'query-input': 'required name=search_term_string' } });
   }
   let head;
@@ -1339,7 +1339,7 @@ async function api(req, res, url) {
     const rng = (a) => (Array.isArray(a) && a.length === 2 ? a.map((n) => Math.max(0, Math.min(400, Number(n) || 0))) : [0, 0]);
     const chart = Array.isArray(b.sizechart?.rows) ? b.sizechart.rows.slice(0, 12).map((r) => ({ size: str(r.size, 8).toUpperCase(), eu: str(r.eu, 8), tr: str(r.tr, 8), bust: rng(r.bust), waist: rng(r.waist), hips: rng(r.hips), height: rng(r.height), weight: rng(r.weight) })).filter((r) => r.size) : cur.sizechart?.rows || [];
     const next = {
-      store: { name: str(st.name, 80) || 'Vizyon Pelle', email: str(st.email, 160), phone: str(st.phone, 40), whatsapp: str(st.whatsapp, 40).replace(/[^\d+]/g, ''), instagram: str(st.instagram, 60).replace(/^@/, ''), address: str(st.address, 300), hours: st.hours && typeof st.hours === 'object' ? { wk: normHours(st.hours.wk), we: normHours(st.hours.we) } : cur.store?.hours || HOURS_DEFAULT },
+      store: { name: str(st.name, 80) || 'Vizyon Pelle', email: str(st.email, 160), phone: str(st.phone, 40), whatsapp: str(st.whatsapp, 40).replace(/[^\d+]/g, ''), instagram: str(st.instagram, 60).replace(/^@/, ''), ...Object.fromEntries(['tiktok', 'facebook', 'youtube', 'pinterest', 'x'].map((k) => [k, str(st[k], 80).trim().replace(/^https?:\/\/(www\.)?[^/]+\//i, '').replace(/^@/, '').replace(/[/?#].*$/, '')])), address: str(st.address, 300), hours: st.hours && typeof st.hours === 'object' ? { wk: normHours(st.hours.wk), we: normHours(st.hours.we) } : cur.store?.hours || HOURS_DEFAULT },
       company: { legalName: str(co.legalName, 200), taxOffice: str(co.taxOffice, 100), taxNo: str(co.taxNo, 40), mersis: str(co.mersis, 40), kep: str(co.kep, 160) },
       rates: { RON: Math.max(0.01, Number(b.rates?.RON) || cur.rates.RON), TRY: Math.max(0.01, Number(b.rates?.TRY) || cur.rates.TRY || 55), USD: Math.max(0.01, Number(b.rates?.USD) || cur.rates.USD || 1.08) },
       shipping: { days: str(sh.days, 20) || '3–6', insured: true, zones, blocked: (Array.isArray(sh.blocked) ? sh.blocked : cur.shipping?.blocked || []).map((c) => str(c, 2).toUpperCase()).filter((c) => COUNTRIES.includes(c)) },
