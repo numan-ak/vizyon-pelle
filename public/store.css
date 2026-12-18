@@ -5426,3 +5426,17 @@ html.ctlock{overflow:hidden}
   .ct .ctt b{font-size:19px!important}
   .ct .ctt small{font-size:11px!important}
 }
+/* v127 · iletişim: başlık ortada */
+.ct .cttxt .eb,.ct .cttxt h1,.ct .ctlead{text-align:center;margin-left:auto;margin-right:auto}
+.ct .cttxt h1{max-width:none}
+/* v127 · Konum penceresi mobilde tam ekran: ayrı bir sayfa gibi (web'de kart pencere) */
+@media(max-width:760px){
+  .ctmapv{padding:0!important;place-items:stretch!important;background:var(--bg)!important;opacity:0;transition:opacity .4s ease!important}
+  .ctmapv.on{opacity:1}
+  .ctmapv .ctmapp{width:100%!important;height:100svh!important;max-height:none!important;border-radius:0!important;box-shadow:none!important;overflow:hidden!important;display:flex;flex-direction:column;padding:16px 16px calc(16px + env(safe-area-inset-bottom))!important;translate:0 24px!important;scale:1!important}
+  .ctmapv.on .ctmapp{translate:0 0!important}
+  .ctmapv .ctmhd{margin-bottom:12px}
+  .ctmapv .ctmmap{flex:1;min-height:0;height:auto!important;aspect-ratio:auto!important;max-height:none!important;display:block;overflow-x:auto;overflow-y:hidden;background:var(--stone);border:1px solid var(--line)}
+  .ctmapv .ctmmap svg{width:auto;height:100%}
+  .ctmapv .ctmft{margin-top:12px}
+}

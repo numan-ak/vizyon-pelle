@@ -875,3 +875,4 @@ window.VP_FAQ = {"tr": [{"k": "made", "shop": false, "q": "Parçalarınız nered
   add('modeDark', 'Gece', 'Night', 'Noć', 'Noapte');
 })();
 (() => { const U = window.VP_UI; U.hubTap = { tr: 'Karta dokunun', en: 'Tap the card', hr: 'Dodirnite karticu', ro: 'Atingeți cartea de vizită' }; })();
+(() => { const U = window.VP_UI; U.routeH = { tr: 'Yol tarifi', en: 'Directions', hr: 'Upute', ro: 'Indicații' }; })();
