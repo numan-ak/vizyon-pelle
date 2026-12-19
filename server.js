@@ -42,6 +42,9 @@ const SRC = path.join(UPLOADS, 'src'); fs.mkdirSync(SRC, { recursive: true });
 
 const db = openDb(DATA);
 const LANGS = ['tr', 'en', 'hr', 'ro'];
+// iletişim sayfasının adresi her dilde kendi dilinde (ör. /tr/bize-ulasin); içeride sayfa kimliği 'contact-us' kalır
+const CSLUG = { tr: 'bize-ulasin', en: 'contact-us', hr: 'kontakt', ro: 'contact' }, CSLUGS = new Set(Object.values(CSLUG));
+const locRest = (l, rest) => (rest === 'contact-us' ? CSLUG[l] || rest : rest);
 const STATUSES = ['Ödeme bekliyor', 'Hazırlanıyor', 'Kargoda', 'Teslim edildi', 'İade sürecinde', 'İptal'];
 const SALONS = ['mink', 'leather', 'accessories', 'new'];
 const TYPES = ['coat', 'jacket', 'vest', 'stole', 'hat', 'bag'];
@@ -486,7 +489,7 @@ function renderStore(req, res, lang, rest, forceStatus) {
   let ogImage = `${host}/assets/og-${LANGS.includes(lang) ? lang : 'tr'}.jpg?v=4`; // dile göre paylaşım görseli (1200×630)
   const crumbs = [[ui('shopAll', lang) || 'Shop', `${host}/${lang}/shop`]];
   // her sayfanın kendi başlığı ve açıklaması olur (aynı başlık her yerde = arama motorunda "yinelenen başlık")
-  if (ok && sm) { const n = (I18N.VP_SALONS?.[sm[1]]?.[lang] || [])[0]; if (n) { title = `${n} — Vizyon Pelle`; desc = (I18N.VP_SALONS[sm[1]][lang][1] || desc) + ' ' + SEO[lang][1].split('. ').slice(-1)[0]; crumbs.push([n, `${host}/${lang}/${rest}`]); } }
+  if (ok && sm) { const n = (I18N.VP_SALONS?.[sm[1]]?.[lang] || [])[0]; if (n) { title = `${n} — Vizyon Pelle`; desc = (I18N.VP_SALONS[sm[1]][lang][1] || desc) + ' ' + SEO[lang][1].split('. ').slice(-1)[0]; crumbs.push([n, `${host}/${lang}/${locRest(lang, rest)}`]); } }
   if (ok && rest === 'shop') title = `${ui('shopAll', lang)} — Vizyon Pelle`;
   if (ok && rest === 'contact-us') { title = `${ui('contactUs', lang)} — Vizyon Pelle`; if (title.length > 60) title = `${ui('contactUs', lang)} — Vizyon Pelle`; }
   if (ok && rest === 'services') { title = `${ui('storyH', lang)} — Vizyon Pelle`; desc = ui('svcLead', lang); }
@@ -517,7 +520,7 @@ function renderStore(req, res, lang, rest, forceStatus) {
       if (!sellable) { delete offer.shippingDetails; delete offer.hasMerchantReturnPolicy; }
       const showPrice = sellable || sale.prices;
       extra += ld({ '@context': 'https://schema.org', '@type': 'Product', name: t.name, description: t.desc, sku: p.id, brand: { '@type': 'Brand', name: 'Vizyon Pelle' }, material: t.mat, countryOfOrigin: 'TR', image: p.images.map((f) => `${host}/uploads/${f}`), ...(showPrice ? { offers: offer } : {}) });
-      crumbs.push([(I18N.VP_SALONS?.[p.salon]?.[lang] || [''])[0], `${host}/${lang}/salon/${p.salon}`], [t.name, `${host}/${lang}/${rest}`]);
+      crumbs.push([(I18N.VP_SALONS?.[p.salon]?.[lang] || [''])[0], `${host}/${lang}/salon/${p.salon}`], [t.name, `${host}/${lang}/${locRest(lang, rest)}`]);
       if (showPrice) extra += `<meta property="product:price:amount" content="${pp.price_eur}"><meta property="product:price:currency" content="EUR">`;
       if (p.images[0]) ogImage = `${host}/uploads/${p.images[0]}`;
     }
@@ -530,8 +533,8 @@ function renderStore(req, res, lang, rest, forceStatus) {
   }
   let head;
   if (ok) {
-    const alt = LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="${esc(`${host}/${l}/${rest}`)}">`).join('') + `<link rel="alternate" hreflang="x-default" href="${esc(`${host}/tr/${rest}`)}">`;
-    head = `<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="${m ? 'product' : 'website'}"><meta property="og:url" content="${esc(`${host}/${lang}/${rest}`)}"><meta property="og:locale" content="${LOCALE[lang]}"><meta property="og:site_name" content="Vizyon Pelle"><meta name="twitter:card" content="${ogImage ? 'summary_large_image' : 'summary'}">${ogImage ? `<meta property="og:image" content="${esc(ogImage)}">${ogImage.includes('/assets/og-') ? '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Vizyon Pelle">' : ''}<meta name="twitter:image" content="${esc(ogImage)}">` : ''}<link rel="canonical" href="${esc(`${host}/${lang}/${rest}`)}">${alt}${extra}`;
+    const alt = LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="${esc(`${host}/${l}/${locRest(l, rest)}`)}">`).join('') + `<link rel="alternate" hreflang="x-default" href="${esc(`${host}/tr/${locRest('tr', rest)}`)}">`;
+    head = `<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="${m ? 'product' : 'website'}"><meta property="og:url" content="${esc(`${host}/${lang}/${locRest(lang, rest)}`)}"><meta property="og:locale" content="${LOCALE[lang]}"><meta property="og:site_name" content="Vizyon Pelle"><meta name="twitter:card" content="${ogImage ? 'summary_large_image' : 'summary'}">${ogImage ? `<meta property="og:image" content="${esc(ogImage)}">${ogImage.includes('/assets/og-') ? '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Vizyon Pelle">' : ''}<meta name="twitter:image" content="${esc(ogImage)}">` : ''}<link rel="canonical" href="${esc(`${host}/${lang}/${locRest(lang, rest)}`)}">${alt}${extra}`;
     // ödeme/sipariş/cayma ve arama sonuçları dizine girmez (bağlantılar yine izlenir)
     if (/^(checkout|order\/|withdraw|favorites|account)/.test(rest)) head += '<meta name="robots" content="noindex">';
     else if (hasQuery) head += '<meta name="robots" content="noindex, follow">';
@@ -573,7 +576,7 @@ function ssrBody(lang, rest, cat, title, desc) {
   const list = (ps) => (ps.length ? `<ul>${ps.map((p) => `<li><a href="${url('p/' + p.slug)}">${esc(L(p, 'name'))}</a>${price(p)}${L(p, 'desc') ? ` — ${esc(L(p, 'desc').split(/(?<=[.!?])\s/)[0])}` : ''}</li>`).join('')}</ul>` : '');
   const st = settings().store || {}, h = hoursOf(settings());
   const hrs = `${esc(ui('hWk', lang))} ${h.wk ? esc(h.wk.replace('-', '–')) : esc(ui('hClosed', lang))} · ${esc(ui('hWe', lang))} ${h.we ? esc(h.we.replace('-', '–')) : esc(ui('hClosed', lang))}`;
-  const nav = `<nav><ul><li><a href="${url('shop')}">${esc(ui('shopAll', lang))}</a></li>${SALONS.map((k) => (sal(k)[0] ? `<li><a href="${url('salon/' + k)}">${esc(sal(k)[0])}</a></li>` : '')).join('')}<li><a href="${url('contact-us')}">${esc(ui('contactUs', lang))}</a></li><li><a href="${url('faq')}">${esc(ui('faqH', lang))}</a></li></ul></nav>`;
+  const nav = `<nav><ul><li><a href="${url('shop')}">${esc(ui('shopAll', lang))}</a></li>${SALONS.map((k) => (sal(k)[0] ? `<li><a href="${url('salon/' + k)}">${esc(sal(k)[0])}</a></li>` : '')).join('')}<li><a href="${url(locRest(lang, 'contact-us'))}">${esc(ui('contactUs', lang))}</a></li><li><a href="${url('faq')}">${esc(ui('faqH', lang))}</a></li></ul></nav>`;
   const foot = `<footer><p>Vizyon Pelle — ${esc(st.address || '')}</p><p>${hrs}</p>${st.phone ? `<p>${esc(st.phone)}</p>` : ''}</footer>`;
   let main = '', m;
   if (rest === '') main = `<h1>${esc(ui('homeH1', lang))}</h1><p>${esc(desc)}</p><h2>${esc(ui('shopAll', lang))}</h2>${list(P)}`;
@@ -616,7 +619,7 @@ function sitemap(req) {
   const prods = db.prepare('SELECT slug, images, tr_name, updated_at FROM products WHERE active = 1 ORDER BY sort').all();
   const latest = prods.reduce((a, r) => (r.updated_at > a ? r.updated_at : a), '2026-01-01');
   const rows = [['', latest, []], ['shop', latest, []], ['contact-us', '', []], ['faq', '', []], ['services', '', []], ...SALONS.map((x) => ['salon/' + x, latest, []]), ...LEGAL_PAGES.map((x) => ['legal/' + x, '', []]), ...prods.map((r) => ['p/' + r.slug, r.updated_at, JSON.parse(r.images).map((f) => [f, r.tr_name])])];
-  const urls = rows.flatMap(([r, mod, imgs]) => LANGS.map((l) => `<url><loc>${esc(`${host}/${l}/${r}`)}</loc>${mod ? `<lastmod>${mod.slice(0, 10)}</lastmod>` : ''}${LANGS.map((x) => `<xhtml:link rel="alternate" hreflang="${x}" href="${esc(`${host}/${x}/${r}`)}"/>`).join('')}<xhtml:link rel="alternate" hreflang="x-default" href="${esc(`${host}/tr/${r}`)}"/>${imgs.map(([f]) => `<image:image><image:loc>${esc(`${host}/uploads/${f}`)}</image:loc></image:image>`).join('')}</url>`));
+  const urls = rows.flatMap(([r, mod, imgs]) => LANGS.map((l) => `<url><loc>${esc(`${host}/${l}/${locRest(l, r)}`)}</loc>${mod ? `<lastmod>${mod.slice(0, 10)}</lastmod>` : ''}${LANGS.map((x) => `<xhtml:link rel="alternate" hreflang="${x}" href="${esc(`${host}/${x}/${locRest(x, r)}`)}"/>`).join('')}<xhtml:link rel="alternate" hreflang="x-default" href="${esc(`${host}/tr/${locRest('tr', r)}`)}"/>${imgs.map(([f]) => `<image:image><image:loc>${esc(`${host}/uploads/${f}`)}</image:loc></image:image>`).join('')}</url>`));
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">${urls.join('')}</urlset>`;
 }
 
@@ -1406,7 +1409,8 @@ const server = http.createServer(async (req, res) => {
     if (p === '/admin' || p.startsWith('/admin/')) return sendText(req, res, 200, versionAssets(fs.readFileSync(path.join(PUB, 'admin.html'), 'utf8')), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex' });
     const lm = p.match(/^\/(tr|en|hr|ro)(?:\/(.*))?$/);
     if (lm) {
-      if (/^visit\/?$/.test(lm[2] || '')) return send(res, 302, '', { Location: `/${pickLang(req)}/contact-us${url.search}`, 'Cache-Control': 'no-store', Vary: 'Accept-Language' }); // QR kodu: ziyaretçinin tarayıcı diline göre iletişim sayfası
+      if (/^visit\/?$/.test(lm[2] || '')) { const L = pickLang(req); return send(res, 302, '', { Location: `/${L}/${CSLUG[L]}${url.search}`, 'Cache-Control': 'no-store', Vary: 'Accept-Language' }); } // QR kodu: ziyaretçinin tarayıcı diline göre iletişim sayfası
+      { const cr = (lm[2] || '').replace(/\/$/, ''); if (CSLUGS.has(cr)) { if (cr !== CSLUG[lm[1]]) return send(res, 301, '', { Location: `/${lm[1]}/${CSLUG[lm[1]]}${url.search}`, 'Cache-Control': 'public, max-age=86400' }); return renderStore(req, res, lm[1], 'contact-us'); } }
       const om = /^p\/([a-z0-9-]+)\/?$/.exec(lm[2] || '');
       if (om && (req.method === 'GET' || req.method === 'HEAD') && !db.prepare('SELECT 1 FROM products WHERE slug = ? AND active = 1').get(om[1])) {
         const nx = db.prepare('SELECT p.slug FROM slug_history h JOIN products p ON p.id = h.product_id WHERE h.slug = ? AND p.active = 1').get(om[1]);
@@ -1414,7 +1418,7 @@ const server = http.createServer(async (req, res) => {
       }
       return renderStore(req, res, lm[1], lm[2] || '');
     }
-    if (/^\/(visit|qr|contact|contact-us|iletisim|bize-ulasin)\/?$/.test(p)) return send(res, 302, '', { Location: `/${pickLang(req)}/contact-us${url.search}`, 'Cache-Control': 'no-store', Vary: 'Accept-Language' }); // dilsiz QR adresi → tarayıcı diline göre iletişim
+    if (/^\/(visit|qr|contact|contact-us|iletisim|bize-ulasin)\/?$/.test(p)) { const L = pickLang(req); return send(res, 302, '', { Location: `/${L}/${CSLUG[L]}${url.search}`, 'Cache-Control': 'no-store', Vary: 'Accept-Language' }); } // dilsiz QR adresi → tarayıcı diline göre iletişim
     if (p === '/') {
       const lang = pickLang(req); // Balkan ve diğer dillere göre yönlendirme
       return send(res, 302, '', { Location: `/${lang}/` });
