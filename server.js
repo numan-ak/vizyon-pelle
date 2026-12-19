@@ -219,7 +219,7 @@ const campaigns = () => {
 // Her e-posta önce admin > E-posta kutusu'na yazılır; e-posta servisi bağlıysa (MAIL_PROVIDER) ayrıca gönderilir.
 function mail(to, subject, html, lang = 'tr') {
   if (!to || !EMAIL_OK.test(to)) return;
-  const full = layout(html, { site: SITE_URL, footer: mt('footer', lang) });
+  const full = layout(html, { site: SITE_URL, footer: mt('footer', lang), lang, store: settings().store || {} });
   const id = db.prepare('INSERT INTO outbox (created_at, to_addr, subject, body, status) VALUES (?, ?, ?, ?, ?)').run(now(), to, subject, html, mailLive ? 'gönderiliyor' : 'yerel').lastInsertRowid;
   console.log(`[e-posta] ${to} — ${subject}`);
   if (mailLive) deliver(to, subject, full).then((st) => db.prepare('UPDATE outbox SET status = ? WHERE id = ?').run(st, id));
@@ -1335,7 +1335,7 @@ async function api(req, res, url) {
   if (p === '/api/admin/mail-test' && m === 'POST') {
     const to = settings().store.email; if (!EMAIL_OK.test(to || '')) return fail(res, 400, 'Önce Ayarlar\'a geçerli bir mağaza e-postası girin.');
     if (!mailLive) return fail(res, 400, 'E-posta servisi bağlı değil (MAIL_PROVIDER ve MAIL_API_KEY).');
-    const r = await deliver(to, 'Vizyon Pelle test e-postası', layout('Bu bir test e-postasıdır. Bunu görüyorsanız sipariş, stok ve cayma bildirimleri de gelecektir.', { site: SITE_URL }));
+    const r = await deliver(to, 'Vizyon Pelle test e-postası', layout(`<p style="margin:0 0 6px;font-family:Georgia,'Times New Roman',serif;font-size:26px;line-height:1.3;color:#1d1611">Merhaba,</p><p style="margin:0 0 16px">Bu, Vizyon Pelle e-posta tasarımının deneme gönderimidir. Müşterilerimize giden hoş geldin, sipariş, stok ve cayma e-postaları bu görünümle ulaşacak.</p><p style="margin:0">Her biri İstanbul atölyemizde ölçüye göre hazırlanan parçalarımız için bize WhatsApp'tan dilediğiniz an ulaşabilirsiniz.</p>`, { site: SITE_URL, lang: 'tr', store: settings().store || {} }));
     return r === 'gönderildi' ? json(res, 200, { ok: true, to }) : fail(res, 400, `Gönderilemedi (${r}). Anahtarı ve gönderen adresinin serviste doğrulandığını kontrol edin.`);
   }
   if (p === '/api/admin/analytics' && m === 'PUT') {
