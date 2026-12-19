@@ -5523,3 +5523,8 @@ html{background:var(--bg)}
 @media(max-width:860px){
   .masthead,.masthead:not(.over),.masthead.over{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
+/* v149 · ASIL SEBEP: kapalıyken görünmez (opacity 0) tam ekran .veil başlığın üstündeydi; Safari 26 rengi seçerken pointer-events'i yok sayıp bu katmana çarpıyordu.
+   Kapalıyken visibility:hidden → isabet testine hiç girmez. */
+.veil{visibility:hidden;transition:opacity .35s,visibility 0s .35s}
+body.open .veil{visibility:visible;transition:opacity .35s,visibility 0s 0s}
+.locveil[hidden]{display:none!important}
