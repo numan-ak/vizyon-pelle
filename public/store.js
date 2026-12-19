@@ -408,7 +408,7 @@
       ? `${isCut(p.images[0]) ? art(p, 0, name) : `<img class="full" src="/uploads/${esc(thumb(p, 0))}" alt="${esc(name)}" decoding="async">`}${p.images[1] ? `<img class="alt" src="/uploads/${esc(thumb(p, 1))}" alt="" loading="lazy" decoding="async">` : ''}`
       : drawing(p);
     const tag = SHOW() ? (p.is_new ? t('newTag') : p.custom ? t('customShort') : '') : sold ? t('stockNo') : p.sale_pct ? (lang === 'tr' ? `−%${p.sale_pct}` : `−${p.sale_pct}%`) : p.is_new ? t('newTag') : p.custom ? t('customShort') : '';
-    return `<a class="card" href="${href('p/' + p.slug)}"><span class="ca">${media}${favBtn(p, 'cfav')}${tag ? `<span class="tg${p.sale_pct && !sold ? ' sale' : ''}">${tag}</span>` : ''}${sold || SHOW() ? '' : occRibbon(p)}</span><small>${esc(typeName(p.type))}</small><b>${esc(name)}</b>${NOPRICE() ? `<span class="pr pmat">${esc(L(p, 'mat'))}</span>` : `<span class="pr">${priceHtml(p)}</span>`}${(() => { const v = variantsOf(p); return v.length > 1 ? `<span class="cvar" aria-label="${esc(t('nColors', { n: v.length }))}">${v.slice(0, 5).map((x) => `<i style="background:${esc(x.color)}"${x.id === p.id ? ' class="on"' : ''}></i>`).join('')}<small>${esc(t('nColors', { n: v.length }))}</small></span>` : ''; })()}</a>`;
+    return `<a class="card" href="${href('p/' + p.slug)}"><span class="ca">${media}${favBtn(p, 'cfav')}${sold || SHOW() ? '' : `<button type="button" class="cadd" data-qadd="${esc(p.id)}" aria-label="${esc(t('add'))}: ${esc(name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8.5h12l-1 11.5H7L6 8.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M9 10V7.2a3 3 0 0 1 6 0V10" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 12.6v4.6M9.7 14.9h4.6" stroke="currentColor" stroke-width="1.4"/></svg><span>${t('add')}</span></button>`}${tag ? `<span class="tg${p.sale_pct && !sold ? ' sale' : ''}">${tag}</span>` : ''}${sold || SHOW() ? '' : occRibbon(p)}</span><small>${esc(typeName(p.type))}</small><b>${esc(name)}</b>${NOPRICE() ? `<span class="pr pmat">${esc(L(p, 'mat'))}</span>` : `<span class="pr">${priceHtml(p)}</span>`}${(() => { const v = variantsOf(p); return v.length > 1 ? `<span class="cvar" aria-label="${esc(t('nColors', { n: v.length }))}">${v.slice(0, 5).map((x) => `<i style="background:${esc(x.color)}"${x.id === p.id ? ' class="on"' : ''}></i>`).join('')}<small>${esc(t('nColors', { n: v.length }))}</small></span>` : ''; })()}</a>`;
   }
 
   /* ---------- home ---------- */
@@ -1800,7 +1800,7 @@
     box.addEventListener('touchmove', (e) => { if (sy == null) return; dy = Math.max(0, e.touches[0].clientY - sy); if (dy > 0) { box.style.transition = 'none'; box.style.transform = `translateY(${dy}px)`; } }, { passive: true });
     box.addEventListener('touchend', () => { if (sy == null) return; box.style.transition = ''; box.style.transform = ''; if (dy > 90) closeSheet(); sy = null; }, { passive: true }); }
   /* Hızlı satın alma: vitrinden çıkmadan beden seçip sepete ekleme */
-  function quickBuy(p) {
+  function quickBuy(p, srcEl) {
     if (!p) return;
     const name = L(p, 'name'), live = p.sizes.filter((x) => x.stock > 0);
     let pick = live.length === 1 ? live[0].size : null;
@@ -1812,7 +1812,7 @@
     const body = $('#shBody');
     body.onclick = (e) => {
       const c = e.target.closest('[data-qs]'); if (c && !c.disabled) { pick = c.dataset.qs; $$('[data-qs]', body).forEach((x) => x.setAttribute('aria-pressed', x === c)); $('#qbAdd').disabled = false; return; }
-      if (e.target.closest('#qbAdd') && pick) { closeSheet(); addCart(p.id, pick); }
+      if (e.target.closest('#qbAdd') && pick) { const src = srcEl && srcEl.isConnected ? srcEl : $('.qbimg', body); closeSheet(); addCart(p.id, pick, null, src); }
       if (e.target.closest('a.ulink')) closeSheet();
     };
   }
@@ -2099,20 +2099,42 @@
   }
   // Vizyon Pelle karton poşeti: ekranda poşet belirir, ürün kavis çizip poşetin içine düşer (üstü poşetten hafif görünür),
   // poşet bir kez sallanır, sonra küçülerek sepet düğmesine uçar; varınca sayı artar. Ardından "Sepete git / Alışverişe devam" kartı.
+  // poşete giren ürün çerçeveli fotoğraf gibi durmasın: kenardan bağlı beyaz fon (flood fill) yumuşakça saydam yapılır
+  const keyCache = new Map();
+  function keyWhite(p) {
+    if (!p?.images?.[0] || isCut(p.images[0])) return Promise.resolve(null);
+    const src = `/uploads/${thumb(p, 0)}`; if (keyCache.has(src)) return Promise.resolve(keyCache.get(src));
+    return new Promise((res) => {
+      const im = new Image(); im.decoding = 'async'; im.onerror = () => res(null);
+      im.onload = () => { try {
+        const w = 320, h = Math.round(w * im.naturalHeight / im.naturalWidth), cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0, w, h); const d = cx.getImageData(0, 0, w, h), a = d.data;
+        const bg = (i) => { const r = a[i], g = a[i + 1], b = a[i + 2], mn = Math.min(r, g, b), mx = Math.max(r, g, b); return mn > 228 && mx - mn < 18; };
+        const seen = new Uint8Array(w * h), q = [];
+        for (let x = 0; x < w; x++) { q.push(x, (h - 1) * w + x); } for (let y = 0; y < h; y++) { q.push(y * w, y * w + w - 1); }
+        while (q.length) { const k = q.pop(); if (seen[k]) continue; seen[k] = 1; if (!bg(k * 4)) continue; seen[k] = 2; const x = k % w, y = (k / w) | 0; if (x > 0) q.push(k - 1); if (x < w - 1) q.push(k + 1); if (y > 0) q.push(k - w); if (y < h - 1) q.push(k + w); }
+        for (let k = 0; k < w * h; k++) { if (seen[k] !== 2) continue; const i = k * 4, mn = Math.min(a[i], a[i + 1], a[i + 2]); a[i + 3] = Math.max(0, Math.min(255, (255 - mn) * 9)); }
+        cx.putImageData(d, 0, 0); const url = cv.toDataURL('image/png'); keyCache.set(src, url); res(url);
+      } catch { res(null); } };
+      im.src = src; setTimeout(() => res(null), 1500);
+    });
+  }
   async function bagDrop(p, src, land) {
     const B = document.body, bagEl = $('#bagBtn');
     const wasHidden = B.classList.contains('hdr-hide'); B.classList.remove('hdr-hide'); B.classList.add('flying');
     if (wasHidden) await new Promise((r) => setTimeout(r, 240));
     if (RM || !bagEl || !bagEl.offsetParent) { land?.(); B.classList.remove('flying'); return; }
+    const keyed = await keyWhite(p);
     const fx = document.createElement('div'); fx.className = 'vbfx'; fx.setAttribute('aria-hidden', 'true');
-    fx.innerHTML = `<i class="vbveil"></i><div class="vbag"><i class="vbback"></i><div class="vbitem">${art(p)}</div><div class="vbfront"><i class="vbshade"></i><i class="vbhole" style="left:30%"></i><i class="vbhole" style="left:70%"></i></div><svg class="vbrope" viewBox="0 0 100 40" preserveAspectRatio="none"><path class="bk" d="M33 38 C33 9 47 6 50 6 C53 6 67 9 67 38" /><path d="M30 40 C30 4 46 1 50 1 C54 1 70 4 70 40" /></svg></div>`;
+    const rope = (c) => `<svg class="vbrope ${c}" viewBox="0 0 100 40" preserveAspectRatio="none"><path d="M30 40 C30 4 46 1 50 1 C54 1 70 4 70 40" /></svg>`;
+    fx.innerHTML = `<i class="vbveil"></i><div class="vbag"><div class="vbg vbgb"><div class="vbr"><i class="vbf vbinback"></i><i class="vbf vbinleft"></i><i class="vbf vbinright"></i>${rope('rb')}</div></div><div class="vbitem${keyed ? ' keyed' : ''}">${keyed ? `<img src="${keyed}" alt="">` : art(p)}</div><div class="vbg vbgf"><div class="vbr"><i class="vbf vbside"></i><div class="vbf vbfront"><i class="vbhole" style="left:30%"></i><i class="vbhole" style="left:70%"></i></div>${rope('rf')}</div></div><i class="vbshadow"></i></div>`;
     B.append(fx);
     const bag = $('.vbag', fx), item = $('.vbitem', fx), veil = $('.vbveil', fx);
-    const W = Math.min(250, innerWidth * 0.5), H = W * 1.2;
-    bag.style.width = `${W}px`; bag.style.height = `${H}px`;
+    const W = Math.min(230, innerWidth * 0.46), H = W * 1.2, D = W * 0.38;
+    bag.style.width = `${W}px`; bag.style.height = `${H}px`; bag.style.setProperty('--W', `${W}px`); bag.style.setProperty('--H', `${H}px`); bag.style.setProperty('--D', `${D}px`);
     const bx = innerWidth / 2 - W / 2, by = Math.max(innerHeight * 0.5 - H * 0.42, 90);
     bag.style.left = `${bx}px`; bag.style.top = `${by}px`;
-    const iw = W * 0.74, ih = iw * 1.25; item.style.cssText = `width:${iw}px;height:${ih}px;left:${(W - iw) / 2}px;top:0;opacity:0`;
+    const iw = W * 0.86, ih = iw * 1.25; item.style.cssText = `width:${iw}px;height:${ih}px;left:${(W - iw) / 2}px;top:0;opacity:0`;
     veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, fill: 'forwards' });
     await bag.animate([{ transform: 'translateY(60px) scale(.55)', opacity: 0 }, { transform: 'translateY(-6px) scale(1.03)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: 480, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' }).finished;
     // ürün: kaynaktan poşetin ağzının üstüne kavisle gelir, sonra içine düşer
@@ -2120,7 +2142,7 @@
     item.style.opacity = '1';
     const sw = Math.min(a.width, 420), sh = sw * 1.25, s0 = sw / iw;
     const x0 = a.left + a.width / 2 - (bx + W / 2), y0 = a.top + Math.min(a.height, innerHeight) / 2 - (by + ih / 2);
-    const yTop = -ih * 1.02, yIn = -ih * 0.16; // poşete düşünce ürünün üst kısmı ağızdan hafifçe görünür
+    const yTop = -ih * 1.02, yIn = -ih * 0.2; // poşete düşünce ürünün üst kısmı ağızdan hafifçe görünür
     const cxp = x0 * 0.35, cyp = Math.min(y0, yTop) - 120;
     const fr = Array.from({ length: 15 }, (_, i) => { const k = i / 14, x = (1 - k) ** 2 * x0 + 2 * (1 - k) * k * cxp, y = (1 - k) ** 2 * y0 + 2 * (1 - k) * k * cyp + k * k * yTop, sc = s0 + (1 - s0) * Math.min(1, k * 1.15); return { transform: `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${sc.toFixed(3)}) rotate(${(Math.sin(k * 3) * 8 * (1 - k)).toFixed(2)}deg)`, opacity: 1 }; });
     await item.animate(fr, { duration: 640, easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'forwards' }).finished;
@@ -2135,7 +2157,7 @@
     land?.(); bagEl.classList.remove('bump'); void bagEl.offsetWidth; bagEl.classList.add('bump'); try { navigator.vibrate?.(14); } catch {}
     fx.remove(); B.classList.remove('flying');
   }
-  async function addCart(id, size, btn) {
+  async function addCart(id, size, btn, srcEl) {
     const p = byId(id), s = p && p.sizes.find((x) => x.size === size);
     if (!s) return;
     const line = cart.find((c) => c.id === id && c.size === size);
@@ -2144,7 +2166,7 @@
     const bd = $('#badge'), was = [bd.textContent, bd.classList.contains('zero')];
     saveCart(); // sepet hemen kaydedilir; uçuş yalnızca görsel (sayfadan çıkılsa da ürün sepette kalır)
     if (btn) { btn.dataset.h ??= btn.innerHTML; btn.disabled = true; btn.classList.add('done'); btn.innerHTML = `<svg class="bgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span>${t('inBag')}</span>`; }
-    { const now = [bd.textContent, bd.classList.contains('zero')]; if (!RM) { bd.textContent = was[0]; bd.classList.toggle('zero', was[1]); } await bagDrop(p, MOB.matches ? (btn || $('#add')) : ($('#gmain') || btn || $('#add')), () => { bd.textContent = now[0]; bd.classList.toggle('zero', now[1]); }); addCard(p, size); } // sayı, poşet sepete varınca artar
+    { const now = [bd.textContent, bd.classList.contains('zero')]; if (!RM) { bd.textContent = was[0]; bd.classList.toggle('zero', was[1]); } await bagDrop(p, srcEl || (MOB.matches ? (btn || $('#add')) : ($('#gmain') || btn || $('#add'))), () => { bd.textContent = now[0]; bd.classList.toggle('zero', now[1]); }); addCard(p, size); } // sayı, poşet sepete varınca artar
     if (btn) setTimeout(() => { if (btn.isConnected) { btn.disabled = false; btn.classList.remove('done'); btn.innerHTML = btn.dataset.h || t('add'); } }, 1600);
   }
   const lineItems = () => cart.map((c, i) => ({ c, i, p: byId(c.id) })).filter((x) => x.p);
@@ -2652,6 +2674,8 @@
   }
   // kart bir bağlantı: kalbe basınca ürün sayfası açılmaz (yakalama aşamasında durdurulur)
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-fav]'); if (!b) return; e.preventDefault(); e.stopPropagation(); toggleFav(b.dataset.fav, b); }, true);
+  // kartlardan hızlı ekleme: ürüne girmeden beden seçimi açılır, seçince poşet animasyonu kartın görselinden başlar
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-qadd]'); if (!b) return; e.preventDefault(); e.stopPropagation(); quickBuy(byId(b.dataset.qadd), b.closest('.ca') || b); }, true);
   let AUTHF = {};
   function setMe(r) {
     if (r && r.auth) AUTHF = r.auth;
