@@ -5585,3 +5585,28 @@ html.ctlock{overflow:hidden}
 :root[data-mode=dark] .card .ca .cadd{background:rgba(21,16,12,.9);color:#efe6da}
 @media(hover:hover) and (pointer:fine){.card:hover .ca .cdots{opacity:0}}
 @media (hover:none){.card .ca .cadd{left:auto;right:9px;bottom:18px;width:38px;height:38px;padding:0;border-radius:50%;background:rgba(255,255,255,.9)}.card .ca .cadd svg{width:19px;height:19px}}
+/* v158 · Bize ulaşın: siteyi keşfetme düğmesi (QR ile gelen ziyaretçi için) */
+.ctsite{display:grid;grid-template-columns:44px minmax(0,1fr) 22px;align-items:center;gap:14px;margin-top:clamp(14px,2.2vh,22px);padding:12px 16px;border-radius:14px;background:var(--ink);color:var(--bg);text-decoration:none;box-shadow:0 14px 28px -18px rgba(30,18,8,.6);transition:transform .25s,box-shadow .25s}
+.ctsite:hover{transform:translateY(-2px);box-shadow:0 18px 32px -16px rgba(30,18,8,.6)}
+.ctsm{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.08);position:relative}
+.ctsm::after{content:"";position:absolute;inset:9px;background:#d9bb8c;-webkit-mask:url(/assets/vp-mark-dark.webp) center/contain no-repeat;mask:url(/assets/vp-mark-dark.webp) center/contain no-repeat}
+.ctst{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ctst b{font:500 15px/1.2 var(--serif,inherit);letter-spacing:.01em}
+.ctst small{font-size:12px;opacity:.7}
+.ctsite .cta svg{width:20px;height:20px}
+:root[data-mode=dark] .ctsite{background:#efe6da;color:#16110e}
+:root[data-mode=dark] .ctsm{background:rgba(0,0,0,.06)}
+:root[data-mode=dark] .ctsm::after{background:#8a6534}
+@media(max-width:900px){
+  .ct .ctsite{flex:none;margin-top:8px;min-height:54px;padding:7px 14px;border-radius:12px;grid-template-columns:38px minmax(0,1fr) 18px;gap:12px}
+  .ct .ctsm{width:38px;height:38px}.ct .ctsm::after{inset:8px}
+  .ct .ctsite .cta{display:block!important}
+  .ct .ctst b{font-size:14.5px}.ct .ctst small{font-size:11px}
+  .ct .ctstage{width:min(380px,86vw,calc((100svh - var(--mh,56px) - 430px) * 1.545))!important}
+  .ct .ctl{grid-auto-rows:minmax(0,1fr)!important}
+}
+@media(max-width:900px) and (min-height:760px){
+  .ct .ctstage{width:min(310px,80vw)!important}
+  .ct .ctr{padding:11px 12px!important}
+  .ct .ctr .cti{width:36px!important;height:36px!important}
+}

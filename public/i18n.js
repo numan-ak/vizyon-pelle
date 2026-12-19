@@ -862,6 +862,8 @@ window.VP_FAQ = {"tr": [{"k": "made", "shop": false, "q": "Parçalarınız nered
 })();
 (() => { const U = window.VP_UI; const add = (k, tr, en, hr, ro) => { U[k] = { tr, en, hr, ro }; };
   add('hubTitle', 'Bir mesaj kadar yakınız', 'One message away', 'Udaljeni smo samo jednu poruku', 'La un mesaj distanță');
+  add('hubSite', 'Web sitemizi keşfedin', 'Explore our website', 'Istražite našu web stranicu', 'Descoperiți site-ul nostru');
+  add('hubSiteSub', 'Koleksiyon, salonlar ve yeni parçalar', 'Collection, salons and new pieces', 'Kolekcija, saloni i novi komadi', 'Colecția, saloanele și piesele noi');
   add('hubLead', 'Bir parçayı sormak, ölçü randevusu almak ya da atölyeye uğramak için size en yakın kanalı seçin.', 'Ask about a piece, book a fitting or plan a visit to the atelier — choose the channel closest to you.', 'Pitajte o komadu, dogovorite uzimanje mjera ili posjet ateljeu — odaberite kanal koji vam najviše odgovara.', 'Întrebați despre o piesă, programați o probă sau o vizită în atelier — alegeți canalul cel mai potrivit.');
   add('hubFlip', 'Kartı çevirin', 'Turn the card', 'Okrenite karticu', 'Întoarceți cartea de vizită');
   add('hubLoc', 'Konum', 'Location', 'Lokacija', 'Locație');

@@ -34,7 +34,9 @@
   const waAsk = (name, size) => { const st = S().store; return `https://wa.me/${esc(st.whatsapp.replace(/\D/g, ''))}?text=${encodeURIComponent(t('inquireMsg', { name: size ? `${name} (${t('size')}: ${size})` : name }))}`; };
   const price = (eur) => (NOPRICE() ? t('priceAsk') : money(conv(eur)));
   const sizeL = (s) => (s === 'ONE' ? t('oneSize') : s);
-  const href = (rest) => `/${lang}/${rest}`;
+  const CSLUG = { tr: 'bize-ulasin', en: 'contact-us', hr: 'kontakt', ro: 'contact' }, CSLUGS = Object.values(CSLUG);
+  const locRest = (l, rest) => String(rest).replace(/^contact-us(?=$|[#?/])/, CSLUG[l] || 'contact-us');
+  const href = (rest) => `/${lang}/${locRest(lang, rest)}`;
   const byId = (id) => C.products.find((p) => p.id === id);
   const bySlug = (s) => C.products.find((p) => p.slug === s);
   const stockOf = (p) => p.sizes.reduce((a, s) => a + s.stock, 0);
@@ -62,7 +64,7 @@
   }
 
   /* ---------- routing ---------- */
-  const parse = () => { const m = location.pathname.match(/^\/(tr|en|hr|ro)\/?(.*)$/); return m ? { lang: m[1], rest: m[2].replace(/\/$/, '') } : { lang: document.documentElement.lang in LG ? document.documentElement.lang : 'tr', rest: location.pathname === '/' ? '' : '\u0000' }; };
+  const parse = () => { const m = location.pathname.match(/^\/(tr|en|hr|ro)\/?(.*)$/); return m ? { lang: m[1], rest: ((r) => (CSLUGS.includes(r) ? 'contact-us' : r))(m[2].replace(/\/$/, '')) } : { lang: document.documentElement.lang in LG ? document.documentElement.lang : 'tr', rest: location.pathname === '/' ? '' : '\u0000' }; };
   /* Sayfa geçişi: View Transitions API. Eski sayfa hafif bulanıklaşarak söner, yenisi aşağıdan yükselir.
      Ürüne tıklanınca kart görseli ürün sayfasındaki büyük görsele dönüşür (paylaşılan öğe). Desteklemeyen tarayıcıda yumuşak solma. */
   let morphing = false, varSwitch = null, pSel = null;
@@ -245,7 +247,7 @@
       setTimeout(() => { annIdx = (annIdx + 1) % msgs.length; if (om && annIdx === 0) msgs[0] = occMsg(); p.textContent = msgs[annIdx]; p.classList.toggle('om', !!om && annIdx === 0); p.classList.remove('fade'); }, 500);
     }, 4500);
   }
-  const changeLang = (l) => { const r = parse(); cur = LG[l].cur; store.set('vp-cur', cur); closeMenu(); go(`/${l}/${r.rest === '\u0000' ? '' : r.rest}${location.search}`); };
+  const changeLang = (l) => { const r = parse(); cur = LG[l].cur; store.set('vp-cur', cur); closeMenu(); go(`/${l}/${r.rest === '\u0000' ? '' : locRest(l, r.rest)}${location.search}`); };
   const changeCur = (c) => { cur = c; store.set('vp-cur', cur); closeMenu(); render(); };
   /* Dil ve para birimi: header'da yan yana iki ayrı kutu. Dil kutusu yuvarlak çerçeveli; üzerine gelince kodun yanında
      bayrak belirir, açılan listede bayraklı diller. Para kutusu köşeli, dolgulu; sembol + kod. Mobilde ikisi menünün içinde. */
@@ -1158,6 +1160,7 @@
       </div>
       <div class="cttxt"><p class="caps eb">${t('contactUs')}</p><h1 id="ctH">${t('hubTitle')}</h1><p class="ctlead">${t('hubLead')}</p>
         <ul class="ctl" aria-label="${esc(t('hubChannels'))}">${rows.map(([k, n, sub, h, ext], i) => `<li style="--i:${i}"><a class="ctr ct-${k}" href="${esc(h)}"${ext ? ' target="_blank" rel="noopener"' : ''}><span class="cti">${I[k]}</span><span class="ctt"><b>${esc(n)}</b><small>${esc(sub)}</small></span><span class="cta">${I.arr}</span></a></li>`).join('')}</ul>
+        <a class="ctsite" href="${href('')}"><span class="ctsm" aria-hidden="true"></span><span class="ctst"><b>${t('hubSite')}</b><small>${t('hubSiteSub')}</small></span><span class="cta">${I.arr}</span></a>
         <div class="cthrs">${hoursHtml(st)}</div></div>
     </div></section>`;
     // kartvizit: imleçle eğilir, varak ışığı imleci izler; dokununca/tıklayınca döner
@@ -1174,7 +1177,7 @@
       const v = ['BEGIN:VCARD', 'VERSION:3.0', 'N:;Vizyon Pelle;;;', 'FN:Vizyon Pelle', 'ORG:Vizyon Pelle', tel && `TEL;TYPE=CELL,VOICE:${tel}`, st.email && `EMAIL;TYPE=INTERNET:${st.email}`, st.address && `ADR;TYPE=WORK:;;${e(st.address)};;;;`, `URL:${location.origin}/${lang}/`, ...Object.keys(SOC).filter((k) => st[k]).map((k) => `X-SOCIALPROFILE;TYPE=${k}:${SOC[k](st[k])}`), 'END:VCARD'].filter(Boolean).join('\r\n');
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([v], { type: 'text/vcard' })); a.download = 'Vizyon-Pelle.vcf'; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
     };
-    $('#hubShare').onclick = async () => { const url = `${location.origin}/${lang}/contact-us`; try { if (navigator.share) await navigator.share({ title: 'Vizyon Pelle', url }); else { await navigator.clipboard.writeText(url); toast(t('hubCopied')); } } catch {} };
+    $('#hubShare').onclick = async () => { const url = `${location.origin}${href('contact-us')}`; try { if (navigator.share) await navigator.share({ title: 'Vizyon Pelle', url }); else { await navigator.clipboard.writeText(url); toast(t('hubCopied')); } } catch {} };
     // şu an açık mı: İstanbul saatine göre, haftaiçi / haftasonu saatleri
     const live = () => { const el = $('#vLive'); if (!el) return; const h = st.hours || {}, parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map((x) => [x.type, x.value])); const we = ['Sat', 'Sun'].includes(parts.weekday), span = (we ? h.we : h.wk) || ''; const m = span.match(/(\d{1,2}):(\d{2})\D+(\d{1,2}):(\d{2})/); const now = +parts.hour * 60 + +parts.minute;
       let open = false, txt = t('vClosed'); if (m) { const a = +m[1] * 60 + +m[2], b = +m[3] * 60 + +m[4]; open = now >= a && now < b; txt = open ? `${t('vOpen')} · ${t('vCloses', { t: `${m[3]}:${m[4]}` })}` : `${t('vClosed')}${now < a ? ' · ' + t('vOpens', { t: `${m[1]}:${m[2]}` }) : ''}`; }
