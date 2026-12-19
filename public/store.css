@@ -5510,3 +5510,6 @@ html.ctlock{overflow:hidden}
 .lxl .grid{background:var(--stone)!important;padding-top:clamp(22px,2.6vw,40px)!important}
 .lxl .card .ca{box-shadow:0 0 0 1px rgba(22,17,14,.07),0 18px 34px -22px rgba(60,40,20,.38)!important;border-radius:2px;overflow:hidden}
 :root[data-mode=dark] .lxl .card .ca{box-shadow:0 0 0 1px rgba(217,187,140,.14),0 18px 34px -20px rgba(0,0,0,.7)!important}
+/* v152 · Seçili parçalar: uzun ürün adı 2 satıra inince renk seçenekleri şeridin altında kesiliyordu → ad en çok 2 satır ve tüm kartlar 2 satırlık yer ayırır; görsel bu pay kadar küçülür */
+@media(min-width:861px){.fp .fprail>.card,.fp .fprail>.card:first-child{width:calc((var(--rh,420px) - 120px) * .8)!important}}
+.fp .fprail>.card>b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:2.7em}
