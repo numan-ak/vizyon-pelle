@@ -2124,37 +2124,55 @@
     const wasHidden = B.classList.contains('hdr-hide'); B.classList.remove('hdr-hide'); B.classList.add('flying');
     if (wasHidden) await new Promise((r) => setTimeout(r, 240));
     if (RM || !bagEl || !bagEl.offsetParent) { land?.(); B.classList.remove('flying'); return; }
+    // ürünün kaynaktaki görünen fotoğrafı (kart / galeri): ürün tam bu fotoğrafın yerinden ayrılır
+    const vis = (el) => { const r = el.getBoundingClientRect(); return r.width > 30 && r.bottom > 40 && r.top < innerHeight - 40 && r.right > 0 && r.left < innerWidth; };
+    const pickImg = (el) => { if (!el?.isConnected) return null; if (el.tagName === 'IMG') return el; const r = el.getBoundingClientRect(); let best = null, bv = 0; el.querySelectorAll('img').forEach((im) => { if (+getComputedStyle(im).opacity < 0.5) return; const q = im.getBoundingClientRect(), v = Math.max(0, Math.min(q.right, r.right, innerWidth) - Math.max(q.left, r.left, 0)) * Math.max(0, Math.min(q.bottom, r.bottom, innerHeight) - Math.max(q.top, r.top, 0)); if (v > bv) { bv = v; best = im; } }); return best; };
+    const sImg = src && vis(src) ? pickImg(src) : null;
     const keyed = await keyWhite(p);
     const fx = document.createElement('div'); fx.className = 'vbfx'; fx.setAttribute('aria-hidden', 'true');
     const rope = (c) => `<svg class="vbrope ${c}" viewBox="0 0 100 40" preserveAspectRatio="none"><path d="M30 40 C30 4 46 1 50 1 C54 1 70 4 70 40" /></svg>`;
-    fx.innerHTML = `<i class="vbveil"></i><div class="vbag"><div class="vbg vbgb"><div class="vbr"><i class="vbf vbinback"></i><i class="vbf vbinleft"></i><i class="vbf vbinright"></i>${rope('rb')}</div></div><div class="vbitem${keyed ? ' keyed' : ''}">${keyed ? `<img src="${keyed}" alt="">` : art(p)}</div><div class="vbg vbgf"><div class="vbr"><i class="vbf vbside"></i><div class="vbf vbfront"><i class="vbhole" style="left:30%"></i><i class="vbhole" style="left:70%"></i></div>${rope('rf')}</div></div><i class="vbshadow"></i></div>`;
+    const imgSrc = keyed || sImg?.currentSrc || sImg?.src || '';
+    fx.innerHTML = `<i class="vbveil"></i><div class="vbag"><div class="vbg vbgb"><div class="vbr"><i class="vbf vbinback"></i><i class="vbf vbinleft"></i><i class="vbf vbinright"></i>${rope('rb')}</div></div><div class="vbitem${keyed ? ' keyed' : ''}">${imgSrc ? `<img src="${esc(imgSrc)}" alt="">` : art(p)}</div><div class="vbg vbgf"><div class="vbr"><i class="vbf vbside"></i><div class="vbf vbfront"><i class="vbhole" style="left:30%"></i><i class="vbhole" style="left:70%"></i></div>${rope('rf')}</div></div><i class="vbshadow"></i></div>`;
     B.append(fx);
-    const bag = $('.vbag', fx), item = $('.vbitem', fx), veil = $('.vbveil', fx);
-    const W = Math.min(230, innerWidth * 0.46), H = W * 1.2, D = W * 0.38;
+    const bag = $('.vbag', fx), item = $('.vbitem', fx), veil = $('.vbveil', fx), ii = $('img', item);
+    const mob = innerWidth < 700;
+    const W = Math.min(mob ? 150 : 190, innerWidth * 0.4), H = W * 1.2, D = W * 0.38;
     bag.style.width = `${W}px`; bag.style.height = `${H}px`; bag.style.setProperty('--W', `${W}px`); bag.style.setProperty('--H', `${H}px`); bag.style.setProperty('--D', `${D}px`);
-    const bx = innerWidth / 2 - W / 2, by = Math.max(innerHeight * 0.5 - H * 0.42, 90);
+    // poşet ekranın alt kısmında, ortada durur
+    const bx = innerWidth / 2 - W / 2, by = innerHeight - H - (mob ? 34 : 46);
     bag.style.left = `${bx}px`; bag.style.top = `${by}px`;
-    const iw = W * 0.86, ih = iw * 1.25; item.style.cssText = `width:${iw}px;height:${ih}px;left:${(W - iw) / 2}px;top:0;opacity:0`;
-    veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, fill: 'forwards' });
-    await bag.animate([{ transform: 'translateY(60px) scale(.55)', opacity: 0 }, { transform: 'translateY(-6px) scale(1.03)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: 480, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' }).finished;
-    // ürün: kaynaktan poşetin ağzının üstüne kavisle gelir, sonra içine düşer
-    const a = (src && src.isConnected ? src : null)?.getBoundingClientRect() || { left: innerWidth / 2 - 60, top: innerHeight - 220, width: 120, height: 150 };
-    item.style.opacity = '1';
-    const sw = Math.min(a.width, 420), sh = sw * 1.25, s0 = sw / iw;
-    const x0 = a.left + a.width / 2 - (bx + W / 2), y0 = a.top + Math.min(a.height, innerHeight) / 2 - (by + ih / 2);
-    const yTop = -ih * 1.02, yIn = -ih * 0.2; // poşete düşünce ürünün üst kısmı ağızdan hafifçe görünür
-    const cxp = x0 * 0.35, cyp = Math.min(y0, yTop) - 120;
-    const fr = Array.from({ length: 15 }, (_, i) => { const k = i / 14, x = (1 - k) ** 2 * x0 + 2 * (1 - k) * k * cxp, y = (1 - k) ** 2 * y0 + 2 * (1 - k) * k * cyp + k * k * yTop, sc = s0 + (1 - s0) * Math.min(1, k * 1.15); return { transform: `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${sc.toFixed(3)}) rotate(${(Math.sin(k * 3) * 8 * (1 - k)).toFixed(2)}deg)`, opacity: 1 }; });
-    await item.animate(fr, { duration: 640, easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'forwards' }).finished;
-    await item.animate([{ transform: `translateY(${yTop}px)` }, { transform: `translateY(${yIn + 8}px)`, offset: 0.78 }, { transform: `translateY(${yIn}px)` }], { duration: 380, easing: 'cubic-bezier(.55,0,.4,1)', fill: 'forwards' }).finished;
-    await bag.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-3.5deg)' }, { transform: 'rotate(2.2deg)' }, { transform: 'rotate(-1deg)' }, { transform: 'rotate(0)' }], { duration: 520, easing: 'ease-out', fill: 'forwards' }).finished;
-    // poşet küçülerek sepete uçar
+    // ürün kutusu: kaynak fotoğrafın birebir boyutu ve yerleşimi (object-fit / padding dahil)
+    const a = sImg ? sImg.getBoundingClientRect() : (src?.isConnected && vis(src) ? src.getBoundingClientRect() : { left: innerWidth / 2 - 70, top: innerHeight * 0.3, width: 140, height: 186 });
+    const sw = a.width, sh = Math.min(a.height, innerHeight * 0.9);
+    item.style.cssText = `width:${sw}px;height:${sh}px;left:0;top:0;transform-origin:0 0;opacity:0`;
+    if (ii && sImg) { const cs = getComputedStyle(sImg); Object.assign(ii.style, { objectFit: cs.objectFit, objectPosition: cs.objectPosition, padding: cs.padding, boxSizing: 'border-box' }); }
+    const iw = W * 0.84, s1 = iw / sw, ih = sh * s1;
+    const x0 = a.left - bx, y0 = a.top - by, xIn = (W - iw) / 2, yTop = -ih * 1.04, yIn = -ih * 0.22;
+    const hideSrc = sImg ? [...(sImg.closest('.ca, .gmain, .gtrack') || sImg.parentElement).querySelectorAll('img, .cutfig')] : [];
+    item.style.transform = `translate(${x0}px,${y0}px)`; item.style.opacity = '1';
+    hideSrc.forEach((el) => { el.style.transition = 'opacity .25s'; el.style.opacity = '0'; });
+    veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: 'forwards' });
+    // poşet alttan yükselir; aynı anda ürün fotoğrafın yerinden hafifçe kalkar (ayrılır)
+    const rise = { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' };
+    const up = [{ transform: `translateY(${H + 90}px)` }, { transform: 'translateY(-5px)', offset: 0.75 }, { transform: 'none' }];
+    $$('.vbg, .vbshadow', bag).forEach((el) => el.animate(up, rise));
+    await item.animate([{ transform: `translate(${x0}px,${y0}px) scale(1)`, filter: 'drop-shadow(0 0 0 rgba(40,24,10,0))' }, { transform: `translate(${x0 - sw * 0.02}px,${y0 - sh * 0.05}px) scale(1.04)`, filter: 'drop-shadow(0 14px 14px rgba(40,24,10,.2))' }], { duration: 300, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards' }).finished;
+    // kavisle poşetin ağzının üstüne, küçülerek
+    const X0 = x0 - sw * 0.02, Y0 = y0 - sh * 0.05, cxp = X0 * 0.4 + xIn * 0.6, cyp = Math.min(Y0, yTop) - (mob ? 60 : 110);
+    const fr = Array.from({ length: 19 }, (_, i) => { const k = i / 18, x = (1 - k) ** 2 * X0 + 2 * (1 - k) * k * cxp + k * k * xIn, y = (1 - k) ** 2 * Y0 + 2 * (1 - k) * k * cyp + k * k * yTop, sc = 1.04 + (s1 - 1.04) * (1 - (1 - k) ** 1.6); return { transform: `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${sc.toFixed(4)}) rotate(${(Math.sin(k * Math.PI) * -6).toFixed(2)}deg)`, filter: 'drop-shadow(0 14px 14px rgba(40,24,10,.2))' }; });
+    await item.animate(fr, { duration: 720, easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'forwards' }).finished;
+    await item.animate([{ transform: `translate(${xIn}px,${yTop}px) scale(${s1})` }, { transform: `translate(${xIn}px,${yIn + 7}px) scale(${s1})`, offset: 0.78 }, { transform: `translate(${xIn}px,${yIn}px) scale(${s1})` }], { duration: 380, easing: 'cubic-bezier(.55,0,.4,1)', fill: 'forwards' }).finished;
+    await bag.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-3.5deg)' }, { transform: 'rotate(2.2deg)' }, { transform: 'rotate(-1deg)' }, { transform: 'rotate(0)' }], { duration: 480, easing: 'ease-out', fill: 'forwards' }).finished;
+    // poşet küçülerek tam sepet simgesine girer (dönüş merkezi poşetin ortası)
     const ico = $('.bico', bagEl) || bagEl, b = ico.getBoundingClientRect();
-    const ex = b.left + b.width / 2 - (bx + W / 2), ey = b.top + b.height / 2 - (by + H / 2), cx2 = ex * 0.45, cy2 = Math.min(0, ey) - 80;
-    const fl = Array.from({ length: 15 }, (_, i) => { const k = i / 14, x = 2 * (1 - k) * k * cx2 + k * k * ex, y = 2 * (1 - k) * k * cy2 + k * k * ey, sc = 1 - k * 0.9; return { transform: `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${sc.toFixed(3)}) rotate(${(k * 8).toFixed(1)}deg)`, opacity: k > 0.92 ? 0 : 1 }; });
-    veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 520, delay: 120, fill: 'forwards' });
-    await bag.animate(fl, { duration: 720, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' }).finished;
+    bag.style.transformOrigin = '50% 50%';
+    const ex = b.left + b.width / 2 - (bx + W / 2), ey = b.top + b.height / 2 - (by + H / 2), sEnd = Math.max(0.06, (b.width * 0.9) / W);
+    const cx2 = ex * 0.15, cy2 = ey * 0.75;
+    const fl = Array.from({ length: 19 }, (_, i) => { const k = i / 18, x = 2 * (1 - k) * k * cx2 + k * k * ex, y = 2 * (1 - k) * k * cy2 + k * k * ey, sc = 1 + (sEnd - 1) * (1 - (1 - k) ** 2); return { transform: `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${sc.toFixed(4)}) rotate(${(Math.sin(k * Math.PI) * 7).toFixed(1)}deg)`, opacity: k > 0.94 ? 0 : 1 }; });
+    veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, delay: 150, fill: 'forwards' });
+    await bag.animate(fl, { duration: 820, easing: 'cubic-bezier(.55,0,.35,1)', fill: 'forwards' }).finished;
     land?.(); bagEl.classList.remove('bump'); void bagEl.offsetWidth; bagEl.classList.add('bump'); try { navigator.vibrate?.(14); } catch {}
+    hideSrc.forEach((el) => { el.style.opacity = ''; setTimeout(() => { el.style.transition = ''; }, 300); });
     fx.remove(); B.classList.remove('flying');
   }
   async function addCart(id, size, btn, srcEl) {
@@ -2166,7 +2184,7 @@
     const bd = $('#badge'), was = [bd.textContent, bd.classList.contains('zero')];
     saveCart(); // sepet hemen kaydedilir; uçuş yalnızca görsel (sayfadan çıkılsa da ürün sepette kalır)
     if (btn) { btn.dataset.h ??= btn.innerHTML; btn.disabled = true; btn.classList.add('done'); btn.innerHTML = `<svg class="bgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span>${t('inBag')}</span>`; }
-    { const now = [bd.textContent, bd.classList.contains('zero')]; if (!RM) { bd.textContent = was[0]; bd.classList.toggle('zero', was[1]); } await bagDrop(p, srcEl || (MOB.matches ? (btn || $('#add')) : ($('#gmain') || btn || $('#add'))), () => { bd.textContent = now[0]; bd.classList.toggle('zero', now[1]); }); addCard(p, size); } // sayı, poşet sepete varınca artar
+    { const now = [bd.textContent, bd.classList.contains('zero')]; if (!RM) { bd.textContent = was[0]; bd.classList.toggle('zero', was[1]); } const g = $('#gmain'), gr = g?.getBoundingClientRect(); await bagDrop(p, srcEl || (g && gr.bottom > 90 && gr.top < innerHeight - 140 ? g : (btn || $('#add'))), () => { bd.textContent = now[0]; bd.classList.toggle('zero', now[1]); }); addCard(p, size); } // sayı, poşet sepete varınca artar
     if (btn) setTimeout(() => { if (btn.isConnected) { btn.disabled = false; btn.classList.remove('done'); btn.innerHTML = btn.dataset.h || t('add'); } }, 1600);
   }
   const lineItems = () => cart.map((c, i) => ({ c, i, p: byId(c.id) })).filter((x) => x.p);
