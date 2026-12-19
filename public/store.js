@@ -2097,6 +2097,44 @@
     });
     return anim.finished.then(() => { el.remove(); bagEl.classList.remove('bump'); void bagEl.offsetWidth; bagEl.classList.add('bump'); return Promise.all(hairs); });
   }
+  // Vizyon Pelle karton poşeti: ekranda poşet belirir, ürün kavis çizip poşetin içine düşer (üstü poşetten hafif görünür),
+  // poşet bir kez sallanır, sonra küçülerek sepet düğmesine uçar; varınca sayı artar. Ardından "Sepete git / Alışverişe devam" kartı.
+  async function bagDrop(p, src, land) {
+    const B = document.body, bagEl = $('#bagBtn');
+    const wasHidden = B.classList.contains('hdr-hide'); B.classList.remove('hdr-hide'); B.classList.add('flying');
+    if (wasHidden) await new Promise((r) => setTimeout(r, 240));
+    if (RM || !bagEl || !bagEl.offsetParent) { land?.(); B.classList.remove('flying'); return; }
+    const fx = document.createElement('div'); fx.className = 'vbfx'; fx.setAttribute('aria-hidden', 'true');
+    fx.innerHTML = `<i class="vbveil"></i><div class="vbag"><i class="vbback"></i><div class="vbitem">${art(p)}</div><div class="vbfront"><i class="vbshade"></i><i class="vbhole" style="left:30%"></i><i class="vbhole" style="left:70%"></i></div><svg class="vbrope" viewBox="0 0 100 40" preserveAspectRatio="none"><path class="bk" d="M33 38 C33 9 47 6 50 6 C53 6 67 9 67 38" /><path d="M30 40 C30 4 46 1 50 1 C54 1 70 4 70 40" /></svg></div>`;
+    B.append(fx);
+    const bag = $('.vbag', fx), item = $('.vbitem', fx), veil = $('.vbveil', fx);
+    const W = Math.min(250, innerWidth * 0.5), H = W * 1.2;
+    bag.style.width = `${W}px`; bag.style.height = `${H}px`;
+    const bx = innerWidth / 2 - W / 2, by = Math.max(innerHeight * 0.5 - H * 0.42, 90);
+    bag.style.left = `${bx}px`; bag.style.top = `${by}px`;
+    const iw = W * 0.74, ih = iw * 1.25; item.style.cssText = `width:${iw}px;height:${ih}px;left:${(W - iw) / 2}px;top:0;opacity:0`;
+    veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, fill: 'forwards' });
+    await bag.animate([{ transform: 'translateY(60px) scale(.55)', opacity: 0 }, { transform: 'translateY(-6px) scale(1.03)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: 480, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' }).finished;
+    // ürün: kaynaktan poşetin ağzının üstüne kavisle gelir, sonra içine düşer
+    const a = (src && src.isConnected ? src : null)?.getBoundingClientRect() || { left: innerWidth / 2 - 60, top: innerHeight - 220, width: 120, height: 150 };
+    item.style.opacity = '1';
+    const sw = Math.min(a.width, 420), sh = sw * 1.25, s0 = sw / iw;
+    const x0 = a.left + a.width / 2 - (bx + W / 2), y0 = a.top + Math.min(a.height, innerHeight) / 2 - (by + ih / 2);
+    const yTop = -ih * 1.02, yIn = -ih * 0.16; // poşete düşünce ürünün üst kısmı ağızdan hafifçe görünür
+    const cxp = x0 * 0.35, cyp = Math.min(y0, yTop) - 120;
+    const fr = Array.from({ length: 15 }, (_, i) => { const k = i / 14, x = (1 - k) ** 2 * x0 + 2 * (1 - k) * k * cxp, y = (1 - k) ** 2 * y0 + 2 * (1 - k) * k * cyp + k * k * yTop, sc = s0 + (1 - s0) * Math.min(1, k * 1.15); return { transform: `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${sc.toFixed(3)}) rotate(${(Math.sin(k * 3) * 8 * (1 - k)).toFixed(2)}deg)`, opacity: 1 }; });
+    await item.animate(fr, { duration: 640, easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'forwards' }).finished;
+    await item.animate([{ transform: `translateY(${yTop}px)` }, { transform: `translateY(${yIn + 8}px)`, offset: 0.78 }, { transform: `translateY(${yIn}px)` }], { duration: 380, easing: 'cubic-bezier(.55,0,.4,1)', fill: 'forwards' }).finished;
+    await bag.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-3.5deg)' }, { transform: 'rotate(2.2deg)' }, { transform: 'rotate(-1deg)' }, { transform: 'rotate(0)' }], { duration: 520, easing: 'ease-out', fill: 'forwards' }).finished;
+    // poşet küçülerek sepete uçar
+    const ico = $('.bico', bagEl) || bagEl, b = ico.getBoundingClientRect();
+    const ex = b.left + b.width / 2 - (bx + W / 2), ey = b.top + b.height / 2 - (by + H / 2), cx2 = ex * 0.45, cy2 = Math.min(0, ey) - 80;
+    const fl = Array.from({ length: 15 }, (_, i) => { const k = i / 14, x = 2 * (1 - k) * k * cx2 + k * k * ex, y = 2 * (1 - k) * k * cy2 + k * k * ey, sc = 1 - k * 0.9; return { transform: `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${sc.toFixed(3)}) rotate(${(k * 8).toFixed(1)}deg)`, opacity: k > 0.92 ? 0 : 1 }; });
+    veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 520, delay: 120, fill: 'forwards' });
+    await bag.animate(fl, { duration: 720, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' }).finished;
+    land?.(); bagEl.classList.remove('bump'); void bagEl.offsetWidth; bagEl.classList.add('bump'); try { navigator.vibrate?.(14); } catch {}
+    fx.remove(); B.classList.remove('flying');
+  }
   async function addCart(id, size, btn) {
     const p = byId(id), s = p && p.sizes.find((x) => x.size === size);
     if (!s) return;
@@ -2106,10 +2144,8 @@
     const bd = $('#badge'), was = [bd.textContent, bd.classList.contains('zero')];
     saveCart(); // sepet hemen kaydedilir; uçuş yalnızca görsel (sayfadan çıkılsa da ürün sepette kalır)
     if (btn) { btn.dataset.h ??= btn.innerHTML; btn.disabled = true; btn.classList.add('done'); btn.innerHTML = `<svg class="bgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span>${t('inBag')}</span>`; }
-    if (MOB.matches) { const now = [bd.textContent, bd.classList.contains('zero')]; if (!RM) { bd.textContent = was[0]; bd.classList.toggle('zero', was[1]); } await flyToBagMobile(p, btn || $('#add'), () => { bd.textContent = now[0]; bd.classList.toggle('zero', now[1]); }); addCard(p, size); } // sayı, madalyon sepete varınca artar
-    else { await flyToBag(p); toast(t('added', { x: L(p, 'name') })); }
+    { const now = [bd.textContent, bd.classList.contains('zero')]; if (!RM) { bd.textContent = was[0]; bd.classList.toggle('zero', was[1]); } await bagDrop(p, MOB.matches ? (btn || $('#add')) : ($('#gmain') || btn || $('#add')), () => { bd.textContent = now[0]; bd.classList.toggle('zero', now[1]); }); addCard(p, size); } // sayı, poşet sepete varınca artar
     if (btn) setTimeout(() => { if (btn.isConnected) { btn.disabled = false; btn.classList.remove('done'); btn.innerHTML = btn.dataset.h || t('add'); } }, 1600);
-    if (!MOB.matches) openBag();
   }
   const lineItems = () => cart.map((c, i) => ({ c, i, p: byId(c.id) })).filter((x) => x.p);
   const totalCur = () => lineItems().reduce((a, x) => a + conv(x.p.price_eur) * x.c.qty, 0);
