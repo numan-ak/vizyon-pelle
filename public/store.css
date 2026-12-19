@@ -5533,3 +5533,8 @@ html.ctlock{overflow:hidden}
 .vbrope path.bk{stroke:#3a2f27;opacity:.55}
 .vbhole{position:absolute;top:3.2%;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:#2a221c;box-shadow:0 0 0 2px rgba(201,164,100,.55)}
 .vbitem>*{border-radius:3px;overflow:hidden;background:#fff;box-shadow:0 14px 26px -12px rgba(40,24,10,.45)}
+/* v154 · ürünler: ad 1-3 satır olabildiği için fiyat + renk seçenekleri kartın dibine sabit — aynı satırdaki kartlarda hep aynı hizada */
+.lxl .grid>.card{display:flex;flex-direction:column}
+.lxl .grid>.card>.ca{flex:none}
+.lxl .grid>.card>b{min-height:2.8em}
+.lxl .grid>.card>.cvar{margin-top:auto}
