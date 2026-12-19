@@ -353,7 +353,7 @@ function socialUser(kind, { sub, email, verified, name, lang }) {
   email = String(email || '').toLowerCase().trim();
   if (email && verified && EMAIL_OK.test(email)) { u = db.prepare('SELECT id FROM users WHERE email = ?').get(email); if (u) { db.prepare(`UPDATE users SET ${col} = ? WHERE id = ?`).run(sub, u.id); return u.id; } }
   const id = newUserRow({ email: email && EMAIL_OK.test(email) ? email : `${kind}:${sub}`, name: String(name || '').slice(0, 80) || (email ? email.split('@')[0] : 'Vizyon Pelle'), lang, [kind]: sub });
-  if (email && EMAIL_OK.test(email)) mail(email, mt('welcomeSubject', lang), mt('welcomeBody', lang, { name: esc(name || ''), link: esc(`${SITE_URL}/${lang}/favorites`) }), lang);
+  if (email && EMAIL_OK.test(email)) mail(email, mt('welcomeSubject', lang), mt('welcomeBody', lang, { name: name ? `, ${esc(String(name).split(' ')[0])}` : '', link: esc(`${SITE_URL}/${lang}/favorites`), shop: esc(`${SITE_URL}/${lang}/collection`) }), lang);
   return id;
 }
 async function sendSms(to, text) {
@@ -860,7 +860,7 @@ async function api(req, res, url) {
     if (db.prepare('SELECT id FROM users WHERE email = ?').get(email)) return fail(res, 409, 'email_taken');
     const salt = crypto.randomBytes(16).toString('hex'), lang = LANGS.includes(b.lang) ? b.lang : 'tr';
     const id = db.prepare('INSERT INTO users (email, name, salt, hash, lang, favs, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(email, name, salt, hashPw(b.password, salt), lang, JSON.stringify(cleanFavs(b.favs)), now()).lastInsertRowid;
-    mail(email, mt('welcomeSubject', lang), mt('welcomeBody', lang, { name: esc(name), link: esc(`${SITE_URL}/${lang}/favorites`) }), lang);
+    mail(email, mt('welcomeSubject', lang), mt('welcomeBody', lang, { name: name ? `, ${esc(String(name).split(' ')[0])}` : '', link: esc(`${SITE_URL}/${lang}/favorites`), shop: esc(`${SITE_URL}/${lang}/collection`) }), lang);
     return json(res, 201, meOut(db.prepare('SELECT * FROM users WHERE id = ?').get(id)), { 'Set-Cookie': userSession(id) });
   }
   if (p === '/api/account/login' && m === 'POST') {
@@ -1335,7 +1335,7 @@ async function api(req, res, url) {
   if (p === '/api/admin/mail-test' && m === 'POST') {
     const to = settings().store.email; if (!EMAIL_OK.test(to || '')) return fail(res, 400, 'Önce Ayarlar\'a geçerli bir mağaza e-postası girin.');
     if (!mailLive) return fail(res, 400, 'E-posta servisi bağlı değil (MAIL_PROVIDER ve MAIL_API_KEY).');
-    const r = await deliver(to, 'Vizyon Pelle test e-postası', layout(`<p style="margin:0 0 6px;font-family:Georgia,'Times New Roman',serif;font-size:26px;line-height:1.3;color:#1d1611">Merhaba,</p><p style="margin:0 0 16px">Bu, Vizyon Pelle e-posta tasarımının deneme gönderimidir. Müşterilerimize giden hoş geldin, sipariş, stok ve cayma e-postaları bu görünümle ulaşacak.</p><p style="margin:0">Her biri İstanbul atölyemizde ölçüye göre hazırlanan parçalarımız için bize WhatsApp'tan dilediğiniz an ulaşabilirsiniz.</p>`, { site: SITE_URL, lang: 'tr', store: settings().store || {} }));
+    const r = await deliver(to, `${mt('welcomeSubject', 'tr')} · test`, layout(mt('welcomeBody', 'tr', { name: '', link: esc(`${SITE_URL}/tr/favorites`), shop: esc(`${SITE_URL}/tr/collection`) }), { site: SITE_URL, footer: mt('footer', 'tr'), lang: 'tr', store: settings().store || {} }));
     return r === 'gönderildi' ? json(res, 200, { ok: true, to }) : fail(res, 400, `Gönderilemedi (${r}). Anahtarı ve gönderen adresinin serviste doğrulandığını kontrol edin.`);
   }
   if (p === '/api/admin/analytics' && m === 'PUT') {
