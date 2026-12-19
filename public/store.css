@@ -5506,3 +5506,7 @@ html.ctlock{overflow:hidden}
 .lxl .grid{gap:clamp(34px,3.4vw,56px) clamp(14px,1.6vw,26px)!important;padding:clamp(8px,1vw,16px) max(3vw,16px) clamp(40px,5vw,72px)!important}
 .lxl .grid>*{box-shadow:none!important}
 @media(max-width:600px){.lxl .grid{gap:28px 10px!important;padding:4px 12px 40px!important}}
+/* v151 · ürünler: beyaz fonlu fotoğraflar açık zeminde birleşiyordu → taş renkli zemin, her fotoğraf ince çerçeve + yumuşak gölgeyle ayrı bir kart */
+.lxl .grid{background:var(--stone)!important;padding-top:clamp(22px,2.6vw,40px)!important}
+.lxl .card .ca{box-shadow:0 0 0 1px rgba(22,17,14,.07),0 18px 34px -22px rgba(60,40,20,.38)!important;border-radius:2px;overflow:hidden}
+:root[data-mode=dark] .lxl .card .ca{box-shadow:0 0 0 1px rgba(217,187,140,.14),0 18px 34px -20px rgba(0,0,0,.7)!important}
