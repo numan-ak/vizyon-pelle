@@ -5519,3 +5519,7 @@ html{background:var(--bg)}
   .masthead header.top{background-color:var(--bg)}
   body.menu-open .masthead header.top{background-color:var(--bg)}
 }
+/* v148 · açık modda mobil başlık %90 saydam + bulanıklıktı; Safari 26 saydam başlığın rengini durum çubuğuna almıyor → tam opak */
+@media(max-width:860px){
+  .masthead,.masthead:not(.over),.masthead.over{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
