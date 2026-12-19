@@ -75,7 +75,11 @@
     const vt = document.startViewTransition(() => { if (morphEl) morphEl.style.viewTransitionName = ''; update(); });
     vt.finished.finally(() => { morphing = false; document.documentElement.classList.remove('vt-var'); const g = $('#gmain'); if (g) g.style.viewTransitionName = ''; });
   }
-  function go(url, replace, morphEl) { transition(() => { history[replace ? 'replaceState' : 'pushState']({}, '', url); render(); }, morphEl); }
+  // iPhone/iPad: site içi geçişler tam sayfa yüklemesi — Safari 26.2 yeniden yüklenmeden yapılan geçişten (ve önbellekten geri dönüşten) sonra
+  // durum çubuğunu başlık renginden çıkarıp sayfayı arkasında gösteriyor (WebKit 305546). Tam yükleme her sayfada rengi yeniden aldırır.
+  const IOSNAV = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (IOSNAV) addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
+  function go(url, replace, morphEl) { if (IOSNAV && !replace) { location.assign(url); return; } transition(() => { history[replace ? 'replaceState' : 'pushState']({}, '', url); render(); }, morphEl); }
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a[href]');
     if (!a || a.target || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
