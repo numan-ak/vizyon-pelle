@@ -66,20 +66,13 @@
   /* Sayfa geçişi: View Transitions API. Eski sayfa hafif bulanıklaşarak söner, yenisi aşağıdan yükselir.
      Ürüne tıklanınca kart görseli ürün sayfasındaki büyük görsele dönüşür (paylaşılan öğe). Desteklemeyen tarayıcıda yumuşak solma. */
   let morphing = false, varSwitch = null, pSel = null;
-  // Telefonlarda View Transition kapalı: iOS Safari 26.2'de sayfa içi geçişten sonra durum çubuğu başlık rengini kaybediyor (WebKit 305546)
-  const NOVT = matchMedia('(max-width:860px) and (pointer:coarse)');
-  const VTOK = () => !!document.startViewTransition && !NOVT.matches;
   function transition(update, morphEl) {
-    if (RM || !VTOK() || firstRender) { update(); document.documentElement.classList.remove('vt-var'); return; }
+    if (RM || !document.startViewTransition || firstRender) { update(); document.documentElement.classList.remove('vt-var'); return; }
     if (morphEl) { morphEl.style.viewTransitionName = 'vp-media'; morphing = true; }
     const vt = document.startViewTransition(() => { if (morphEl) morphEl.style.viewTransitionName = ''; update(); });
     vt.finished.finally(() => { morphing = false; document.documentElement.classList.remove('vt-var'); const g = $('#gmain'); if (g) g.style.viewTransitionName = ''; });
   }
-  // iPhone/iPad: site içi geçişler tam sayfa yüklemesi — Safari 26.2 yeniden yüklenmeden yapılan geçişten (ve önbellekten geri dönüşten) sonra
-  // durum çubuğunu başlık renginden çıkarıp sayfayı arkasında gösteriyor (WebKit 305546). Tam yükleme her sayfada rengi yeniden aldırır.
-  const IOSNAV = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (IOSNAV) addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
-  function go(url, replace, morphEl) { if (IOSNAV && !replace) { location.assign(url); return; } transition(() => { history[replace ? 'replaceState' : 'pushState']({}, '', url); render(); }, morphEl); }
+  function go(url, replace, morphEl) { transition(() => { history[replace ? 'replaceState' : 'pushState']({}, '', url); render(); }, morphEl); }
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a[href]');
     if (!a || a.target || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
@@ -121,7 +114,7 @@
     else cleanup = notFound();
     if (varSwitch) { window.scrollTo({ top: varSwitch.y, behavior: 'instant' }); varSwitch = null; }
     else if (!firstRender) { window.scrollTo({ top: 0, behavior: 'instant' }); V.focus({ preventScroll: true }); }
-    if (!firstRender && !RM && !VTOK()) V.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 650, easing: 'cubic-bezier(.2,.7,.2,1)' });
+    if (!firstRender && !RM && !document.startViewTransition) V.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 650, easing: 'cubic-bezier(.2,.7,.2,1)' });
     updateMast();
     reveal();
     track();
@@ -154,9 +147,6 @@
   let heroDark = false;
   const setMh = () => document.documentElement.style.setProperty('--mh', mast.offsetHeight + 'px');
   new ResizeObserver(setMh).observe(mast);
-  // iPhone (Safari 26) durum çubuğu şeridi: başlık rengiyle dolu, altında sayfa ilerlemesini gösteren ince altın çizgi
-  { let r = 0; const sp = () => { r = 0; const h = document.documentElement.scrollHeight - innerHeight; mast.style.setProperty('--sp', h > 0 ? Math.min(1, scrollY / h).toFixed(4) : '0'); };
-    addEventListener('scroll', () => { if (!r) r = requestAnimationFrame(sp); }, { passive: true }); addEventListener('resize', sp); sp(); }
   const MOB = matchMedia('(max-width:600px)');
   // arama düğmesi HTML'de sepetin solunda; mobilde ses ve mod gizli olduğu için arama + sepet bitişik kalır (JS taşıması yok)
   let lastY = 0;
@@ -323,7 +313,7 @@
   function toggleMode(src) {
     const root = document.documentElement, m = root.dataset.mode === 'dark' ? 'light' : 'dark';
    
-    if (RM || !VTOK() || root.classList.contains('vt-mode')) return setMode(m, true);
+    if (RM || !document.startViewTransition || root.classList.contains('vt-mode')) return setMode(m, true);
     const r = (src && src.offsetParent ? src : $('#mode')).getBoundingClientRect(), mx = r.left + r.width / 2, my = r.top + r.height / 2; // geçiş, basılan düğmeden yayılır
     const R = Math.hypot(Math.max(mx, innerWidth - mx), Math.max(my, innerHeight - my)) + 80, DUR = 1250, FEATHER = 70;
     root.style.setProperty('--mx', `${mx}px`); root.style.setProperty('--my', `${my}px`); root.style.setProperty('--vr', '0px');
@@ -365,7 +355,7 @@
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', (e) => {
     if (!document.documentElement.hasAttribute('data-mode-auto')) return;
     const m = e.matches ? 'dark' : 'light';
-    if (RM || !VTOK()) setMode(m, false); else document.startViewTransition(() => setMode(m, false));
+    if (RM || !document.startViewTransition) setMode(m, false); else document.startViewTransition(() => setMode(m, false));
   });
   // menü: header'daki düğme açar ve kapatır; iki çizgi çarpıya, "Menü" yazısı "Kapat"a döner (header menünün üstünde kalır)
   function openMenu() { lastFocus = document.activeElement; $('#menuPanel').hidden = false; document.body.classList.add('menu-open'); underlay(true); $('#burger').setAttribute('aria-expanded', 'true'); $('#burger').setAttribute('aria-label', t('close')); updateMast(); locClose(); }
