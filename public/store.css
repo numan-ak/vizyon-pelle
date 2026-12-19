@@ -5502,3 +5502,7 @@ html.ctlock{overflow:hidden}
 .ctcard.on .ctback{visibility:visible;transition-delay:0s}
 .ctcard.on .ctfront{visibility:hidden;transition:visibility 0s .38s}
 .ctcard .ctfront{transition:visibility 0s 0s}
+/* v150 · ürünler sayfası: kartlar bitişik değil — aralarında nefes payı, kenarlardan boşluk, ince çizgiler kalktı */
+.lxl .grid{gap:clamp(34px,3.4vw,56px) clamp(14px,1.6vw,26px)!important;padding:clamp(8px,1vw,16px) max(3vw,16px) clamp(40px,5vw,72px)!important}
+.lxl .grid>*{box-shadow:none!important}
+@media(max-width:600px){.lxl .grid{gap:28px 10px!important;padding:4px 12px 40px!important}}

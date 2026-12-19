@@ -885,7 +885,7 @@
       // web: askı (avize + halka + parçalar) yüksekliğin %10'u kadar yukarıda; boyut değişmez
       const lift = mob ? 0 : H * 0.25; if (lift) ringAt(y - lift, iw);
       lastIw = iw; floorY = 0; floorFront = 0;
-      const chTop = top0 - lift; // avizenin tepesi
+      const chTop = top0 - lift + (mob ? 0 : H * 0.05); // avizenin tepesi (web: ip uzun, avize %5 aşağıda)
       root.style.setProperty('--chgap', `${(hy - chw * 1.08 - chTop).toFixed(1)}px`);
       const hTop = hd ? hd.getBoundingClientRect().top - root.getBoundingClientRect().top : 0;
       root.style.setProperty('--chain', `${Math.max(6, lift ? chTop - hTop : chTop - nTop - 12).toFixed(1)}px`);
