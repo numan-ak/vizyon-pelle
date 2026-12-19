@@ -5513,3 +5513,9 @@ html{background:var(--bg)}
   .masthead.over{background-color:var(--bg);border-color:var(--line)}
   .masthead.over.inv{color:var(--ink)}
 }
+/* v147 · iOS Safari 26 durum çubuğu: üst kenarda örneklenen öğenin kendi zemin rengi olsun, geçiş adı yok */
+@media(max-width:860px){
+  .masthead{view-transition-name:none}
+  .masthead header.top{background-color:var(--bg)}
+  body.menu-open .masthead header.top{background-color:var(--bg)}
+}
