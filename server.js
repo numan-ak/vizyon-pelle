@@ -1406,7 +1406,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/admin' || p.startsWith('/admin/')) return sendText(req, res, 200, versionAssets(fs.readFileSync(path.join(PUB, 'admin.html'), 'utf8')), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex' });
     const lm = p.match(/^\/(tr|en|hr|ro)(?:\/(.*))?$/);
     if (lm) {
-      if (/^visit\/?$/.test(lm[2] || '')) return send(res, 301, '', { Location: `/${lm[1]}/contact-us${url.search}`, 'Cache-Control': 'public, max-age=86400' }); // eski adres (QR kodu) yeni adrese
+      if (/^visit\/?$/.test(lm[2] || '')) return send(res, 302, '', { Location: `/${pickLang(req)}/contact-us${url.search}`, 'Cache-Control': 'no-store', Vary: 'Accept-Language' }); // QR kodu: ziyaretçinin tarayıcı diline göre iletişim sayfası
       const om = /^p\/([a-z0-9-]+)\/?$/.exec(lm[2] || '');
       if (om && (req.method === 'GET' || req.method === 'HEAD') && !db.prepare('SELECT 1 FROM products WHERE slug = ? AND active = 1').get(om[1])) {
         const nx = db.prepare('SELECT p.slug FROM slug_history h JOIN products p ON p.id = h.product_id WHERE h.slug = ? AND p.active = 1').get(om[1]);
@@ -1414,6 +1414,7 @@ const server = http.createServer(async (req, res) => {
       }
       return renderStore(req, res, lm[1], lm[2] || '');
     }
+    if (/^\/(visit|qr|contact|contact-us|iletisim|bize-ulasin)\/?$/.test(p)) return send(res, 302, '', { Location: `/${pickLang(req)}/contact-us${url.search}`, 'Cache-Control': 'no-store', Vary: 'Accept-Language' }); // dilsiz QR adresi → tarayıcı diline göre iletişim
     if (p === '/') {
       const lang = pickLang(req); // Balkan ve diğer dillere göre yönlendirme
       return send(res, 302, '', { Location: `/${lang}/` });
