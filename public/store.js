@@ -783,7 +783,8 @@
           if (!NARROW.matches) { const f = sc.firstElementChild?.firstElementChild; if (f?._w) { f._w = 0; f.removeAttribute('style'); f.firstElementChild?.removeAttribute('style'); } } const r = sc.getBoundingClientRect(), tot = Math.max(1, r.height - innerHeight), p = Math.max(0, Math.min(1, (-r.top / tot) * 1.3)); sc.style.setProperty('--p', p.toFixed(4)); sc.style.setProperty('--q', Math.max(0, Math.min(1, (p - 0.3) / 0.6)).toFixed(4));
           if (NARROW.matches) { // mobil: çerçeve clip-path yerine yalnız transform ile (GPU'da, yeniden boyama yok)
             const st = sc.firstElementChild, f = st.firstElementChild, im = f.firstElementChild, W = st.clientWidth, H = st.clientHeight;
-            const L = W * 0.055, T = H * 0.04, CB = Math.max(300, H * 0.4), bw = W - 2 * L, bh = Math.max(60, H - T - CB);
+            const LAND = matchMedia('(orientation:landscape) and (max-height:540px)').matches; // yatay telefon: çerçeve solda, metin sağda (alt alta dizince fotoğraf 60px'lik şeride iniyordu)
+            const L = W * 0.055, T = LAND ? H * 0.08 : H * 0.04, CB = LAND ? T : Math.max(300, H * 0.4), bw = LAND ? W * 0.44 : W - 2 * L, bh = Math.max(60, H - T - CB);
             if (f._w !== W || f._h !== H) { f._w = W; f._h = H; Object.assign(f.style, { left: L + 'px', top: T + 'px', width: bw + 'px', height: bh + 'px' }); Object.assign(im.style, { width: W + 'px', height: H + 'px' }); }
             const sx = (W - p * (W - bw)) / bw, sy = (H - p * (H - bh)) / bh, tx = -L * (1 - p), ty = -T * (1 - p), z = 1.14 - p * 0.14;
             f.style.transform = `translate3d(${tx.toFixed(2)}px,${ty.toFixed(2)}px,0) scale(${sx.toFixed(5)},${sy.toFixed(5)})`;
