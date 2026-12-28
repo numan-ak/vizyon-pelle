@@ -5616,8 +5616,12 @@ html.ctlock{overflow:hidden}
   /* Seçili parçalar: masaüstü için konan tam ekran yükseklik mobilde kartların altında ~180px boşluk bırakıyordu */
   .fp{height:auto!important;min-height:0!important;max-height:none!important}
   .fp .fprail{align-items:flex-start}
-  /* hero sekmeleri (Seçkimiz / Atölye): 32px → 44px dokunma alanı */
-  .htabs button{min-height:44px}
+  /* hero sekmeleri (Seçkimiz / Atölye): 32px → 44px dokunma alanı; RO "Selecția noastră" kesiliyordu → hap biraz genişledi */
+  .htabs{padding:0;width:min(310px,82vw)}
+  .htabs button{min-height:44px;letter-spacing:.12em}
+  .htabs .hbar{top:3px;bottom:3px;left:3px;width:calc(50% - 3px)}
+  .htrack>.hero.vitrin{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+  html.ios .htrack>.hero.vitrin{padding-bottom:calc(64px + var(--iosx,0px))!important}
   /* kartlarda favori ve hızlı ekle düğmeleri: en az 44px */
   .card .ca .cfav,.lxl .card .cfav{width:44px!important;height:44px!important}
   .lxl .card .cfav{top:2px!important;right:2px!important}
