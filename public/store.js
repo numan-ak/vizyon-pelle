@@ -2314,7 +2314,7 @@
     $('#cpn').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#cpnBtn').click(); } };
     $('#country').onchange = () => refresh();
     let et = 0; $('#email').addEventListener('input', () => { clearTimeout(et); if (coupon) et = setTimeout(() => refresh(), 600); }); // kişiye özel kuponlar e-postaya bağlı
-    form.oninput = save;
+    form.oninput = (e) => { if (e.target.getAttribute?.('aria-invalid')) e.target.removeAttribute('aria-invalid'); save(); }; // düzeltilen alanın hata işareti kalkar
     refresh();
     $('#gwrap')?.addEventListener('change', (e) => { const g = $('.gnote', form); g.hidden = !e.target.checked; if (e.target.checked) $('#gnote').focus(); save(); });
     form.onsubmit = async (e) => {
@@ -2360,7 +2360,7 @@
           ${o.tracking ? `<p class="lbl">${t('tracking')}</p><p>${esc(o.tracking)}</p>` : ''}
           ${canPay ? `<button class="btn wide" id="pay" type="button">${t('pay')} · ${m(o.total_cur)}</button><p class="note">${t('payDemo')}</p>` : o.paid ? `<p class="ok">${t('paid')}</p>` : ''}
           <p class="err" id="payErr" role="alert"></p></div>
-        <aside class="panel"><h2 style="font-size:28px;margin-bottom:8px">${t('summary')}</h2><ul class="lines">${o.items.map((i) => `<li><span></span><div><b>${esc(i.display)}</b><small>${t('size')}: ${esc(sizeL(i.size))} × ${i.qty}</small></div><span class="num">${m(i.price_cur * i.qty)}</span></li>`).join('')}</ul>
+        <aside class="panel"><h2 style="font-size:28px;margin-bottom:8px">${t('summary')}</h2><ul class="lines">${o.items.map((i) => `<li>${((pp) => (pp ? `<a class="thumb" href="${href('p/' + pp.slug)}" tabindex="-1" aria-hidden="true">${art(pp)}</a>` : '<span></span>'))(i.id && byId(i.id))}<div><b>${esc(i.display)}</b><small>${t('size')}: ${esc(sizeL(i.size))} × ${i.qty}</small></div><span class="num">${m(i.price_cur * i.qty)}</span></li>`).join('')}</ul>
           ${o.subtotal_cur !== o.total_cur || o.shipping_cur ? `<div class="sumrow"><span>${t('subtotal')}</span><b>${m(o.subtotal_cur)}</b></div>` : ''}
           ${o.discount_cur ? `<div class="sumrow disc"><span>${t('discount')}${o.coupon ? ' · ' + esc(o.coupon) : ''}</span><b>−${m(o.discount_cur)}</b></div>` : ''}
           <div class="sumrow"><span>${t('shipCost')}</span><b>${o.shipping_cur ? m(o.shipping_cur) : t('free')}</b></div>
@@ -2800,8 +2800,12 @@
         try { done(await api('/api/account/phone/verify', { method: 'POST', body: JSON.stringify({ phone: ph.phone, code: $('#aCd').value, name: $('#aCn')?.value || '', lang, favs }) })); ph = { step: 1, phone: '' }; } catch (ex) { er.textContent = errMsg(ex); busy(f, false); $('#aCd').focus(); } };
       if ($('#phBack')) $('#phBack').onclick = () => { ph.step = 1; draw(); };
       const done = (r) => { const before = favs.length; setMe(r); toast(t('accWelcome', { name: ME.name.split(' ')[0] })); render(); return before; };
-      if ($('#afLogin')) $('#afLogin').onsubmit = async (e) => { e.preventDefault(); const f = e.currentTarget, er = $('.aerr', f); er.textContent = ''; busy(f, true);
+      if ($('#afLogin')) $('#afLogin').onsubmit = async (e) => { e.preventDefault(); const f = e.currentTarget, er = $('.aerr', f); er.textContent = '';
+        const miss = [$('#aLe'), $('#aLp')].filter((x) => !x.value.trim()); $$('input', f).forEach((x) => x.removeAttribute('aria-invalid')); miss.forEach((x) => x.setAttribute('aria-invalid', 'true'));
+        if (miss.length) { er.textContent = t('errFields'); miss[0].focus(); return; } // boş alanla sunucuya gitmeden uyar
+        busy(f, true);
         try { done(await api('/api/account/login', { method: 'POST', body: JSON.stringify({ email: $('#aLe').value, password: $('#aLp').value, favs }) })); } catch (ex) { er.textContent = errMsg(ex); busy(f, false); $('#aLp').focus(); } };
+      if ($('#afLogin')) $('#afLogin').oninput = (e) => e.target.removeAttribute?.('aria-invalid');
       if ($('#afReg')) $('#afReg').onsubmit = async (e) => { e.preventDefault(); const f = e.currentTarget, er = $('.aerr', f); er.textContent = '';
         if ($('#aRw').value.length < 8) { er.textContent = t('e_weak_password'); $('#aRw').focus(); return; }
         busy(f, true);

@@ -971,7 +971,7 @@ async function api(req, res, url) {
     const k = url.searchParams.get('k') || '';
     if (!row || !k || k.length !== row.access.length || !crypto.timingSafeEqual(Buffer.from(k), Buffer.from(row.access))) return fail(res, 404, 'not_found');
     const o = parseOrder(row);
-    return json(res, 200, { no: o.no, created_at: o.created_at, currency: o.currency, items: o.items.map(({ display, size, qty, price_cur }) => ({ display, size, qty, price_cur })), subtotal_cur: o.subtotal_cur, discount_cur: o.discount_cur, shipping_cur: o.shipping_cur, coupon: o.coupon, duty: o.duty, total_cur: o.total_cur, status: o.status, paid: !!o.paid_at, tracking: o.tracking, customer: { name: o.customer.name, city: o.customer.city, country: o.customer.country } });
+    return json(res, 200, { no: o.no, created_at: o.created_at, currency: o.currency, items: o.items.map(({ id, display, size, qty, price_cur }) => ({ id, display, size, qty, price_cur })), subtotal_cur: o.subtotal_cur, discount_cur: o.discount_cur, shipping_cur: o.shipping_cur, coupon: o.coupon, duty: o.duty, total_cur: o.total_cur, status: o.status, paid: !!o.paid_at, tracking: o.tracking, customer: { name: o.customer.name, city: o.customer.city, country: o.customer.country } });
   }
   if ((mm = p.match(/^\/api\/orders\/(VP-\d+)\/pay$/)) && m === 'POST') {
     const b = await readBody(req, 10_000);
