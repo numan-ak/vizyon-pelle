@@ -5610,3 +5610,52 @@ html.ctlock{overflow:hidden}
   .ct .ctr{padding:11px 12px!important}
   .ct .ctr .cti{width:36px!important;height:36px!important}
 }
+
+/* rev-webB · web: ürün detay, sepet, ödeme, hesap ve iletişim düzeltmeleri */
+@media (min-width: 861px) {
+  /* "Sepette" geri bildirimi: devre dışı opaklığı yüzünden soluk gri-yeşil görünüyordu */
+  .btn.done:disabled{opacity:1;cursor:default;background:var(--ink)!important;border-color:var(--ink)!important;color:var(--bg)!important}
+  /* sepet çekmecesi açılınca "Sepete eklendi" kartı çekmecenin alt kısmını (Ödemeye geç) kapatmasın */
+  body.open .addcard{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,visibility 0s .2s}
+  /* ödeme formu: hatalı/eksik alanlar görünür olsun (aria-invalid zaten atanıyor, stili yoktu) */
+  .co input[aria-invalid=true],.co select[aria-invalid=true],.co textarea[aria-invalid=true]{border-color:var(--bad)!important;box-shadow:0 0 0 1px var(--bad)}
+  .co input[type=checkbox][aria-invalid=true]{outline:2px solid var(--bad);outline-offset:2px;box-shadow:none}
+  .af input[aria-invalid=true]{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad)}
+  /* sergi modunda boş stok satırı beden ile kart arasında fazladan boşluk bırakıyordu */
+  .buybox #stk:empty{display:none}
+  /* tam ekran görüntüleyici ipucu koyu fotoğraflarda okunmuyordu */
+  .zoom .zhint{width:max-content;margin-inline:auto;padding:6px 14px;border-radius:999px;background:rgba(252,251,249,.82);color:#16110e;backdrop-filter:blur(6px)}
+  /* bize ulaşın: yılbaşı temasındaki altın alt çizgi kuralı "Rehbere ekle / Paylaş" düğmelerini tamamen altına boyuyordu */
+  [data-occ] .ctact .ulink{background-image:none!important}
+  /* hesap: görsel yoksa "Üyeliğin ayrıcalıkları" paneli kenara yapışıyordu */
+  .accw:not(.one):not(.dash)>.awhy:not(.aimg){align-self:stretch;display:flex;flex-direction:column;justify-content:center;padding:clamp(32px,4.4vw,64px);background:var(--stone);border-left:1px solid var(--line)}
+  .accw:not(.one):not(.dash)>.awhy:not(.aimg) li:last-child{border-bottom:1px solid var(--line)}
+  /* hesabım: Bilgilerim / Şifre kartları eşit yükseklikte, düğmeler aynı hizada */
+  .accw.dash{align-items:stretch}
+  .accw.dash>section.acard{display:flex;flex-direction:column}
+  .accw.dash>section.acard>.af{flex:1;display:flex;flex-direction:column;gap:16px}
+  .accw.dash>section.acard>.af>.btn{margin-top:auto}
+}
+/* dar masaüstü (861–1023): çok fotoğraflı galeride kareler kenardan kenara (beyaz bant kalmasın) */
+@media (min-width: 861px) and (max-width: 1023px) {
+  .pp .gal.multi .gtrack>.gmain{padding:0!important;max-height:none!important;width:100%!important;background:#f3f0eb;overflow:hidden}
+  :root[data-mode=dark] .pp .gal.multi .gtrack>.gmain{background:#1a1410}
+  .pp .gal.multi .gtrack>.gmain img:not(.cut){position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 18%;padding:0!important;filter:none}
+  .pp .szhead{row-gap:2px;margin-bottom:12px}
+  .pp .szhead #szl{margin:0}
+  .pp .szhead .szopen{min-height:0;padding:2px 0}
+}
+/* 861–900: iletişim sayfası mobil düzende; ekran yüksekliğine sıkıştırılınca ikonlar yassılaşıyordu */
+@media (min-width: 861px) and (max-width: 900px) {
+  .ct{height:auto!important;min-height:0!important}
+  .ct .ctl{flex:none!important}
+  .ct .ctr .cti{flex:none!important}
+  .ct .ctin{padding-top:12px}
+  .ct .ctlive{margin-bottom:18px!important}
+  .ct .ctt{min-width:0;max-width:100%}
+  .ct .ctt small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+/* 861–1180: ödeme/sipariş/cayma sayfalarında yüzen düğmeler özet kutusunun fiyatlarını kapatıyordu (mobildeki gibi gizlenir) */
+@media (min-width: 861px) and (max-width: 1180px) {
+  body.no-floats .floats{opacity:0;pointer-events:none}
+}
