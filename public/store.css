@@ -5610,3 +5610,55 @@ html.ctlock{overflow:hidden}
   .ct .ctr{padding:11px 12px!important}
   .ct .ctr .cti{width:36px!important;height:36px!important}
 }
+
+/* rev-mobB · mobil: ürün detay, beden sayfası, sepet, ödeme, hesap ve iletişim düzeltmeleri */
+@media (max-width: 860px) {
+  /* ürün: "Bedeninizi seçin" + "Beden tablosu" bağlantısı uzun dillerde alt satıra inince aradaki boşluk dengelensin */
+  .pinfo .szhead{row-gap:2px;align-items:center}
+  .pinfo .szhead .lbl{margin:0}
+  .pinfo .szhead #szOpen{display:inline-flex;align-items:center;min-height:40px;text-align:left}
+  .pinfo .szhead+.sizes,.pinfo .szhead+.szinfo{margin-top:8px}
+  /* beden sayfası: kapat düğmesi alt başlığın üstüne binmesin; sekmeler ve küçük kontroller rahat dokunulsun */
+  .szhd .muted{padding-right:44px}
+  .sztabs button{min-height:46px;line-height:1.25}
+  .szu button{min-height:36px}
+  .meas summary{display:flex;align-items:center;min-height:44px}
+  .szfig figcaption .szk{white-space:nowrap}
+  /* "Bedenimi bul": sekme zaten başlık; çift çizgi ve tekrar eden başlık kaldırıldı */
+  .szpane .szform{margin-top:4px;border-top:0;padding-top:0}
+  .szpane .szform>h3{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  /* oturuş tercihi: üç seçenek eşit genişlikte tek sıra (ikisi üstte biri altta, farklı boyda kalmasın) */
+  .szform .fitp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .szform .fitp legend{grid-column:1/-1}
+  .szform .fitp label{flex-direction:column;justify-content:center;gap:6px;min-height:68px;padding:10px 6px;text-align:center;font-size:13.5px;line-height:1.25}
+  /* hızlı satın alma: kapat düğmesi yer kaplamasın, ürün adı ve düğme tam genişlik kullansın */
+  .shbox:has(.qb) .x{margin-left:-44px}
+  .qb .qbti{padding-right:50px}
+  .qb .qbti h2,.qb #shH{padding-right:0}
+  /* poşet sonrası kart: uzun dillerde düğme yazısı iki satıra bölünmesin */
+  .addcard .acbtns .btn{letter-spacing:.08em;padding:0 8px;line-height:1.2}
+  /* sepet: adet ve kaldır dokunma alanları büyütüldü (görünüm aynı) */
+  .lines .step button,.lines .qty .step button:not(.lnk){width:44px;height:44px}
+  .lines .qty .rm{position:relative}
+  .lines .qty .rm::after{content:"";position:absolute;inset:-12px -8px}
+  /* ödeme: hatalı alanlar belirgin; alana dokununca hata işareti kalkar */
+  .co .field:has([aria-invalid=true])>label{color:var(--bad)}
+  .co .field [aria-invalid=true]{border-color:var(--bad)!important;box-shadow:inset 0 0 0 1px var(--bad)}
+  .co .check:has([aria-invalid=true]) span{color:var(--bad)}
+  .co .check input[aria-invalid=true]{outline:1.5px solid var(--bad);outline-offset:2px}
+  .co input,.co select,.co textarea{scroll-margin-top:calc(var(--mh,56px) + 56px);scroll-margin-bottom:24px}
+  /* sipariş sayfası: görseli olmayan satırlarda boş sütun kalmasın */
+  .lines li:has(>span:first-child:empty){grid-template-columns:minmax(0,1fr) auto}
+  .lines li>span:first-child:empty{display:none}
+  /* hesap: üye/giriş sekmeleri rahat dokunulsun */
+  .atabs button{min-height:44px;padding-top:14px}
+  .adel summary{min-height:44px;display:flex;align-items:center}
+  /* Bize ulaşın: özel gün altın çizgisi bu düğmelerde tüm zemini boyamasın */
+  [data-occ] .ctact .ulink,.ctact .ulink{background:none!important}
+  .ct .ctact .ulink{padding:14px 2px;margin:-6px 0}
+  /* konum penceresi: adım numaraları aynı hizada */
+  .ctmsteps li{display:grid!important;grid-template-columns:2.2ch minmax(0,1fr);column-gap:12px}
+  .ctmsteps span{text-align:left}
+  /* hesabım (≤600 px, üst favori şeridi görünürken): aynı favoriler bağlantısı ikinci kez görünmesin */
+  @media (max-width: 600px) { .accpage:has(.accfav) .accw.dash>.afav{display:none} }
+}
