@@ -491,7 +491,7 @@ function renderStore(req, res, lang, rest, forceStatus) {
   const crumbs = [[ui('shopAll', lang) || 'Shop', `${host}/${lang}/shop`]];
   // her sayfanın kendi başlığı ve açıklaması olur (aynı başlık her yerde = arama motorunda "yinelenen başlık")
   if (ok && sm) { const n = (I18N.VP_SALONS?.[sm[1]]?.[lang] || [])[0]; if (n) { title = `${n} — Vizyon Pelle`; desc = (I18N.VP_SALONS[sm[1]][lang][1] || desc) + ' ' + SEO[lang][1].split('. ').slice(-1)[0]; crumbs.push([n, `${host}/${lang}/${locRest(lang, rest)}`]); } }
-  if (ok && rest === 'shop') { title = `${ui('shopAll', lang)} — Vizyon Pelle`; const sd = SALONS.map((k) => I18N.VP_SALONS?.[k]?.[lang]).filter((x) => x && x[0] && x[1]).map((x) => `${x[0]}: ${x[1]}`).join(' '); if (sd) desc = clipDesc(sd); }
+  if (ok && rest === 'shop') { title = `${ui('allPieces', lang)} — Vizyon Pelle`; /* sayfadaki başlıkla (h1) aynı */ const sd = SALONS.map((k) => I18N.VP_SALONS?.[k]?.[lang]).filter((x) => x && x[0] && x[1]).map((x) => `${x[0]}: ${x[1]}`).join(' '); if (sd) desc = clipDesc(sd); }
   if (ok && rest === 'contact-us') { title = `${ui('contactUs', lang)} — Vizyon Pelle`; const ad = (settings().store || {}).address; desc = clipDesc(`${ui('visitP', lang)}${ad ? ' ' + ad + '.' : ''} ${SEO[lang][1].split('. ').slice(-1)[0]}`) || desc; }
   if (ok && rest === 'services') { title = `${ui('storyH', lang)} — Vizyon Pelle`; desc = ui('svcLead', lang); }
   if (ok && rest === 'favorites') title = `${ui('favH', lang)} — Vizyon Pelle`;
@@ -583,7 +583,7 @@ function ssrBody(lang, rest, cat, title, desc) {
   const foot = `<footer><p>Vizyon Pelle — ${esc(st.address || '')}</p><p>${hrs}</p>${st.phone ? `<p>${esc(st.phone)}</p>` : ''}</footer>`;
   let main = '', m;
   if (rest === '') main = `<h1>${esc(ui('homeH1', lang))}</h1><p>${esc(desc)}</p><h2>${esc(ui('shopAll', lang))}</h2>${list(P)}`;
-  else if (rest === 'shop') main = `<h1>${esc(ui('shopAll', lang))}</h1>${list(P)}`;
+  else if (rest === 'shop') main = `<h1>${esc(ui('allPieces', lang))}</h1>${list(P)}`;
   else if ((m = rest.match(/^salon\/([a-z]+)$/))) main = `<h1>${esc(sal(m[1])[0] || '')}</h1><p>${esc(sal(m[1])[1] || '')}</p>${list(m[1] === 'new' ? P.filter((p) => p.is_new) : P.filter((p) => p.salon === m[1]))}`;
   else if ((m = rest.match(/^p\/([a-z0-9-]+)$/))) {
     const p = P.find((x) => x.slug === m[1]);
