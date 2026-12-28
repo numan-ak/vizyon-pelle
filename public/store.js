@@ -47,7 +47,7 @@
   const zoneOf = (cc) => { const g = S().geo || { eu: [], europe: [] }; return cc === 'TR' ? 'TR' : g.eu.includes(cc) ? 'EU' : g.europe.includes(cc) ? 'EUROPE' : 'WORLD'; };
   const zone = (cc) => (S().shipping?.zones || {})[zoneOf(cc)] || { fee: 0, free: 0, days: '' };
   // ülke tahmini yalnızca bilgi amaçlı (sepetteki "ücretsiz kargoya kalan" vb.): önce ödeme formunda seçilen, sonra tarayıcı bölgesi, sonra dil
-  const guessCountry = () => { try { const d = JSON.parse(sessionStorage.getItem('vp-co') || '{}'); if (d.country) return d.country; } catch {} const r = (navigator.language || '').split('-')[1]; return r && /^[A-Z]{2}$/i.test(r) ? r.toUpperCase() : ({ tr: 'TR', hr: 'HR', ro: 'RO' }[lang] || (cur === 'USD' ? 'US' : 'DE')); };
+  const guessCountry = () => { try { const d = JSON.parse(sessionStorage.getItem('vp-co') || '{}'); if (d.country) return d.country; } catch {} const byLang = { tr: 'TR', hr: 'HR', ro: 'RO' }[lang]; if (byLang) return byLang; /* site dili ülkeyi belirler; İngilizcede tarayıcı bölgesine bakılır */ const r = (navigator.language || '').split('-')[1]; return r && /^[A-Z]{2}$/i.test(r) ? r.toUpperCase() : (cur === 'USD' ? 'US' : 'DE'); };
   // ana sayfa başlığı: sunucunun arama motoru için yazdığı başlık korunur (JavaScript sonrası "Vizyon Pelle"ye düşmesin)
   const HOME_T = (() => { const m = location.pathname.match(/^\/(tr|en|hr|ro)\/?$/); return m && document.title ? { [m[1]]: document.title } : {}; })();
   const title = (x) => { document.title = x ? `${x} — Vizyon Pelle` : HOME_T[lang] || t('homeH1') || 'Vizyon Pelle'; };
