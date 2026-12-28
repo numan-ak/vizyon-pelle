@@ -618,7 +618,7 @@
           <svg class="ttch ttchf" aria-hidden="true"></svg><div class="ttstage"><span class="ttring" aria-hidden="true">${occRing()}</span><span class="ttshade" aria-hidden="true"></span>${vit.map((p, i) => `<a class="tti${pieceCls(p)}" href="${href('p/' + p.slug)}" data-i="${i}" aria-label="${esc(L(p, 'name'))}"><span class="art">${art(p, 0, L(p, 'name'), false, i === 0)}</span></a>`).join('')}</div>
         </div>
         
-        <nav class="vcats" aria-label="${esc(t('salonsH'))}"><a class="vall" href="${href('shop')}">${t('shopAll')} <small>${C.products.length}</small></a>${SALON_IDS.map((id) => `<a href="${href('salon/' + id)}">${esc(salonName(id))} <small>${counts[id]}</small></a>`).join('')}</nav>
+        <nav class="vcats" aria-label="${esc(t('salonsH'))}"><a class="vall" href="${href('shop')}">${t('shopAll')} <small>${C.products.length}</small></a>${SALON_IDS.map((id) => `<a href="${href('salon/' + id)}"${counts[id] ? '' : ' class="soon"'}>${esc(salonName(id))} <small>${counts[id] || t('soonEb')}</small></a>`).join('')}</nav>
       </section>
       <section class="hero lux" aria-labelledby="heroT">
         <div class="lxs">${heroImgs.map((f, i) => `<img class="${i ? '' : 'on'}" src="/uploads/${esc(f)}" srcset="/uploads/${esc(smallOf(f))} 640w, /uploads/${esc(f)} 1800w" sizes="100vw" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async">`).join('')}</div>
