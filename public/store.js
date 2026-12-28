@@ -1831,7 +1831,7 @@
       <div class="sztabs" role="tablist"><button type="button" role="tab" id="szT1" aria-selected="true" aria-controls="szP1">${t('sizeChartH')}</button><button type="button" role="tab" id="szT2" aria-selected="false" aria-controls="szP2" tabindex="-1">${t('sizeFind')}</button><i class="szind" aria-hidden="true"></i></div></div>
       <div class="szpane" id="szP1" role="tabpanel" aria-labelledby="szT1">
         <div class="szbar"><span class="szunote" id="szUn">${unit === 'in' ? 'in · lb' : 'cm · kg'}</span><span class="szu" role="group" aria-label="cm / in"><button type="button" data-u="cm" aria-pressed="${unit === 'cm'}">cm</button><button type="button" data-u="in" aria-pressed="${unit === 'in'}">in</button></span></div>
-        <div class="szwrap"><figure class="szfig">${sizeFigure()}<figcaption><b>A</b> ${nl('bust')} · <b>B</b> ${nl('waist')} · <b>C</b> ${nl('hips')} · <b>D</b> ${nl('height')}</figcaption></figure>
+        <div class="szwrap"><figure class="szfig">${sizeFigure()}<figcaption><span class="szk"><b>A</b> ${nl('bust')}</span> · <span class="szk"><b>B</b> ${nl('waist')}</span> · <span class="szk"><b>C</b> ${nl('hips')}</span> · <span class="szk"><b>D</b> ${nl('height')}</span></figcaption></figure>
         <div class="sztab"><div class="szscroll"><table class="sg szt"><thead><tr><th scope="col">${t('size')}</th><th scope="col">${t('euSize')}</th><th scope="col">${t('trSize')}</th><th scope="col" data-k="a"><i>A</i>${nl('bust')}</th><th scope="col" data-k="b"><i>B</i>${nl('waist')}</th><th scope="col" data-k="c"><i>C</i>${nl('hips')}</th><th scope="col" data-k="d"><i>D</i>${nl('height')}</th><th scope="col">${esc(wlab)}</th></tr></thead><tbody id="szBody">${tbody()}</tbody></table></div>
         <details class="meas"><summary>${t('measH')}</summary><p>${t('measBust')}<br>${t('measWaist')}<br>${t('measHips')}</p></details></div></div></div>
       <div class="szpane" id="szP2" role="tabpanel" aria-labelledby="szT2" hidden><form class="szform" id="szf" novalidate><h3>${t('sizeFind')}</h3><p class="muted">${t('sizeFindP')}</p>
@@ -2255,7 +2255,8 @@
     const countries = (S().geo?.all || ['TR']).map((c) => [c, cname(c)]).sort((a, b) => coll.compare(a[1], b[1]));
     let draft = {}; try { draft = JSON.parse(sessionStorage.getItem('vp-co') || '{}'); } catch {}
     const g = guessCountry(), defC = countries.some(([c]) => c === draft.country) ? draft.country : countries.some(([c]) => c === g) ? g : 'TR';
-    const f = (id, label, type = 'text', ac = '', full = false, req = true) => `<div class="field${full ? ' full' : ''}"><label for="${id}">${label}</label><input id="${id}" name="${id}" type="${type}" ${ac ? `autocomplete="${ac}"` : ''} ${req ? 'required' : ''} value="${esc(draft[id] || '')}"></div>`;
+    const kb = (id, type) => (type === 'email' ? 'autocapitalize="off" autocorrect="off" spellcheck="false"' : type === 'tel' ? '' : /^(name|city|address)$/.test(id) ? 'autocapitalize="words"' : ''); // mobil klavye ipuçları
+    const f = (id, label, type = 'text', ac = '', full = false, req = true) => `<div class="field${full ? ' full' : ''}"><label for="${id}">${label}</label><input id="${id}" name="${id}" type="${type}" ${ac ? `autocomplete="${ac}"` : ''} ${kb(id, type)} enterkeyhint="next" ${req ? 'required' : ''} value="${esc(draft[id] || '')}"></div>`;
     const lk = (k) => `<a href="${href('legal/' + k)}" target="_blank" rel="noopener">${t('l_' + k)}</a>`;
     V.innerHTML = `<div class="band"><div class="page"><h1>${t('coH')}</h1>
       <form id="co" class="co" novalidate>
@@ -2314,7 +2315,8 @@
     $('#cpn').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#cpnBtn').click(); } };
     $('#country').onchange = () => refresh();
     let et = 0; $('#email').addEventListener('input', () => { clearTimeout(et); if (coupon) et = setTimeout(() => refresh(), 600); }); // kişiye özel kuponlar e-postaya bağlı
-    form.oninput = save;
+    form.oninput = (e) => { e.target?.removeAttribute?.('aria-invalid'); save(); }; // düzeltilen alanın hata işareti kalkar
+    form.addEventListener('change', (e) => { if (e.target?.type === 'checkbox' && e.target.checked) e.target.removeAttribute('aria-invalid'); });
     refresh();
     $('#gwrap')?.addEventListener('change', (e) => { const g = $('.gnote', form); g.hidden = !e.target.checked; if (e.target.checked) $('#gnote').focus(); save(); });
     form.onsubmit = async (e) => {
@@ -2322,7 +2324,7 @@
       const err = $('#coErr'); err.textContent = '';
       const bad = $$('input[required]', form).filter((x) => (x.type === 'checkbox' ? !x.checked : !x.value.trim() || (x.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(x.value))));
       $$('input', form).forEach((x) => x.removeAttribute('aria-invalid')); bad.forEach((x) => x.setAttribute('aria-invalid', 'true'));
-      if (bad.length) { err.textContent = bad.length === 1 && bad[0].id === 'custAck' ? t('customNeed') : t('errFields'); bad[0].focus(); return; }
+      if (bad.length) { err.textContent = bad.length === 1 && bad[0].id === 'custAck' ? t('customNeed') : t('errFields'); bad[0].focus(); const er = err.getBoundingClientRect(); if (er.top > innerHeight || er.bottom < 0) toast(err.textContent); return; } // mesaj ekran dışındaysa (mobil) bildirim olarak da gösterilir
       const btn = $('#coBtn'); btn.disabled = true;
       try {
         const r = await api('/api/orders', { method: 'POST', body: JSON.stringify({ lang, currency: cur, acceptTerms: true, note: val('note'), coupon, gift: $('#gwrap')?.checked ? { wrap: true, note: $('#gnote').value } : null, customAck: !!$('#custAck')?.checked, measure: $('#measure')?.value || '', customer: { name: val('name'), email: val('email'), phone: val('phone'), country: val('country'), city: val('city'), zip: val('zip'), address: val('address') }, items: items() }) });
