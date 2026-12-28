@@ -5618,10 +5618,24 @@ html.ctlock{overflow:hidden}
   .card .ca .occrib svg{position:static;inset:auto;width:11px;height:11px;padding:0;margin:0;flex:none;object-fit:initial;filter:drop-shadow(0 0 .6px rgba(255,255,255,.85));transform:none!important;opacity:1;transition:none}
   .card .ca .occrib b{font:500 9.5px/1 var(--sans)!important;letter-spacing:.14em;padding:0!important;min-height:0!important;color:inherit!important;max-width:none!important;display:inline!important}
 
+  /* 1b) Kurdele, favori kalbinin tam üstüne oturuyordu (kalp görünmüyor, tıklanınca ürüne gidiyordu; favoriye alınmış kalp hep gizli kalıyordu)
+         → kalp göründüğünde (üzerine gelince, odakta, favorideyken; dokunmatik ekranda her zaman) kurdele kalbin altına kayar */
+  .card .ca .occrib{transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+  .card:hover .ca .occrib,.card:focus-within .ca .occrib,.card .ca:has(.cfav[aria-pressed=true]) .occrib{transform:translateY(44px)}
+  @media (hover:none){ .card .ca .occrib{transform:translateY(44px)} }
+
   /* 2) Kart etiketi (YENİ / ÖZEL DİKİM): koyu modda koyu zemin üstünde koyu yazıydı (görünmüyordu), koyu fotoğrafta da kayboluyordu
         → yarı saydam zeminli küçük etiket; her iki modda ve her görselde okunur */
   .card .ca .tg:not(.sale){background:color-mix(in srgb,var(--bg) 84%,transparent)!important;color:var(--ink)!important;padding:5px 8px 5px 9px!important;border-radius:2px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);z-index:3}
   .card .ca .tg.sale{padding:5px 8px!important;z-index:3}
+
+  /* 2b) Favori kalbi: koyu modda koyu zemin üstünde koyu (#16110e) çizgiydi, açık modda da koyu fotoğrafta kayboluyordu → yumuşak yuvarlak zemin */
+  .lxl .card .ca .cfav,:is(.featsec,.relsec,.occsec,.fp) .card .ca .cfav{width:36px!important;height:36px!important;top:12px!important;right:12px!important;border-radius:50%!important;background:rgba(252,251,249,.8)!important;-webkit-backdrop-filter:blur(6px)!important;backdrop-filter:blur(6px)!important}
+  .lxl .card .ca .cfav svg,:is(.featsec,.relsec,.occsec,.fp) .card .ca .cfav svg{width:18px!important;height:18px!important;color:#16110e!important}
+  :root[data-mode=dark] .lxl .card .ca .cfav,:root[data-mode=dark] :is(.featsec,.relsec,.occsec,.fp) .card .ca .cfav{background:rgba(14,10,8,.62)!important}
+  :root[data-mode=dark] .lxl .card .ca .cfav svg,:root[data-mode=dark] :is(.featsec,.relsec,.occsec,.fp) .card .ca .cfav svg{color:#f2ebe1!important}
+
+  :root[data-mode=dark] .card .ca .cadd{box-shadow:0 0 0 1px rgba(217,187,140,.22),0 10px 24px -14px rgba(0,0,0,.8)}
 
   /* 3) Koleksiyon / salon listesi: taş renkli ızgaranın altında footer'dan önce ~115 px beyaz şerit kalıyordu → ızgara footer'a kadar iner */
   .lxlband{padding-bottom:0!important}
