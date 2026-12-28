@@ -5721,4 +5721,44 @@ html.ctlock{overflow:hidden}
   .foot.lxf .hrs b{opacity:.95!important}
   /* 861–1100 px arası: ana sayfadaki bazı bloklar sağdan 20–60 px taşıp sayfayı yatay kaydırıyordu; güvenlik ağı */
   html{overflow-x:clip}
+/* rev-mobC · mobil genel: menü erişilebilirliği, footer çift çizgiler ve dokunma alanları, çerez bandı güvenli alan, yatay telefon header'ı */
+@media (max-width: 860px) {
+  /* menü: kendi "Kapat" düğmesi görünmez ama ekran okuyucuda erişilebilir (aria-modal menünün dışındaki header düğmesini gizliyor) */
+  #menuPanel .mtop{display:block!important;position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;margin:-1px!important;border:0!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important}
+  /* yatay telefonda çentik: menü içeriği kenar güvenli alanının içinde kalır */
+  #menuPanel .mbody{padding-left:max(20px,env(safe-area-inset-left))!important;padding-right:max(20px,env(safe-area-inset-right))!important}
+
+  /* header: logo bağlantısının dokunma alanı 17 px'ten 44 px'e (görünüm aynı) */
+  header.top .logo{position:relative}
+  header.top .logo::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
+
+  /* footer: yardım satırı ile akordeon arasında ve akordeon altında üst üste binen iki çizgi tek çizgiye iner;
+     bitişik sütunların 1+1 px kenarları da tek çizgi olur */
+  .foot.lxf .lxfhelp{border-bottom:0!important;margin-bottom:0!important}
+  .foot.lxf .lxfcols .lxfc+.lxfc{border-top:0!important}
+  .foot.lxf .lxfcols{border-bottom:0!important;padding-bottom:0!important}
+  .foot.lxf .lxfbar{border-top:0!important}
+  /* WhatsApp / Bizi arayın: alt çizgili yazı görünümü korunur, dokunma alanı 44 px'e genişler */
+  .foot.lxf .lxfhb .btn{position:relative}
+  .foot.lxf .lxfhb .btn::after{content:"";position:absolute;left:-6px;right:-6px;top:50%;height:44px;transform:translateY(-50%)}
+  /* yasal bağlantılar: 20 px yüksekliğindeki satırlar parmakla seçilebilir hale gelir (yazı boyutu aynı) */
+  .foot.lxf .lxflegal{row-gap:0!important}
+  .foot.lxf .lxflegal a{display:inline-flex;align-items:center;min-height:34px}
+
+  /* çerez bandı: iPhone'da alttaki ev çubuğunun, yatay telefonda çentiğin altına girmez */
+  .cookie{bottom:max(24px,calc(env(safe-area-inset-bottom) + 8px))!important;left:max(24px,env(safe-area-inset-left))!important}
+  @media (max-width: 600px) {
+    .cookie{left:max(12px,env(safe-area-inset-left))!important;right:max(12px,env(safe-area-inset-right))!important;bottom:max(12px,calc(env(safe-area-inset-bottom) + 6px))!important}
+  }
+  /* yüzen düğmeler: "yukarı çık" aşağı kaydırırken çekilir, yukarı kaydırınca belirir (iki düğmelik sütun ürün kartlarının
+     köşe düğmelerini daha az kapatır); yeri boş kalır, WhatsApp düğmesi zıplamaz */
+  .floats .totop{transition:opacity .35s,transform .35s,background .3s,color .3s,visibility .35s}
+  body.sc-dn .floats .totop{opacity:0!important;visibility:hidden;transform:translateY(8px);pointer-events:none!important}
+  /* 404: tam ekran karşılamada WhatsApp düğmesi "Ana sayfa" düğmesinin üstüne biniyordu (375 px, RO); kaydırınca geri gelir */
+  body:has(#view .nf9):not(.scrolled) .floats{opacity:0!important;pointer-events:none!important}
+  @media (max-height: 500px) {
+    /* yatay telefon: portredeki gibi duyuru bandı yok, header ince (106 px → 56 px; ekranın üçte biri header'dı) */
+    .announce{display:none!important}
+    header.top{min-height:56px!important}
+  }
 }
