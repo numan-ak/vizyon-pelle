@@ -5610,3 +5610,46 @@ html.ctlock{overflow:hidden}
   .ct .ctr{padding:11px 12px!important}
   .ct .ctr .cti{width:36px!important;height:36px!important}
 }
+
+/* rev-webA · ana sayfa + koleksiyon listesi (masaüstü) düzeltmeleri */
+@media (min-width: 861px) {
+  /* 1) Özel gün kurdelesi ("Hediye önerisi"): kart görsel kuralları (.card .ca svg, .card b) süs ikonunu tüm kurdeleye yayıp
+        "Ö" harfinin üstüne bindiriyor, yazıyı da 15 px'e büyütüyordu → ikon yerinde, yazı kurdele boyunda */
+  .card .ca .occrib svg{position:static;inset:auto;width:11px;height:11px;padding:0;margin:0;flex:none;object-fit:initial;filter:drop-shadow(0 0 .6px rgba(255,255,255,.85));transform:none!important;opacity:1;transition:none}
+  .card .ca .occrib b{font:500 9.5px/1 var(--sans)!important;letter-spacing:.14em;padding:0!important;min-height:0!important;color:inherit!important;max-width:none!important;display:inline!important}
+
+  /* 2) Kart etiketi (YENİ / ÖZEL DİKİM): koyu modda koyu zemin üstünde koyu yazıydı (görünmüyordu), koyu fotoğrafta da kayboluyordu
+        → yarı saydam zeminli küçük etiket; her iki modda ve her görselde okunur */
+  .card .ca .tg:not(.sale){background:color-mix(in srgb,var(--bg) 84%,transparent)!important;color:var(--ink)!important;padding:5px 8px 5px 9px!important;border-radius:2px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);z-index:3}
+  .card .ca .tg.sale{padding:5px 8px!important;z-index:3}
+
+  /* 3) Koleksiyon / salon listesi: taş renkli ızgaranın altında footer'dan önce ~115 px beyaz şerit kalıyordu → ızgara footer'a kadar iner */
+  .lxlband{padding-bottom:0!important}
+  .lxl .grid{margin-bottom:0}
+
+  /* 4) Boş sonuç: başlık ile düğme arası çok dardı */
+  .lxl .gsoon{gap:20px}
+  .lxl .gsoon .btn{margin-top:8px}
+
+  /* 5) Hero sekmeleri: RO "Selecția noastră" 126 px'lik sekmeye sığmıyordu → sekme genişliği yazıya göre (en az 260 px) */
+  .htabs{width:auto!important;min-width:260px}
+  .htabs button{padding:0 16px}
+  html[lang=ro] .hero.vitrin .vcats{padding-right:calc(320px + max(4vw,32px) + 16px)!important}
+  /* dar masaüstünde uzun dillerde kategori satırı ikinci satıra tek öğe düşürüyordu */
+  @media (max-width:1320px){ .hero.vitrin .vcats{column-gap:20px} .hero.vitrin .vcats a{letter-spacing:.13em} }
+
+  /* 6) 861–900 px: telefon yerleşimi (başlık gizli, "Satın al" sağa kopuk) masaüstü header'la karışıyordu → 901 px+ ile aynı iki sütun */
+  @media (max-width:900px){
+    .heroes{height:100svh;min-height:620px;max-height:1100px}
+    .htrack{height:100%;align-items:normal}
+    .htrack>.hero,.htrack>.hero.vitrin{height:100%!important;min-height:0!important}
+    .hero.vitrin{grid-template-columns:minmax(270px,.8fr) minmax(0,1.6fr);grid-template-rows:1fr auto;padding:calc(var(--mh) + 10px) max(5.5vw,84px) 0!important}
+    .hero.vitrin .tt{grid-row:auto;min-height:0}
+    .hero.vitrin .vtxt{grid-row:auto;max-width:460px;padding:0}
+    .hero.vitrin .vtxt .vth,.hero.vitrin .vtxt .lead,.hero.vitrin .vtxt .eb{display:block}
+    .hero.vitrin .vinfo{display:block;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);padding-top:22px;min-height:190px}
+    .hero.vitrin .vinfo .vprice{margin:10px 0 18px}
+    .hside{top:50%;margin-top:-22px}
+    .hside.hprev{left:max(1.2vw,10px)}.hside.hnext{right:max(1.2vw,10px)}
+  }
+}
