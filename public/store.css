@@ -5640,6 +5640,12 @@ html.ctlock{overflow:hidden}
   @media (max-width: 600px) {
     .cookie{left:max(12px,env(safe-area-inset-left))!important;right:max(12px,env(safe-area-inset-right))!important;bottom:max(12px,calc(env(safe-area-inset-bottom) + 6px))!important}
   }
+  /* yüzen düğmeler: "yukarı çık" aşağı kaydırırken çekilir, yukarı kaydırınca belirir (iki düğmelik sütun ürün kartlarının
+     köşe düğmelerini daha az kapatır); yeri boş kalır, WhatsApp düğmesi zıplamaz */
+  .floats .totop{transition:opacity .35s,transform .35s,background .3s,color .3s,visibility .35s}
+  body.sc-dn .floats .totop{opacity:0!important;visibility:hidden;transform:translateY(8px);pointer-events:none!important}
+  /* 404: tam ekran karşılamada WhatsApp düğmesi "Ana sayfa" düğmesinin üstüne biniyordu (375 px, RO); kaydırınca geri gelir */
+  body:has(#view .nf9):not(.scrolled) .floats{opacity:0!important;pointer-events:none!important}
   @media (max-height: 500px) {
     /* yatay telefon: portredeki gibi duyuru bandı yok, header ince (106 px → 56 px; ekranın üçte biri header'dı) */
     .announce{display:none!important}

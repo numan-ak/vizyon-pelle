@@ -169,6 +169,7 @@
       const pinned = $$('.tstick').some((el) => { const r = el.parentElement.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; });
       if (!MOB.matches || pinned || y < mast.offsetHeight * 1.5 || B.classList.contains('open') || B.classList.contains('menu-open') || B.classList.contains('flying')) B.classList.remove('hdr-hide');
       B.classList.remove('hdr-hide'); // header her zaman sabit ve görünür (gizlenip çıkmaz)
+      if (dn) B.classList.add('sc-dn'); else if (up) B.classList.remove('sc-dn'); // telefonda "yukarı çık" yalnız yukarı kaydırırken belirir (CSS)
       if (dn || up) lastY = y; }
     // header yalnızca sayfanın en sonunda gizlenir: footer tam ekran, üstünde boşluk kalmaz
     const de = document.documentElement;
