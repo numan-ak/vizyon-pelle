@@ -74,7 +74,11 @@
     const vt = document.startViewTransition(() => { if (morphEl) morphEl.style.viewTransitionName = ''; update(); });
     vt.finished.finally(() => { morphing = false; document.documentElement.classList.remove('vt-var'); const g = $('#gmain'); if (g) g.style.viewTransitionName = ''; });
   }
-  function go(url, replace, morphEl) { transition(() => { history[replace ? 'replaceState' : 'pushState']({}, '', url); render(); }, morphEl); }
+  function go(url, replace, morphEl) {
+    // geri gelindiğinde aynı yere dönülsün: ayrılmadan önce kaydırma konumu geçerli geçmiş kaydına yazılır
+    if (!replace) try { history.replaceState({ ...(history.state || {}), y: scrollY }, ''); } catch {}
+    transition(() => { history[replace ? 'replaceState' : 'pushState']({}, '', url); render(); }, morphEl);
+  }
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a[href]');
     if (!a || a.target || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
@@ -87,7 +91,12 @@
     const morph = /^\/[a-z]{2}\/p\//.test(u.pathname) ? a.querySelector('.ca, .art, .tart, .mfig, img') : null;
     go(u.pathname + u.search, false, morph);
   });
-  addEventListener('popstate', () => transition(render));
+  // telefonun geri tuşu: açık menü/arama kapanır (arkada sayfa değişip menü açık kalmasın), önceki kaydırma konumu geri gelir
+  addEventListener('popstate', (e) => {
+    const y = +(e.state && e.state.y) || 0;
+    closeMenu(); closeSearch();
+    transition(() => { render(); if (y) window.scrollTo({ top: y, behavior: 'instant' }); });
+  });
 
   function render() {
     const r = parse();
@@ -273,7 +282,7 @@
     // telefonda menü tek ekran: müşteri hizmetleri ve dil/para açılır-kapanır satırlar
     const side = $('#menuPanel .mside');
     if (side) {
-      const mk = (id, ctl, cls) => { let b = $('#' + id); if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = id; b.className = 'mtog'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', ctl); $('#' + ctl).before(b); b.onclick = (e) => { e.stopPropagation(); const on = side.classList.toggle(cls); b.setAttribute('aria-expanded', on); }; } return b; };
+      const mk = (id, ctl, cls) => { let b = $('#' + id); if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = id; b.className = 'mtog'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', ctl); $('#' + ctl).before(b); b.onclick = (e) => { e.stopPropagation(); const on = side.classList.toggle(cls); b.setAttribute('aria-expanded', on); if (on && cls === 'loc-open') setTimeout(() => $('#menuLoc [data-back]')?.focus({ preventScroll: true }), 30); }; /* dil paneli menünün üstünü kaplar: odak "Geri"ye geçer */ } return b; };
       mk('msvcT', 'menuService', 'svc-open').innerHTML = `<span>${t('service')}</span><i aria-hidden="true"></i>`;
       mk('mlocT', 'menuLoc', 'loc-open').innerHTML = `<span>${t('language')} · ${t('currency')}</span><b><span class="lgflag" aria-hidden="true">${FLAG[lang] || ''}</span>${lang.toUpperCase()} · ${esc(sym)} ${cur}</b><i aria-hidden="true"></i>`;
     }
@@ -2240,7 +2249,16 @@
     if (e.key === 'Escape') { if (!$('#sheet').hidden) closeSheet(); else if (!$('#zoom').hidden) closeZoom(); else if (!$('#menuPanel').hidden) closeMenu(); else closeD(); }
     const box = !$('#sheet').hidden ? '#sheet' : document.body.classList.contains('open') ? '#drawer' : !$('#menuPanel').hidden ? '#menuPanel' : null;
     if (e.key === 'Tab' && box) {
-      const f = $$(`${box} button, ${box} a[href], ${box} input, ${box} select, ${box} textarea`).filter((x) => !x.disabled);
+      // yalnız görünen öğeler sayılır: gizli (display:none) bir öğeye odak verilemez, Tab orada takılı kalıyordu
+      const seen = (x) => !x.disabled && x.getClientRects().length && getComputedStyle(x).visibility !== 'hidden';
+      let f = $$(`${box} button, ${box} a[href], ${box} input, ${box} select, ${box} textarea`).filter(seen);
+      if (box === '#menuPanel') {
+        // menü açıkken kapatma düğmesi header'daki menü düğmesidir (menünün dışında): döngü onunla başlar ve döner
+        f = [$('#burger'), $('#srchBtn2'), ...f.filter((x) => !x.closest('.mtop') || x.closest('.mtop').offsetWidth > 1)].filter((x) => x && seen(x));
+        const i = f.indexOf(document.activeElement); e.preventDefault();
+        f[i < 0 ? 0 : (i + (e.shiftKey ? -1 : 1) + f.length) % f.length]?.focus();
+        return;
+      }
       if (!f.length) return;
       if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
       else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
