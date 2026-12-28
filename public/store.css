@@ -5929,6 +5929,7 @@ html.ctlock{overflow:hidden}
 /* rev-fix2 · kalan küçük işler: SSS'de ikinci +/− işareti, görselsiz sayfa başlıklarında fazla boşluk, listede yüzen WhatsApp düğmesinin kartlara binmesi */
 .fqi > summary::after { content: none !important; display: none !important; }
 .phead.lxph:not(.pban) { min-height: 0 !important; padding-top: clamp(28px, 6vh, 64px) !important; padding-bottom: clamp(20px, 3.4vh, 40px) !important; }
-@media (min-width: 861px) and (max-width: 1440px) {
+@media (min-width: 861px) {
   .lxl .grid { padding-left: max(3vw, 78px) !important; padding-right: max(3vw, 78px) !important; }
+  .pp .pinfo { padding-right: 60px; }
 }
