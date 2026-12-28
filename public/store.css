@@ -5637,6 +5637,14 @@ html.ctlock{overflow:hidden}
 
   :root[data-mode=dark] .card .ca .cadd{box-shadow:0 0 0 1px rgba(217,187,140,.22),0 10px 24px -14px rgba(0,0,0,.8)}
 
+  /* 7) Atölye hizmetleri kemerleri: başlıklar tek satıra zorlandığı için RO "Îngrijire și depozitare de vară" kartı aşıp
+        komşu karta taşıyordu (880 px'de 57 px, 1280 px'de 29 px) → gerekirse dengeli iki satır */
+  .artx{max-width:100%;padding-left:0!important;padding-right:0!important}
+  .artx h3{white-space:normal!important;text-wrap:balance;max-width:100%;overflow-wrap:break-word}
+
+  /* 7b) Dar masaüstünde (861–1000 px) kemer görseli kart genişliğini aşıp komşu kemerin üstüne biniyordu (304 px görsel / 252 px kart) */
+  .arf{width:min(100%,calc(var(--ah) * .714))!important;height:auto!important;aspect-ratio:.714!important}
+
   /* 3) Koleksiyon / salon listesi: taş renkli ızgaranın altında footer'dan önce ~115 px beyaz şerit kalıyordu → ızgara footer'a kadar iner */
   .lxlband{padding-bottom:0!important}
   .lxl .grid{margin-bottom:0}
