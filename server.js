@@ -562,7 +562,11 @@ function renderStore(req, res, lang, rest, forceStatus) {
   let tpl = indexTpl().replace('<!--HEAD-->', head).replace(/<html lang="[a-z]+">/, `<html lang="${lang}">`);
   // JavaScript'ten önce de (ve arama motoru için) üst menüdeki bağlantılar sayfanın dilinde ve yönlendirmesiz adreste olsun
   tpl = tpl.replace('href="/tr/contact-us"', `href="/${lang}/${CSLUG[lang]}"`).replace('href="/tr/favorites" aria-label="Favoriler"', `href="/${lang}/favorites" aria-label="${esc(ui('favH', lang))}"`).replace('href="/tr/account" aria-label="Hesap"', `href="/${lang}/account" aria-label="${esc(ui('accLogin', lang))}"`).replace(/href="\/" data-home/g, `href="/${lang}/" data-home`);
-  if (ok) { try { tpl = tpl.replace('<main id="view" tabindex="-1"></main>', `<main id="view" tabindex="-1">${ssrBody(lang, rest, cat, title, desc)}</main>`); } catch (e) { console.error('ssr', e); } }
+  if (ok) { try {
+    // ana sayfada hero üst menünün altına girer (#view.under); sınıf ilk HTML'de olursa JavaScript sonrası sayfa yukarı kaymaz (düzen kayması/CLS)
+    const home = rest === '';
+    tpl = tpl.replace('<main id="view" tabindex="-1"></main>', `<main id="view"${home ? ' class="under"' : ''} tabindex="-1">${ssrBody(lang, rest, cat, title, desc).replace(home ? '<div class="ssr">' : '\u0000', '<div class="ssr" style="padding-top:calc(var(--mh, 110px) + 32px)">')}</main>`);
+  } catch (e) { console.error('ssr', e); } }
   const html = versionAssets(tpl);
   sendText(req, res, ok ? 200 : 404, html, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
 }
