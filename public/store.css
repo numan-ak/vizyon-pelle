@@ -5708,4 +5708,17 @@ html.ctlock{overflow:hidden}
   .ctmsteps span{text-align:left}
   /* hesabım (≤600 px, üst favori şeridi görünürken): aynı favoriler bağlantısı ikinci kez görünmesin */
   @media (max-width: 600px) { .accpage:has(.accfav) .accw.dash>.afav{display:none} }
+/* rev-webC · genel: 404 açılışında footer parlaması, footer odak halkası ve kontrast, dar masaüstünde yatay kaydırma */
+@media (min-width: 861px) {
+  /* içerik gelmeden (404 gibi sunucu özeti olmayan sayfalarda) dev footer üstte görünüp aşağı kaymasın: .foot.lxf{display:block!important} v53 kuralını eziyordu */
+  #view:empty~.foot.lxf{display:none!important}
+  /* footer "WhatsApp / Bizi arayın" düğmelerinde all:unset odak halkasını da siliyordu: klavyeyle gezinmede görünür olsun */
+  .foot.lxf .lxfhb .btn:focus-visible{outline:2px solid #d9b77e!important;outline-offset:5px!important;border-radius:2px}
+  /* koyu footer'da varsayılan kahve-altın halka (#8a6534) zor seçiliyordu: açık altın */
+  .foot.lxf summary:focus-visible,.foot.lxf a:focus-visible,.foot.lxf button:focus-visible{outline:2px solid #d9b77e;outline-offset:3px}
+  /* koyu footer'daki küçük yazılar WCAG AA (4.5:1) altındaydı (3.9:1) */
+  :root:root .foot.lxf.lxf .lxfbar .note.note{color:rgba(239,233,225,.6)!important}
+  .foot.lxf .hrs b{opacity:.95!important}
+  /* 861–1100 px arası: ana sayfadaki bazı bloklar sağdan 20–60 px taşıp sayfayı yatay kaydırıyordu; güvenlik ağı */
+  html{overflow-x:clip}
 }

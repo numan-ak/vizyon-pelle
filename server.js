@@ -480,6 +480,7 @@ const ld = (o) => `<script type="application/ld+json">${JSON.stringify(o).replac
 // arama sonucu açıklaması ~155 karakter: uzunsa kelime sınırında kesilir
 const clipDesc = (s, n = 156) => { s = String(s || '').replace(/\s+/g, ' ').trim(); if (s.length <= n) return s; const cut = s.slice(0, n); return cut.slice(0, cut.lastIndexOf(' ')).replace(/[,;:.\s—-]+$/, '') + '…'; };
 function renderStore(req, res, lang, rest, forceStatus) {
+  rest = String(rest || '').replace(/\/+$/, ''); // /tr/shop/ ile /tr/shop aynı sayfa: canonical ve hreflang tek adres gösterir
   let [title, desc] = SEO[lang];
   let extra = '';
   const host = siteBase(req);
@@ -490,8 +491,8 @@ function renderStore(req, res, lang, rest, forceStatus) {
   const crumbs = [[ui('shopAll', lang) || 'Shop', `${host}/${lang}/shop`]];
   // her sayfanın kendi başlığı ve açıklaması olur (aynı başlık her yerde = arama motorunda "yinelenen başlık")
   if (ok && sm) { const n = (I18N.VP_SALONS?.[sm[1]]?.[lang] || [])[0]; if (n) { title = `${n} — Vizyon Pelle`; desc = (I18N.VP_SALONS[sm[1]][lang][1] || desc) + ' ' + SEO[lang][1].split('. ').slice(-1)[0]; crumbs.push([n, `${host}/${lang}/${locRest(lang, rest)}`]); } }
-  if (ok && rest === 'shop') title = `${ui('shopAll', lang)} — Vizyon Pelle`;
-  if (ok && rest === 'contact-us') { title = `${ui('contactUs', lang)} — Vizyon Pelle`; if (title.length > 60) title = `${ui('contactUs', lang)} — Vizyon Pelle`; }
+  if (ok && rest === 'shop') { title = `${ui('allPieces', lang)} — Vizyon Pelle`; /* sayfadaki başlıkla (h1) aynı */ const sd = SALONS.map((k) => I18N.VP_SALONS?.[k]?.[lang]).filter((x) => x && x[0] && x[1]).map((x) => `${x[0]}: ${x[1]}`).join(' '); if (sd) desc = clipDesc(sd); }
+  if (ok && rest === 'contact-us') { title = `${ui('contactUs', lang)} — Vizyon Pelle`; const ad = (settings().store || {}).address; desc = clipDesc(`${ui('visitP', lang)}${ad ? ' ' + ad + '.' : ''} ${SEO[lang][1].split('. ').slice(-1)[0]}`) || desc; }
   if (ok && rest === 'services') { title = `${ui('storyH', lang)} — Vizyon Pelle`; desc = ui('svcLead', lang); }
   if (ok && rest === 'favorites') title = `${ui('favH', lang)} — Vizyon Pelle`;
   if (ok && rest === 'account') title = `${ui('accH', lang)} — Vizyon Pelle`;
@@ -501,7 +502,7 @@ function renderStore(req, res, lang, rest, forceStatus) {
     title = `${ui('faqH', lang)} — Vizyon Pelle`; desc = ui('faqP', lang);
     extra += ld({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: list.map((x) => ({ '@type': 'Question', name: x.q, acceptedAnswer: { '@type': 'Answer', text: x.a.replace('{days}', days) } })) });
   }
-  if (ok && lm) title = `${ui('l_' + lm[1], lang)} — Vizyon Pelle`;
+  if (ok && lm) { title = `${ui('l_' + lm[1], lang)} — Vizyon Pelle`; const hs = (I18N.VP_LEGAL?.[lm[1]]?.[lang] || []).map((x) => x[0]).filter(Boolean); if (hs.length) desc = clipDesc(`${ui('l_' + lm[1], lang)} — ${hs.join(', ')}. Vizyon Pelle, İstanbul.`); }
   if (m && ok) {
     const p = parseRow(db.prepare('SELECT * FROM products WHERE slug = ? AND active = 1').get(m[1]));
     if (p) {
@@ -528,7 +529,7 @@ function renderStore(req, res, lang, rest, forceStatus) {
   if (ok && crumbs.length > 1) extra += ld({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.filter((c) => c[0]).map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item })) });
   if (rest === '' && ok) {
     const st = settings().store || {};
-    extra += ld({ '@context': 'https://schema.org', '@type': 'ClothingStore', '@id': `${host}/#store`, name: 'Vizyon Pelle', url: `${host}/${lang}/`, logo: `${host}/assets/icon-512.png`, sameAs: (() => { const so = st; return [so.instagram && `https://www.instagram.com/${so.instagram}/`, `https://www.tiktok.com/@${so.tiktok || 'vizyonpellefur'}`, so.facebook && `https://www.facebook.com/${so.facebook}`, so.youtube && `https://www.youtube.com/@${so.youtube}`, so.pinterest && `https://www.pinterest.com/${so.pinterest}/`, so.x && `https://x.com/${so.x}`, 'https://maps.google.com/?cid=4906388446834195062', 'https://yandex.com.tr/maps/org/vizyon_pelle/91386942622/'].filter(Boolean); })(), alternateName: ['Vizyon Pelle Fur', 'VizyonPelle', 'Vizyon Pelle İstanbul'], hasMap: 'https://maps.google.com/?cid=4906388446834195062', image: ogImage || undefined, telephone: st.phone, email: st.email, priceRange: '€€€', address: { '@type': 'PostalAddress', streetAddress: 'Ordu Caddesi, Marmara Çarşısı No: 11/45', addressLocality: 'Beyazıt, Fatih', addressRegion: 'İstanbul', postalCode: '34126', addressCountry: 'TR' }, geo: { '@type': 'GeoCoordinates', latitude: 41.0106, longitude: 28.9645 }, areaServed: 'Worldwide', openingHoursSpecification: (() => { const h = hoursOf(settings()), sp = (days, v) => (v ? [{ '@type': 'OpeningHoursSpecification', dayOfWeek: days, opens: v.slice(0, 5), closes: v.slice(6) }] : []); return [...sp(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], h.wk), ...sp(['Saturday', 'Sunday'], h.we)]; })(), sameAs: st.instagram ? [`https://www.instagram.com/${st.instagram}/`] : [] });
+    extra += ld({ '@context': 'https://schema.org', '@type': 'ClothingStore', '@id': `${host}/#store`, name: 'Vizyon Pelle', url: `${host}/${lang}/`, logo: `${host}/assets/icon-512.png`, sameAs: (() => { const so = st; return [so.instagram && `https://www.instagram.com/${so.instagram}/`, `https://www.tiktok.com/@${so.tiktok || 'vizyonpellefur'}`, so.facebook && `https://www.facebook.com/${so.facebook}`, so.youtube && `https://www.youtube.com/@${so.youtube}`, so.pinterest && `https://www.pinterest.com/${so.pinterest}/`, so.x && `https://x.com/${so.x}`, 'https://maps.google.com/?cid=4906388446834195062', 'https://yandex.com.tr/maps/org/vizyon_pelle/91386942622/'].filter(Boolean); })(), alternateName: ['Vizyon Pelle Fur', 'VizyonPelle', 'Vizyon Pelle İstanbul'], hasMap: 'https://maps.google.com/?cid=4906388446834195062', image: ogImage || undefined, telephone: st.phone, email: st.email, priceRange: '€€€', address: { '@type': 'PostalAddress', streetAddress: 'Ordu Caddesi, Marmara Çarşısı No: 11/45', addressLocality: 'Beyazıt, Fatih', addressRegion: 'İstanbul', postalCode: '34126', addressCountry: 'TR' }, geo: { '@type': 'GeoCoordinates', latitude: 41.0106, longitude: 28.9645 }, areaServed: 'Worldwide', openingHoursSpecification: (() => { const h = hoursOf(settings()), sp = (days, v) => (v ? [{ '@type': 'OpeningHoursSpecification', dayOfWeek: days, opens: v.slice(0, 5), closes: v.slice(6) }] : []); return [...sp(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], h.wk), ...sp(['Saturday', 'Sunday'], h.we)]; })() });
     extra += ld({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Vizyon Pelle', alternateName: ['Vizyon Pelle Fur', 'VizyonPelle'], url: `${host}/${lang}/`, inLanguage: lang, potentialAction: { '@type': 'SearchAction', target: `${host}/${lang}/shop?q={search_term_string}`, 'query-input': 'required name=search_term_string' } });
   }
   let head;
@@ -559,7 +560,13 @@ function renderStore(req, res, lang, rest, forceStatus) {
   }
   head += `<script type="application/json" id="vp-data">${JSON.stringify(cat).replace(/</g, '\\u003c')}</script>`; // ilk çizim için ayrı istek gerekmez
   let tpl = indexTpl().replace('<!--HEAD-->', head).replace(/<html lang="[a-z]+">/, `<html lang="${lang}">`);
-  if (ok) { try { tpl = tpl.replace('<main id="view" tabindex="-1"></main>', `<main id="view" tabindex="-1">${ssrBody(lang, rest, cat, title, desc)}</main>`); } catch (e) { console.error('ssr', e); } }
+  // JavaScript'ten önce de (ve arama motoru için) üst menüdeki bağlantılar sayfanın dilinde ve yönlendirmesiz adreste olsun
+  tpl = tpl.replace('href="/tr/contact-us"', `href="/${lang}/${CSLUG[lang]}"`).replace('href="/tr/favorites" aria-label="Favoriler"', `href="/${lang}/favorites" aria-label="${esc(ui('favH', lang))}"`).replace('href="/tr/account" aria-label="Hesap"', `href="/${lang}/account" aria-label="${esc(ui('accLogin', lang))}"`).replace(/href="\/" data-home/g, `href="/${lang}/" data-home`);
+  if (ok) { try {
+    // ana sayfada hero üst menünün altına girer (#view.under); sınıf ilk HTML'de olursa JavaScript sonrası sayfa yukarı kaymaz (düzen kayması/CLS)
+    const home = rest === '';
+    tpl = tpl.replace('<main id="view" tabindex="-1"></main>', `<main id="view"${home ? ' class="under"' : ''} tabindex="-1">${ssrBody(lang, rest, cat, title, desc).replace(home ? '<div class="ssr">' : '\u0000', '<div class="ssr" style="padding-top:calc(var(--mh, 110px) + 32px)">')}</main>`);
+  } catch (e) { console.error('ssr', e); } }
   const html = versionAssets(tpl);
   sendText(req, res, ok ? 200 : 404, html, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
 }
@@ -580,7 +587,7 @@ function ssrBody(lang, rest, cat, title, desc) {
   const foot = `<footer><p>Vizyon Pelle — ${esc(st.address || '')}</p><p>${hrs}</p>${st.phone ? `<p>${esc(st.phone)}</p>` : ''}</footer>`;
   let main = '', m;
   if (rest === '') main = `<h1>${esc(ui('homeH1', lang))}</h1><p>${esc(desc)}</p><h2>${esc(ui('shopAll', lang))}</h2>${list(P)}`;
-  else if (rest === 'shop') main = `<h1>${esc(ui('shopAll', lang))}</h1>${list(P)}`;
+  else if (rest === 'shop') main = `<h1>${esc(ui('allPieces', lang))}</h1>${list(P)}`;
   else if ((m = rest.match(/^salon\/([a-z]+)$/))) main = `<h1>${esc(sal(m[1])[0] || '')}</h1><p>${esc(sal(m[1])[1] || '')}</p>${list(m[1] === 'new' ? P.filter((p) => p.is_new) : P.filter((p) => p.salon === m[1]))}`;
   else if ((m = rest.match(/^p\/([a-z0-9-]+)$/))) {
     const p = P.find((x) => x.slug === m[1]);
