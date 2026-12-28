@@ -5658,6 +5658,8 @@ html.ctlock{overflow:hidden}
 /* 861–1180: ödeme/sipariş/cayma sayfalarında yüzen düğmeler özet kutusunun fiyatlarını kapatıyordu (mobildeki gibi gizlenir) */
 @media (min-width: 861px) and (max-width: 1180px) {
   body.no-floats .floats{opacity:0;pointer-events:none}
+}
+
 /* rev-mobB · mobil: ürün detay, beden sayfası, sepet, ödeme, hesap ve iletişim düzeltmeleri */
 @media (max-width: 860px) {
   /* ürün: "Bedeninizi seçin" + "Beden tablosu" bağlantısı uzun dillerde alt satıra inince aradaki boşluk dengelensin */
@@ -5708,6 +5710,8 @@ html.ctlock{overflow:hidden}
   .ctmsteps span{text-align:left}
   /* hesabım (≤600 px, üst favori şeridi görünürken): aynı favoriler bağlantısı ikinci kez görünmesin */
   @media (max-width: 600px) { .accpage:has(.accfav) .accw.dash>.afav{display:none} }
+}
+
 /* rev-webC · genel: 404 açılışında footer parlaması, footer odak halkası ve kontrast, dar masaüstünde yatay kaydırma */
 @media (min-width: 861px) {
   /* içerik gelmeden (404 gibi sunucu özeti olmayan sayfalarda) dev footer üstte görünüp aşağı kaymasın: .foot.lxf{display:block!important} v53 kuralını eziyordu */
@@ -5721,6 +5725,8 @@ html.ctlock{overflow:hidden}
   .foot.lxf .hrs b{opacity:.95!important}
   /* 861–1100 px arası: ana sayfadaki bazı bloklar sağdan 20–60 px taşıp sayfayı yatay kaydırıyordu; güvenlik ağı */
   html{overflow-x:clip}
+}
+
 /* rev-mobC · mobil genel: menü erişilebilirliği, footer çift çizgiler ve dokunma alanları, çerez bandı güvenli alan, yatay telefon header'ı */
 @media (max-width: 860px) {
   /* menü: kendi "Kapat" düğmesi görünmez ama ekran okuyucuda erişilebilir (aria-modal menünün dışındaki header düğmesini gizliyor) */
@@ -5760,6 +5766,9 @@ html.ctlock{overflow:hidden}
     /* yatay telefon: portredeki gibi duyuru bandı yok, header ince (106 px → 56 px; ekranın üçte biri header'dı) */
     .announce{display:none!important}
     header.top{min-height:56px!important}
+  }
+}
+
 /* rev-mobA · mobil ana sayfa + koleksiyon: dokunma hedefleri, kart rozetleri, Seçili parçalar boşluğu, liste araç çubuğu */
 @media (max-width: 860px) {
   /* Seçili parçalar: masaüstü için konan tam ekran yükseklik mobilde kartların altında ~180px boşluk bırakıyordu */
@@ -5850,6 +5859,9 @@ html.ctlock{overflow:hidden}
     .ap3{height:auto!important;min-height:0!important;max-height:none!important;padding:52px 0 24px!important;justify-content:center}
     .ap3card{width:min(600px,calc(100% - 24px));margin:0 auto}
     .ap3live{top:12px;bottom:auto}
+  }
+}
+
 /* rev-webA · ana sayfa + koleksiyon listesi (masaüstü) düzeltmeleri */
 @media (min-width: 861px) {
   /* 1) Özel gün kurdelesi ("Hediye önerisi"): kart görsel kuralları (.card .ca svg, .card b) süs ikonunu tüm kurdeleye yayıp
