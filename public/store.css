@@ -5644,4 +5644,54 @@ html.ctlock{overflow:hidden}
   /* tür çipleri: görünüm aynı, dokunma alanı 44px */
   .lxchips button{position:relative}
   .lxchips button::before{content:"";position:absolute;left:0;right:0;top:50%;height:44px;translate:0 -50%}
+  /* arama: sık arananlar 32px → 44px dokunma alanı (satır arası açıldı) */
+  .srchips{row-gap:12px!important}
+  .srchips a,.srchips button{position:relative}
+  .srchips a::before,.srchips button::before{content:"";position:absolute;left:-10px;right:-10px;top:50%;height:44px;translate:0 -50%}
+  /* ürün ızgarası: kartlar listedeki sıraya göre 0,48 sn'ye varan gecikmeyle açılıyordu; kaydırırken boş kutular görünüyordu → sütuna göre kısa gecikme */
+  .lxl .grid>.rvc{transition-duration:.95s;transition-delay:0s!important}
+  .lxl .grid>.rvc:nth-child(odd){transition-delay:.07s!important}
+  /* yatay telefon (ör. 844×390): dikey ekrana göre dizilen bloklar 285px'lik sahneye sığmıyordu */
+  @media (orientation:landscape) and (max-height:540px) {
+    /* Seçili parçalar: kart görseli ekran yüksekliğine göre */
+    .fp .fprail>.card,.fp .fprail>.card:first-child{width:calc((100svh - var(--mh,56px) - 150px) * .8)!important}
+    /* Bir manto nasıl doğar: görsel neredeyse 0px'e iniyordu → görsel solda, metin yanında (masaüstü düzeni) */
+    .tl{--th:calc(100svh - var(--mh,56px) - 56px)}
+    .tlf{height:var(--th)!important;width:calc(var(--th) * .8)!important}
+    .tlc{display:grid!important;grid-template-columns:auto minmax(200px,34vw);align-items:end;column-gap:22px}
+    .tltx{max-width:none!important;padding:0 0 4px}
+    .tlnum{font-size:min(110px,30svh)}
+    .tlin{width:min(46vw,420px)}
+    .tlin h2{font-size:clamp(34px,11svh,50px);margin:10px 0 18px}
+    .tltx h3{font-size:26px}
+    /* Malzemelerimiz: fotoğraf solda tam yükseklik, liste sağda */
+    .mtl{min-height:0;padding:18px max(4vw,20px)!important;align-items:center}
+    .mtlw{grid-template-columns:auto minmax(0,1fr)!important;grid-template-rows:auto 1fr!important;grid-template-areas:"s h" "s l"!important;column-gap:28px;align-items:start}
+    .mtls{height:calc(100svh - var(--mh,56px) - 36px)!important;width:calc((100svh - var(--mh,56px) - 36px) * .8)!important;max-width:44vw!important}
+    .mtlh{padding:0 0 8px!important}
+    .mtlh h2{font-size:30px!important;margin:4px 0!important}
+    .mtll{margin:0!important}
+    .mtll a{padding:9px 0!important}
+    .mtll .t b{font-size:26px!important}
+    .mtll .dp{font-size:13px!important;margin-top:4px!important}
+    /* Atölye hizmetleri: kemerler ekrandan taşıyordu */
+    .arsec{--ah:calc(100svh - var(--mh,56px) - 120px);height:auto;min-height:calc(100svh - var(--mh,56px));padding:14px 0}
+    .arh{margin-bottom:10px}
+    .arh h2{font-size:30px}
+    .artx{padding-top:12px}
+    .arp{display:none!important}
+    /* İstanbul'dan, size: çerçeve solda (JS ile aynı ölçü), polaroid çerçevenin köşesinde, metin sağda */
+    .istst{--pw:min(15vw,30svh)}
+    .istbig,.ist.in .istbig{font-size:16vw}
+    .ist2,.ist.in .ist2{left:calc(51% - var(--pw) - 14px);right:auto;top:auto;bottom:4%;transform:translateY(calc((1 - var(--q)) * 70svh)) rotate(calc(10deg - var(--q) * 7deg))}
+    .iststamp,.ist.in .iststamp,.ist.solo .iststamp{left:2.5%;top:2%;width:64px;height:64px}
+    .isttx{left:54%;right:5%;top:50%;bottom:auto;translate:0 calc(-50% + (1 - var(--p)) * 30px)}
+    .isttx h2{font-size:clamp(26px,4.2vw,36px);margin:8px 0}
+    .istp{font-size:13px;margin:0 0 14px}
+    .mtlhint .ht,.mtlhint .hf{display:none}
+    /* Özel randevu: davetiye kartı sahneden uzun, mührü ve başlığı üstte kesiliyordu → bölüm karta göre uzar */
+    .ap3{height:auto!important;min-height:0!important;max-height:none!important;padding:52px 0 24px!important;justify-content:center}
+    .ap3card{width:min(600px,calc(100% - 24px));margin:0 auto}
+    .ap3live{top:12px;bottom:auto}
+  }
 }
